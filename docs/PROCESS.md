@@ -238,6 +238,12 @@ Formato: data · versão · o que mudou · decisões · becos sem saída · medi
 - Fade exponencial (`rev += (alvo − rev)·(1 − e^(−20·dt))`, ~0.1 s): a cor do material é interpolada entre cinzento-apagado e branco, e a intensidade do foco vai de 0 a 30.
 - Screenshot: `docs/screenshots/2026-12-03-v1.8-luzes-marcha-atras.png`
 
+## 2026-12-03 · v1.9 luzes de travão
+- Os farolins passaram a ter dois níveis: **presença** (vermelho suave, sempre acesos à noite) e **travão** (vermelho forte), mais um `PointLight` vermelho atrás (alcance 5 u) que tinge o chão ao travar.
+- Travar = carregar em S com o carro a andar **para a frente** (`v > 0.1`). Com o carro parado ou a recuar, o S passa a ser marcha-atrás e acendem as luzes brancas (v1.8). Por isso as duas luzes nunca acendem ao mesmo tempo.
+- Mesmo fade exponencial das luzes de marcha-atrás (~0.1 s); as duas foram juntas numa só função, `_animateLights`.
+- Screenshot: `docs/screenshots/2026-12-03-v1.9-luzes-travao.png`
+
 ## A fazer
 - [x] Sky (cão) com pelo em shells (destaque 3) · falta: nota técnica, medir no portátil fraco
 - [x] Portal/teletransporte em shader (destaque 2) · falta: nota técnica, medir no portátil fraco

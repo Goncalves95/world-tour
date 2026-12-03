@@ -6,6 +6,7 @@ import { world } from './world.js';
 // (terra/areia/relva): a estrada passa a valer a pena.
 const ACCEL = 15, BRAKE = 25, MAX = 13, TURBO = 1.8, TURN = 1.9, DRAG = 0.6, OFFROAD = 0.7;
 const REV_OFF = new THREE.Color(0x2a2a2e), REV_ON = new THREE.Color(0xffffff);
+const TAIL_DIM = new THREE.Color(0x8a1418), TAIL_BRAKE = new THREE.Color(0xff3030);
 const CAR_R = 1.25;  // raio de colisão (carro novo com ~3.1 × 1.6 u; meia diagonal ≈ 1.7, um pouco menos é mais justo)
 
 // Estado do carro numa esfera:
@@ -79,7 +80,8 @@ export class Car {
     for (const x of [-0.72, 0.72]) g.add(box(0.14, 0.08, 0.12, black, x * 1.05, 0.86, -0.32));
     // faróis (emissivos, dentro da grelha) e farolins (barras vermelhas)
     const lamp = new THREE.MeshBasicMaterial({ color: 0xfff1d6 });
-    const tail = new THREE.MeshBasicMaterial({ color: 0xff2a2a });
+    // farolins: vermelho de presença (mais suave); ficam fortes ao travar (ver _animateLights)
+    const tail = this.tailMat = new THREE.MeshBasicMaterial({ color: TAIL_DIM.clone() });
     for (const x of [-0.46, 0.46]) {
       g.add(box(0.24, 0.1, 0.03, lamp, x, 0.48, -1.64));
       g.add(box(0.42, 0.07, 0.03, tail, x, 0.6, 1.585));
@@ -95,6 +97,11 @@ export class Car {
     this.reverseLight.target.position.set(0, 0, 6);
     g.add(this.reverseLight, this.reverseLight.target);
     this.rev = 0;
+    // luz de travão: um ponto de luz vermelho atrás, que tinge o chão quando se trava
+    this.brakeLight = new THREE.PointLight(0xff1a1a, 0, 5);
+    this.brakeLight.position.set(0, 0.6, 1.9);
+    g.add(this.brakeLight);
+    this.brk = 0;
 
     // rodas: pneu + jante cinzenta + cubo; as da frente estão num pivô para virarem com a direção
     const tireGeo = new THREE.CylinderGeometry(0.37, 0.37, 0.3, 16).rotateZ(Math.PI / 2);
@@ -121,13 +128,20 @@ export class Car {
     return g;
   }
 
-  // Marcha-atrás: acende quando o carro anda para trás, ou quando se carrega em "trás" com o carro
-  // (quase) parado — é o momento em que se "mete a marcha-atrás". Fade exponencial (~0.1 s).
-  _animateReverse(dt, input) {
-    const on = this.speed < -0.1 || (input.down && this.speed <= 0.1) ? 1 : 0;
-    this.rev += (on - this.rev) * (1 - Math.exp(-20 * dt));
+  // Luzes traseiras, ambas com fade exponencial (~0.1 s):
+  //  - marcha-atrás: o carro anda para trás, ou carrega-se em "trás" com o carro (quase) parado
+  //    (é o momento em que se "mete a marcha-atrás");
+  //  - travão: carrega-se em "trás" com o carro a andar para a FRENTE (S trava antes de recuar).
+  _animateLights(dt, input) {
+    const k = 1 - Math.exp(-20 * dt);
+    const rev = this.speed < -0.1 || (input.down && this.speed <= 0.1) ? 1 : 0;
+    const brake = input.down && this.speed > 0.1 ? 1 : 0;
+    this.rev += (rev - this.rev) * k;
+    this.brk += (brake - this.brk) * k;
     this.reverseMat.color.lerpColors(REV_OFF, REV_ON, this.rev);
     this.reverseLight.intensity = 30 * this.rev;
+    this.tailMat.color.lerpColors(TAIL_DIM, TAIL_BRAKE, this.brk);
+    this.brakeLight.intensity = 12 * this.brk;
   }
 
   // Rodas: giram pelo ângulo = distância / raio do pneu; as da frente viram até ±0.4 rad.
@@ -198,7 +212,7 @@ export class Car {
     }
     this.touching = !!(hit || water);
     this._animateWheels(dt, steer);
-    this._animateReverse(dt, input);
+    this._animateLights(dt, input);
     // re-ortogonalizar fwd (evita deriva numérica)
     this.fwd.addScaledVector(this.dir, -this.fwd.dot(this.dir)).normalize();
     this._update(dt);
