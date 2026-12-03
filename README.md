@@ -15,10 +15,21 @@ Produção local (build + servidor único): `npm start` -> http://localhost:3001
 O frontend funciona também sem a API (usa `content/zones.json` como fallback).
 
 ## Controlos
-WASD / setas conduzir · Shift turbo · Q alterna qualidade alta/baixa (pixel ratio e nº de cascas do pelo) ·
+WASD / setas conduzir · Shift turbo · Q alterna qualidade alta/baixa/mínima (automática por omissão) ·
 C câmara do Sky (esquerda/direita) · V vista orbital (por cima do carro) · O / botão "órbita livre" (rodar o planeta todo) · 1-7 viajar para uma zona (portal; 7 = Farol dos Contactos) · H voltar ao Início · P passaporte (carimbos dos destinos visitados) · M som (procedural, Web Audio) · rato: arrastar roda a câmara, roda faz zoom (volta para trás do carro ao arrancar).
 
 Medição: o HUD mostra FPS e o tempo de GPU por frame (timer queries); `?shells=N` força o nº de cascas do pelo; `?portal=hold` mantém um portal aberto; `?cam=altura,distância,olharÀFrente` muda a câmara.
+
+## Testes
+```bash
+npm test          # testes unitários (node:test, sem browser): geometria, mundo, estradas, carro, qualidade
+npm run test:e2e  # build + teste ponta-a-ponta no Chrome/Edge do sistema + benchmark (GPU e SwiftShader)
+```
+O teste e2e grava `docs/perf/e2e-report.json`. Parâmetros de diagnóstico no URL: `?q=alta|baixa|minima`,
+`?off=lights,fur,water,props`, `?shells=N`, `?portal=hold`, `?cam=…`, `?at=…`.
+
+## Qualidade
+Três níveis (alta, baixa, mínima) com **qualidade automática**: desce de nível se os fps forem baixos. `Q` alterna à mão.
 
 ## Estrutura
 ```

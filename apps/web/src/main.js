@@ -4,6 +4,7 @@ import { Car } from './car.js';
 import { loadZones, buildBeacons } from './zones.js';
 import { Sky, FUR, setFurShells } from './sky.js';
 import { createGpuTimer } from './gputimer.js';
+import { LEVELS, PRESETS, AutoQuality } from './quality.js';
 import { world } from './world.js';
 import { Teleport } from './portal.js';
 import { buildStartGate } from './landmarks.js';
@@ -17,16 +18,27 @@ const shellsParam = new URLSearchParams(location.search).get('shells');
 
 const canvas = document.getElementById('scene');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-let lowQuality = false;
+const T0 = performance.now();          // para medir o tempo de arranque (window.__perf)
+// Qualidade: ?q=alta|baixa|minima força um nível (e desliga o automático); por omissão começa em
+// "alta" e a qualidade automática desce se os fps forem baixos (ver quality.js).
+const qParam = (new URLSearchParams(location.search).get('q') || '').replace('minima', 'mínima');
+let quality = LEVELS.includes(qParam) ? qParam : 'alta';
+const autoQ = new AutoQuality();
+if (LEVELS.includes(qParam)) autoQ.enabled = false;
+// Partes da cena que dependem da qualidade registam aqui uma função (são criadas mais abaixo).
+const qualityHooks = [];
 const gpu = createGpuTimer(renderer);
 // estatísticas (triângulos) acumuladas por FRAME: com o passe do portal há 2 renders por frame e o
 // reset automático deixava só o do passe de ecrã (o HUD mostrava "0k tri" durante as viagens)
 renderer.info.autoReset = false;
 function applyQuality() {
-  renderer.setPixelRatio(lowQuality ? 1 : Math.min(devicePixelRatio, 2));
+  const P = PRESETS[quality];
+  renderer.setPixelRatio(P.scale());
   renderer.setSize(innerWidth, innerHeight, false);
-  if (shellsParam !== null) setFurShells(Math.max(0, +shellsParam));
-  else setFurShells(lowQuality ? FUR.shellsLow : FUR.shellsHigh);
+  setFurShells(shellsParam !== null ? Math.max(0, +shellsParam) : P.shells);
+  // nota: ligar/desligar luzes muda o nº de luzes dos shaders → o three recompila os materiais
+  // (uma pequena pausa só na mudança de nível)
+  for (const hook of qualityHooks) hook(P);
 }
 applyQuality();
 
@@ -37,10 +49,13 @@ scene.add(new THREE.AmbientLight(0x6670a0, 0.35));
 const moon = new THREE.DirectionalLight(0x9aa8ff, 1.4);
 moon.position.set(60, 80, 40);
 scene.add(moon);
+const tPl = performance.now();
 scene.add(createPlanet(), createWater(), createStars());
+const PLANET_MS = performance.now() - tPl;
 const snow = createSnow();          // a nevar no polo norte (Ártico, Farol dos Contactos)
 const snowS = createSnow({ center: new THREE.Vector3(0, -1, 0), radiusDeg: 16, count: 1200 });   // e na Antártida
 scene.add(snow.points, snowS.points);
+qualityHooks.push((P) => { snow.points.visible = snowS.points.visible = P.snow; });
 
 const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, 800);
 const car = new Car();
@@ -60,10 +75,12 @@ let atPose = null;
   }
 }
 let home = null, gate = null, passport = null;   // Início: pórtico na estrada InkFlow ↔ Lumen (ver boot)
+qualityHooks.push((P) => { car.brakeLight.visible = car.reverseLight.visible = P.carExtraLights; });
 const sky = new Sky();
 scene.add(sky.mesh);
 // Portal de teletransporte (teclas 1-6). ?portal=hold mantém um portal aberto (para medir o custo).
 const teleport = new Teleport(scene, renderer, { hold: new URLSearchParams(location.search).get('portal') === 'hold' });
+qualityHooks.push((P) => teleport.warp.setSamples(P.msaa));
 let orbitTarget = 0, orbit = 0; // tecla V: vista orbital (0 = chão, 1 = órbita), com transição
 let skyCam = 0; // tecla C: 0 = carro, 1 = Sky lado esquerdo, 2 = Sky lado direito (ver pelo e olhos)
 
@@ -81,7 +98,8 @@ soundBtn.addEventListener('click', () => { sound.init(); sound.setMuted(!sound.m
 let bumpCooldown = 0, biomeT = 0, here = { biome: 'plains', coast: 0 };
 addEventListener('keydown', (e) => {
   keys.add(e.code);
-  if (e.code === 'KeyQ') { lowQuality = !lowQuality; applyQuality(); }
+  // Q: próximo nível (alta → baixa → mínima → alta) e passa a manual
+  if (e.code === 'KeyQ') { quality = LEVELS[(LEVELS.indexOf(quality) + 1) % LEVELS.length]; autoQ.enabled = false; applyQuality(); }
   if (e.code === 'KeyC') skyCam = (skyCam + 1) % 3;
   if (e.code === 'KeyV') { if (orbitFree.on) setOrbitFree(false); else orbitTarget = 1 - orbitTarget; }
   if (e.code === 'KeyO') setOrbitFree(!orbitFree.on);
@@ -348,7 +366,10 @@ async function boot() {
   passport = new Passport(zones, { onStamp: () => sound.stamp() });
   const built = buildBeacons(zones);
   scene.add(built.group); beacons = built.beacons;
+  qualityHooks.push((P) => { for (const b of beacons) b.light.visible = P.zoneLights; });
+  const tR = performance.now();
   const roads = buildRoads(beacons);
+  const roadsMs = performance.now() - tR;
   scene.add(roads.group);
   log.innerHTML += `> Paving ${roads.roadLen.toFixed(0)} m of road (${roads.bridgeLen.toFixed(0)} m of bridges) ✓
 `;
@@ -377,19 +398,42 @@ async function boot() {
   const p0 = atPose || home;
   if (p0) car.placeAt(p0.dir, p0.fwd, 0);
   first = true;   // a câmara aparece logo atrás do carro
+  const tP = performance.now();
   const props = scatterProps({ zones: [...beacons.map((b) => b.dir), ...roads.waypoints], avoid: [car.dir.clone(), ...(home ? [home.dir] : [])] });
   scene.add(props.group);
+  const propsMs = performance.now() - tP;
   log.innerHTML += `> Planting ${props.byType.pine + props.byType.round + props.byType.snowpine + props.byType.palm} trees, ${props.byType.cactus} cacti, ${props.byType.rock} rocks ✓
 `;
   if (teleport.hold) teleport.startHold(car);
   log.innerHTML += `> ${zones.length} destinations online. Drive.\n`;
   await new Promise((r) => setTimeout(r, 500));
   document.getElementById('boot').classList.add('done');
+  applyQuality();   // agora que existem faróis/luzes das zonas
+  // tempos de arranque (lidos pelo teste e2e e registados no PROCESS.md)
+  window.__perf = { planetMs: PLANET_MS, roadsMs, propsMs, bootMs: performance.now() - T0 };
+  console.info('[perf]', window.__perf);
 }
 
+// Diagnóstico de desempenho: ?off=lights,fur,water,props desliga partes da cena para medir o custo
+// de cada uma (foi assim que se viu que as luzes eram a parte mais cara em render por CPU — PROCESS v2.6)
+{
+  const off = (new URLSearchParams(location.search).get('off') || '').split(',');
+  if (off.length && off[0]) setTimeout(() => scene.traverse((o) => {
+    if (off.includes('lights') && (o.isPointLight || o.isSpotLight)) o.visible = false;
+    if (off.includes('water') && o.material && o.material.transparent && o.geometry?.type === 'SphereGeometry') o.visible = false;
+    if (off.includes('props') && o.isInstancedMesh) o.visible = false;
+    if (off.includes('fur') && o.geometry?.isInstancedBufferGeometry) o.visible = false;
+  }), 2500);
+}
 let last = performance.now(), frames = 0, fpsT = 0, fps = 0, first = true;
 function loop(now) {
-  const dt = Math.min((now - last) / 1000, 0.05); last = now;
+  const rawDt = (now - last) / 1000;   // tempo real da frame (para a qualidade automática)
+  const dt = Math.min(rawDt, 0.05); last = now;
+  // qualidade automática: desce um nível se a mediana dos fps (janela de 2 s) < 40
+  if (!document.hidden && autoQ.feed(rawDt) && quality !== 'mínima') {
+    quality = LEVELS[LEVELS.indexOf(quality) + 1]; applyQuality();
+    console.info('[qualidade] automática →', quality, `(${autoQ.lastFps.toFixed(0)} fps)`);
+  }
   const t = now / 1000;
   car.step(dt, teleport.overrideInput(input()));
   if (teleport.update(dt, t, car)) { first = true; sound.whoosh(true); } // depois do salto a câmara aparece logo no sítio
@@ -416,7 +460,7 @@ function loop(now) {
   gpu.begin(); teleport.render(renderer, scene, camera); gpu.end();
   frames++; fpsT += dt;
   if (fpsT > 0.5) { fps = Math.round(frames / fpsT); frames = 0; fpsT = 0;
-    statsEl.textContent = `${fps} fps (${(1000 / fps).toFixed(1)} ms) · ${lowQuality ? 'qualidade baixa' : 'qualidade alta'} · pelo ${sky.shells()} · ${(renderer.info.render.triangles / 1000).toFixed(0)}k tri${gpu.ms != null ? ` · GPU ${gpu.ms.toFixed(2)} ms` : ''}\n${Math.abs(car.speed * 3.6).toFixed(0)} km/h`; }
+    statsEl.textContent = `${fps} fps (${(1000 / fps).toFixed(1)} ms) · qualidade ${quality}${autoQ.enabled ? ' (auto)' : ''} · pelo ${sky.shells()} · ${(renderer.info.render.triangles / 1000).toFixed(0)}k tri${gpu.ms != null ? ` · GPU ${gpu.ms.toFixed(2)} ms` : ''}\n${Math.abs(car.speed * 3.6).toFixed(0)} km/h`; }
   requestAnimationFrame(loop);
 }
 boot(); requestAnimationFrame(loop);

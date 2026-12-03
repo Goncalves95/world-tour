@@ -1,0 +1,70 @@
+{
+  "date": "2026-12-03T19:13:34.012Z",
+  "runs": {
+    "gpu": {
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Ti (0x00002D04) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "fps": 120.2,
+      "perf": {
+        "planetMs": 144.89999999850988,
+        "roadsMs": 13.900000000372529,
+        "propsMs": 32.40000000037253,
+        "bootMs": 1839.2999999988824
+      }
+    },
+    "swiftshader": {
+      "fps": 23.2,
+      "changes": [
+        "[qualidade] automática → baixa (9 fps)",
+        "[qualidade] automática → mínima (15 fps)"
+      ],
+      "stats": "23 fps (43.5 ms) · qualidade mínima (auto) · pelo 4 · 141k tri · GPU 32.78 ms"
+    }
+  },
+  "results": [
+    {
+      "name": "arranque completo",
+      "ok": true,
+      "extra": "1839 ms"
+    },
+    {
+      "name": "fps em qualidade alta ≥ 30",
+      "ok": true,
+      "extra": "120.2 fps"
+    },
+    {
+      "name": "passaporte 7/7 depois de visitar os 7 destinos",
+      "ok": true,
+      "extra": "▤ passaporte 7/7"
+    },
+    {
+      "name": "ecrã \"volta ao mundo completa\" visível",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "Q muda para qualidade baixa",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "botão órbita livre ativa o modo",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "sem erros na consola",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "SwiftShader: qualidade automática desceu",
+      "ok": true,
+      "extra": "[qualidade] automática → baixa (9 fps) · [qualidade] automática → mínima (15 fps)"
+    },
+    {
+      "name": "SwiftShader: fps ≥ 12 depois do ajuste",
+      "ok": true,
+      "extra": "23.2 fps · qualidade mínima (auto) · pelo 4 · 141k tri · GPU 32.78 ms"
+    }
+  ]
+}

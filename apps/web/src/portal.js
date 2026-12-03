@@ -185,6 +185,9 @@ export class PostWarp {
     this._edge = new THREE.Vector3();
   }
 
+  // MSAA do render target (qualidade): mudar 'samples' obriga a recriar os buffers (dispose).
+  setSamples(n) { if (this.rt.samples !== n) { this.rt.samples = n; this.rt.dispose(); } }
+
   // Projeta o centro e um ponto da borda do portal para o ecrã → centro e raio em UV.
   aim(camera, center, worldRadius) {
     const u = this.material.uniforms;

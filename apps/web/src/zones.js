@@ -62,7 +62,7 @@ export function buildBeacons(zones) {
     g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
     group.add(g);
     out.push({
-      zone: z, dir, ring,
+      zone: z, dir, ring, light,
       // near ∈ [0,1]: 1 com o carro a < 5 u do centro, 0 a > 9 u
       update(t, carDir, dt) {
         const d = carDir.angleTo(dir) * RADIUS;

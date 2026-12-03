@@ -301,6 +301,28 @@ Formato: data · versão · o que mudou · decisões · becos sem saída · medi
 - **Verificação objetiva** (não é possível ouvir num teste automático): um analisador (`AnalyserNode`) ligado ao destino mede o nível RMS. Parado 0.020, a acelerar 0.034, silenciado 0.000, portal 0.034, floresta 0.018. O timbre e a mistura ainda têm de ser afinados de ouvido pelo Fernando.
 - Screenshot: `docs/screenshots/2026-12-03-v2.5-hud-som.png`
 
+## 2026-12-03 · v2.6 desempenho: níveis de qualidade, qualidade automática e testes automáticos
+- **Medir o pior caso:** Chrome com **SwiftShader** (WebGL em CPU), como substituto de um portátil fraco. Com a qualidade "alta" de sempre: **3.9 fps**. (A 1.ª leitura, 0.2 fps, era sobretudo a compilação dos shaders nos primeiros segundos; é preciso aquecer antes de medir.)
+- **Isolar o custo** com `?off=` (desliga partes da cena), SwiftShader 1280×720, ms/frame: tudo 210 · sem luzes 155 · sem pelo 208 · sem água 223 · sem objetos 209 · sem nada disto 82. Conclusões: (1) **as luzes são a parte mais cara**, porque cada PointLight/SpotLight entra no shader de todos os `MeshStandardMaterial` e é calculada em cada píxel (havia 7 luzes das zonas + 3 do carro); (2) mesmo sem nada disto ficam 82 ms, ou seja, o custo de base é o **preenchimento** (nº de píxeis × custo por píxel).
+- **Níveis** (`apps/web/src/quality.js`):
+  - **alta:** DPR ≤ 2, 32 cascas, todas as luzes, neve, MSAA 4× no passe do portal;
+  - **baixa:** escala 1, 12 cascas, sem as luzes das zonas, sem MSAA;
+  - **mínima:** escala de render 0.6 (o canvas é desenhado com 60% da resolução e esticado: ~2.8× menos píxeis), 4 cascas, só o farol do carro, sem neve.
+  Mudar o nº de luzes obriga o three a recompilar os materiais (uma pausa só na mudança de nível).
+- **Qualidade automática:** janela de 2 s de tempos de frame **reais** (não o dt limitado a 50 ms usado na física); se a **mediana** dos fps < 40, desce um nível e espera 3 s. A mediana ignora picos isolados (compilação de um shader) melhor do que a média. **Só desce**: subir sozinha podia criar um ciclo sobe-desce. `Q` alterna à mão (e desliga o automático); `?q=` força um nível.
+- **Resultados** (1280×720):
+
+  | | alta | baixa | mínima | automático |
+  |---|---|---|---|---|
+  | SwiftShader (CPU) | 3.9 fps | 11.8 fps | **21.7 fps** | **21-23 fps** (desce sozinho em ~10 s) |
+  | RTX 5060 Ti | 120 | 120 | 120 | 120, fica em "alta" |
+
+  No pior caso ficou **5.6× mais rápido**, e a v0.1 (muito mais simples) fazia 23 fps no mesmo cenário. Arranque: ~1.8-2.2 s (o terreno, as estradas e os objetos são gerados no browser).
+- **Testes unitários** (`npm test`, `node:test`, sem dependências nem browser; 20 testes em ~0.2 s): relevo limitado (±3% de R, lição v0.8/v0.9), proporção terra/mar, mar entre os continentes, terra em todos os hemisférios, zonas em terra firme, estrada nunca abaixo do terreno e sempre em ponte sobre o mar, nenhum fragmento de ponte < 3 u, todas as zonas ligadas, conteúdo válido (ids únicos, https), consulta de colisão, **movimento na esfera** (após 3000 passos `|dir| = |fwd| = 1` e `dir·fwd < 1e−9`), velocidade máxima em estrada, o carro nunca atravessa uma árvore nem entra na água, luzes de travão e marcha-atrás, presets de qualidade e a lógica da qualidade automática (desce a 20 fps, não desce a 60 fps nem com um pico isolado).
+- **Teste ponta-a-ponta + benchmark** (`npm run test:e2e`): build, `vite preview`, Chrome do sistema via `playwright-core` (sem descarregar browsers). Verifica arranque, fps, volta ao mundo pelas teclas 1-7 até ao passaporte 7/7 e ao ecrã final, Q, órbita livre, ausência de erros, e em SwiftShader que a qualidade automática desce e fica ≥ 12 fps. **9/9 OK**; relatório em `docs/perf/e2e-report.json`.
+- **Correu mal (nos testes):** dois testes do carro falharam à primeira. O carro estava certo; os testes não. A partir do Início, a direito, o carro chega em ~13 u à ilha da rotunda da Lumen (a estrada leva ao centro da rotunda) e bate nela, como deve; o mesmo de marcha-atrás com a InkFlow. Reduzi a duração para ficar antes das rotundas. O teste de colisão usava um ponto ao lado do centro de uma zona, onde a ilha da rotunda também é obstáculo.
+- Build: three.js separado num chunk próprio (`manualChunks`), que fica em cache entre versões. Separar não fez desaparecer o aviso de "chunk > 500 kB": o próprio three tem ~520 kB minificado (~130 kB gzip). Subi o limite do aviso para 800 kB, com a razão num comentário.
+
 ## A fazer
 - [x] Sky (cão) com pelo em shells (destaque 3) · falta: nota técnica, medir no portátil fraco
 - [x] Portal/teletransporte em shader (destaque 2) · falta: nota técnica, medir no portátil fraco

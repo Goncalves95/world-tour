@@ -3,11 +3,18 @@
   "private": true,
   "version": "0.1.0",
   "description": "Portefólio 3D em tempo real - Fernando OS: World Tour",
-  "workspaces": ["apps/*"],
+  "workspaces": [
+    "apps/*"
+  ],
   "scripts": {
     "dev": "concurrently -n web,api -c cyan,yellow \"npm run dev -w apps/web\" \"npm run dev -w apps/api\"",
     "build": "npm run build -w apps/web",
-    "start": "npm run build && npm run start -w apps/api"
+    "start": "npm run build && npm run start -w apps/api",
+    "test": "node --test \"apps/web/test/*.test.js\"",
+    "test:e2e": "npm run build && node apps/web/test/e2e/run.mjs"
   },
-  "devDependencies": { "concurrently": "^9.0.0" }
+  "devDependencies": {
+    "concurrently": "^9.0.0",
+    "playwright-core": "^1.49.1"
+  }
 }
