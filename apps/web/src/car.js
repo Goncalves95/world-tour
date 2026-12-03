@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import { RADIUS, WORLD_SCALE } from './planet.js';
+import { RADIUS, WORLD_SCALE, injectPlanetLight } from './planet.js';
 import { world } from './world.js';
 
 // v1.1: R=40 (volta = 2π·40 ≈ 251 u). Na estrada MAX=13 (volta em ~19 s); fora de estrada só 70%
 // (terra/areia/relva): a estrada passa a valer a pena.
 const ACCEL = 15, BRAKE = 25, MAX = 13, TURBO = 1.8, TURN = 1.9, DRAG = 0.6, OFFROAD = 0.7;
-const CAR_R = 1.2;   // raio de colisão (meia diagonal da carroçaria ≈ 1.5; um pouco menos é mais justo)
+const CAR_R = 1.25;  // raio de colisão (carro novo com ~3.1 × 1.6 u; meia diagonal ≈ 1.7, um pouco menos é mais justo)
 
 // Estado do carro numa esfera:
 //   dir  - direção unitária do centro do planeta até ao carro ("cima" local)
@@ -23,27 +23,99 @@ export class Car {
     this._update();
   }
 
+  // Muscle car vermelho com partes pretas (inspiração de estilo; modelo original, sem emblemas).
+  // Frente em −Z, cima em +Y, comprimento ~3.1 u, largura ~1.6 u.
   _build() {
     const g = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.5, 2.6),
-      new THREE.MeshStandardMaterial({ color: 0xff4500, roughness: 0.5, flatShading: true }));
-    body.position.y = 0.55;
-    const cab = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.45, 1.2),
-      new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.3 }));
-    cab.position.set(0, 1.0, 0.15);
-    const wheelGeo = new THREE.CylinderGeometry(0.35, 0.35, 0.3, 12).rotateZ(Math.PI / 2);
-    const wheelMat = new THREE.MeshStandardMaterial({ color: 0x0a0a0a });
-    for (const [x, z] of [[-0.75, -0.9], [0.75, -0.9], [-0.75, 0.9], [0.75, 0.9]]) {
-      const w = new THREE.Mesh(wheelGeo, wheelMat); w.position.set(x, 0.35, z); g.add(w);
+    // metalness baixo: sem mapa de ambiente, um material metálico quase não tem cor difusa e o vermelho
+    // ficava bordeaux escuro à noite (1.ª versão com 0.45)
+    const paint = injectPlanetLight(new THREE.MeshStandardMaterial({ color: 0xe3172f, metalness: 0.1, roughness: 0.35, emissive: 0x1a0000 }));
+    const black = injectPlanetLight(new THREE.MeshStandardMaterial({ color: 0x0c0c0e, metalness: 0.3, roughness: 0.25 }));
+    const matte = injectPlanetLight(new THREE.MeshStandardMaterial({ color: 0x141416, roughness: 0.8 }));
+    const box = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); return o; };
+
+    // Extrudir um perfil LATERAL (s = posição ao longo do carro, y = altura) pela largura.
+    // O Shape vive no plano XY e é extrudido em +Z; rotateY(−π/2) leva (x, y, z) → (−z, y, x):
+    // o x do perfil passa a ser o z do carro (frente em −z) e a extrusão passa a ser a largura.
+    const extrudeSide = (pts, width, bevel, arches = false) => {
+      const s = new THREE.Shape();
+      s.moveTo(pts[0][0], pts[0][1]);
+      for (const [x, y] of pts.slice(1)) s.lineTo(x, y);
+      if (arches) {
+        // fundo da carroçaria, da frente para trás, com as cavas das rodas: arcos por cima
+        // de cada roda (do ângulo π ao 0 no sentido dos ponteiros = passa pelo topo)
+        for (const cz of [-0.98, 0.98]) { s.lineTo(cz - 0.46, 0.32); s.absarc(cz, 0.32, 0.46, Math.PI, 0, true); }
+        s.lineTo(1.46, 0.32);
+      }
+      s.closePath();
+      const geo = new THREE.ExtrudeGeometry(s, {
+        depth: width - 2 * bevel, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, curveSegments: 10,
+      });
+      return geo.translate(0, 0, -(width - 2 * bevel) / 2).rotateY(-Math.PI / 2);
+    };
+
+    // carroçaria: traseira → mala → tejadilho (base) → capô comprido → nariz → fundo com cavas
+    const body = new THREE.Mesh(extrudeSide([
+      [1.46, 0.32], [1.53, 0.5], [1.49, 0.72], [0.9, 0.78], [-0.45, 0.77], [-1.35, 0.66], [-1.53, 0.58], [-1.56, 0.42], [-1.48, 0.32],
+    ], 1.6, 0.05, true), paint);
+    g.add(body);
+    // habitáculo: para-brisas inclinado, tejadilho, "fastback" a descer para a mala (preto brilhante)
+    g.add(new THREE.Mesh(extrudeSide([[-0.45, 0.74], [1.1, 0.74], [0.5, 1.13], [-0.02, 1.13]], 1.26, 0.04), black));
+
+    // riscas duplas pretas no capô e na mala (inclinadas como as superfícies)
+    const hoodAng = Math.atan2(0.77 - 0.66, 1.35 - 0.45);
+    for (const x of [-0.16, 0.16]) {
+      const h = box(0.17, 0.02, 0.93, black, x, 0.77, -0.9); h.rotation.x = -hoodAng; g.add(h);
+      g.add(box(0.17, 0.02, 0.58, black, x, 0.83, 1.2));
     }
-    // faróis: luzes reais, para o planeta noturno
-    // alcance proporcional ao planeta (40 u era quase o raio inteiro do planeta novo)
+    // grelha, splitter, para-choques, embaladeiras, spoiler, espelhos
+    // (havia uma entrada de ar no capô, mas de frente juntava-se às riscas e parecia um "H")
+    g.add(box(1.2, 0.17, 0.06, black, 0, 0.47, -1.6));                     // grelha
+    g.add(box(1.5, 0.06, 0.25, matte, 0, 0.3, -1.5));                      // splitter
+    g.add(box(1.4, 0.16, 0.06, black, 0, 0.42, 1.57));                     // painel traseiro
+    for (const x of [-0.82, 0.82]) g.add(box(0.06, 0.1, 1.0, matte, x, 0.36, 0)); // embaladeiras
+    g.add(box(1.45, 0.05, 0.22, black, 0, 0.84, 1.42));                    // spoiler
+    for (const x of [-0.72, 0.72]) g.add(box(0.14, 0.08, 0.12, black, x * 1.05, 0.86, -0.32));
+    // faróis (emissivos, dentro da grelha) e farolins (barras vermelhas)
+    const lamp = new THREE.MeshBasicMaterial({ color: 0xfff1d6 });
+    const tail = new THREE.MeshBasicMaterial({ color: 0xff2a2a });
+    for (const x of [-0.46, 0.46]) {
+      g.add(box(0.24, 0.1, 0.03, lamp, x, 0.48, -1.64));
+      g.add(box(0.42, 0.07, 0.03, tail, x, 0.6, 1.585));
+    }
+
+    // rodas: pneu + jante cinzenta + cubo; as da frente estão num pivô para virarem com a direção
+    const tireGeo = new THREE.CylinderGeometry(0.37, 0.37, 0.3, 16).rotateZ(Math.PI / 2);
+    const rimGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.32, 10).rotateZ(Math.PI / 2);
+    const spokeGeo = new THREE.BoxGeometry(0.33, 0.4, 0.06);
+    const tireMat = injectPlanetLight(new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.9 }));
+    const rimMat = injectPlanetLight(new THREE.MeshStandardMaterial({ color: 0x3a3a40, metalness: 0.7, roughness: 0.35 }));
+    this.wheels = [];
+    for (const [x, z] of [[-0.78, -0.98], [0.78, -0.98], [-0.78, 0.98], [0.78, 0.98]]) {
+      const pivot = new THREE.Group(); pivot.position.set(x, 0.37, z);
+      const wheel = new THREE.Group();
+      wheel.add(new THREE.Mesh(tireGeo, tireMat), new THREE.Mesh(rimGeo, rimMat));
+      for (let k = 0; k < 3; k++) { const sp = new THREE.Mesh(spokeGeo, rimMat); sp.rotation.x = (k * Math.PI) / 3; wheel.add(sp); }
+      pivot.add(wheel); g.add(pivot);
+      this.wheels.push({ pivot, wheel, front: z < 0 });
+    }
+    this.spin = 0;
+
+    // farol real (SpotLight) para iluminar o caminho à noite
     const head = new THREE.SpotLight(0xfff1e0, 60, 40 * WORLD_SCALE, 0.6, 0.6);
-    head.position.set(0, 0.8, -1.3);
+    head.position.set(0, 0.6, -1.6);
     head.target.position.set(0, 0, -8 * WORLD_SCALE);
     g.add(head, head.target);
-    g.add(body, cab);
     return g;
+  }
+
+  // Rodas: giram pelo ângulo = distância / raio do pneu; as da frente viram até ±0.4 rad.
+  _animateWheels(dt, steer) {
+    this.spin -= (this.speed * dt) / 0.37;
+    for (const w of this.wheels) {
+      w.wheel.rotation.x = this.spin;
+      if (w.front) w.pivot.rotation.y += (steer * 0.4 - w.pivot.rotation.y) * (1 - Math.exp(-10 * dt));
+    }
   }
 
   step(dt, input) {
@@ -104,6 +176,7 @@ export class Car {
       this.fwd.copy(nFwd);
     }
     this.touching = !!(hit || water);
+    this._animateWheels(dt, steer);
     // re-ortogonalizar fwd (evita deriva numérica)
     this.fwd.addScaledVector(this.dir, -this.fwd.dot(this.dir)).normalize();
     this._update(dt);

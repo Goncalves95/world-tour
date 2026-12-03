@@ -222,6 +222,16 @@ Formato: data · versão · o que mudou · decisões · becos sem saída · medi
 - Proteção: a câmara nunca fica abaixo do terreno (+1.2 u). Na vista orbital (V), a roda afasta ou aproxima a órbita: `R·(1.6 + 1.4·zoom)`, que é 3R com zoom 1 e nunca entra no planeta.
 - Screenshots: `docs/screenshots/2026-12-03-v1.6-camera-rodar.png`, `docs/screenshots/2026-12-03-v1.6-camera-zoom-regresso.png`
 
+## 2026-12-03 · v1.7 carro novo: muscle car vermelho com partes pretas
+- Pedido do Fernando: um carro "tipo Camaro", vermelho com partes pretas. Fiz um modelo **original**, inspirado no estilo dos muscle cars (capô comprido, traseira curta, riscas duplas), **sem emblemas nem a forma exata de nenhum carro real**, para respeitar a regra de autoria. Tudo procedural.
+- **Carroçaria:** perfil lateral 2D (`Shape`) com as cavas das rodas recortadas por arcos (`absarc` de π a 0 no sentido dos ponteiros, que passa pelo topo da roda), extrudido pela largura com chanfro (`ExtrudeGeometry`, bevel 0.05) para arredondar as arestas. O Shape vive em XY e é extrudido em +Z; `rotateY(−π/2)` leva (x, y, z) → (−z, y, x), ou seja, o x do perfil passa a ser o comprimento do carro e a extrusão a largura.
+- **Habitáculo:** segundo perfil extrudido, mais estreito, preto brilhante (vidros fumados e tejadilho). Peças pretas: riscas no capô (inclinadas pelo ângulo do capô, `atan2(Δy, Δz)`) e na mala, grelha, splitter, painel traseiro, embaladeiras, spoiler e espelhos. Faróis e farolins emissivos.
+- **Rodas:** pneu, jante e raios. **Giram** pelo ângulo = distância percorrida / raio do pneu (0.37), sem escorregar. As da frente estão num pivô e **viram** até ±0.4 rad com a direção (suavizado).
+- Raio de colisão 1.2 → 1.25 (o carro novo tem ~3.1 × 1.6 u).
+- **Correu mal 1:** o vermelho saía bordeaux escuro. Com `metalness 0.45` e sem mapa de ambiente, um material metálico quase não tem componente difusa e escurece à noite. Baixei para 0.1, com um emissivo vermelho muito fraco.
+- **Correu mal 2:** de frente, a entrada de ar do capô juntava-se às duas riscas e formava um "H". Tirei a entrada de ar.
+- Screenshots: `docs/screenshots/2026-12-03-v1.7-carro-antes-depois.png`, `docs/screenshots/2026-12-03-v1.7-carro-frente.png`, `docs/screenshots/2026-12-03-v1.7-carro-janela-larga.png`
+
 ## A fazer
 - [x] Sky (cão) com pelo em shells (destaque 3) · falta: nota técnica, medir no portátil fraco
 - [x] Portal/teletransporte em shader (destaque 2) · falta: nota técnica, medir no portátil fraco
