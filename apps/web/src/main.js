@@ -34,6 +34,7 @@ const car = new Car();
 scene.add(car.mesh);
 const sky = new Sky();
 scene.add(sky.mesh);
+let orbitTarget = 0, orbit = 0; // tecla V: vista orbital (0 = chão, 1 = órbita), com transição
 let skyCam = 0; // tecla C: 0 = carro, 1 = Sky lado esquerdo, 2 = Sky lado direito (ver pelo e olhos)
 
 // --- input ---
@@ -42,6 +43,7 @@ addEventListener('keydown', (e) => {
   keys.add(e.code);
   if (e.code === 'KeyQ') { lowQuality = !lowQuality; applyQuality(); }
   if (e.code === 'KeyC') skyCam = (skyCam + 1) % 3;
+  if (e.code === 'KeyV') orbitTarget = 1 - orbitTarget;
 });
 addEventListener('keyup', (e) => keys.delete(e.code));
 const input = () => ({
@@ -57,23 +59,47 @@ addEventListener('resize', () => {
 
 // --- câmara de seguimento ---
 // Posição desejada: atrás e acima do carro, em relação ao "cima" LOCAL (dir), não ao eixo Y global.
+// v0.5: altura 8, distância 14 e olhar 4 u À FRENTE do carro (antes: 5.5 / 11 / olhar para o carro).
+// Mais alto = o horizonte cai mais (depressão acos(R/D): 31° → 43.5°) e vê-se a curvatura.
+const CAM_UP = 8, CAM_BACK = 14, LOOK_UP = 1.0, LOOK_AHEAD = 4;
 const camUp = new THREE.Vector3(0, 1, 0);
 const camPos = new THREE.Vector3();
+const camLook = new THREE.Vector3();
 const tmp = new THREE.Vector3();
+const ORIGIN = new THREE.Vector3();
+const FOG_GROUND = [40, 160], FOG_ORBIT = [100, 260];
+
 function followCamera(dt, first) {
   const desired = skyCam
     // de perto, ao lado do Sky e ligeiramente à frente, para se ver a silhueta do pelo
     ? tmp.copy(sky.position).addScaledVector(sky.dir, 1.1)
         .addScaledVector(new THREE.Vector3().crossVectors(sky.fwd, sky.dir), skyCam === 1 ? -2.6 : 2.6)
         .addScaledVector(sky.fwd, 1.4)
-    : tmp.copy(car.position).addScaledVector(car.dir, 5.5).addScaledVector(car.fwd, -11);
+    : tmp.copy(car.position).addScaledVector(car.dir, CAM_UP).addScaledVector(car.fwd, -CAM_BACK);
   const k = first ? 1 : 1 - Math.exp(-6 * dt);       // suavização independente do framerate
   camPos.lerp(desired, k);
   const focus = skyCam ? sky : car;
   camUp.lerp(focus.dir, k).normalize();
-  camera.position.copy(camPos);
-  camera.up.copy(camUp);
-  camera.lookAt(focus.position.clone().addScaledVector(focus.dir, skyCam ? 0.5 : 1.2));
+  const look = skyCam
+    ? sky.position.clone().addScaledVector(sky.dir, 0.5)
+    : car.position.clone().addScaledVector(car.dir, LOOK_UP).addScaledVector(car.fwd, LOOK_AHEAD);
+  if (first) camLook.copy(look); else camLook.lerp(look, k);
+
+  // --- vista orbital (V) ---
+  // orbit segue orbitTarget com suavização exponencial (≈ 1.2 s); e = smoothstep(orbit) para a
+  // transição arrancar e parar devagar. A pose final é a interpolação entre as duas poses:
+  //   chão:   atrás do carro, olha à frente,     up = "cima" local (dir)
+  //   órbita: a 3R do centro, por cima do carro, olha para o centro, up = fwd do carro
+  // (em órbita o "cima" do ecrã tem de ser fwd: dir seria paralelo à direção do olhar → lookAt degenera)
+  orbit += (orbitTarget - orbit) * (first ? 1 : 1 - Math.exp(-2.5 * dt));
+  const e = orbit * orbit * (3 - 2 * orbit);
+  const orbitPos = new THREE.Vector3().copy(car.dir).addScaledVector(car.fwd, -0.5).normalize().multiplyScalar(RADIUS * 3);
+  camera.position.copy(camPos).lerp(orbitPos, e);
+  camera.up.copy(camUp).lerp(car.fwd, e).normalize();
+  camera.lookAt(tmp.copy(camLook).lerp(ORIGIN, e));
+  // nevoeiro afasta-se em órbita (senão o planeta inteiro ficava cinzento)
+  scene.fog.near = THREE.MathUtils.lerp(FOG_GROUND[0], FOG_ORBIT[0], e);
+  scene.fog.far = THREE.MathUtils.lerp(FOG_GROUND[1], FOG_ORBIT[1], e);
 }
 
 // --- HUD ---

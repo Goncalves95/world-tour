@@ -52,6 +52,29 @@ Formato: data · versão · o que mudou · decisões · becos sem saída · medi
 - Medição: GPU 2.3-2.9 ms por frame na câmara C (32 cascas, 1280×720), na mesma ordem da v0.3.
 - Screenshots: `docs/screenshots/2026-12-03-v0.4-sky-husky.png`, `docs/screenshots/2026-12-03-v0.4-sky-olhos-heterocromia.png`, `docs/screenshots/2026-12-03-v0.4-sky-husky-corrida.png`
 
+## 2026-12-03 · v0.5 planeta mais redondo (R=28, câmara nova, vista orbital)
+- R 40 → 28; câmara a altura 8 e distância 14, a olhar 4 u à frente do carro (antes: 5.5 / 11 / olhar para o carro); amplitude do terreno ×1.5.
+- Faróis à escala (`WORLD_SCALE = 28/40 = 0.7`). Isto inclui os faróis laranja das zonas (grupo escalado; o alcance da `PointLight` é escalado à mão, porque a escala do grupo não afeta `distance`) e o alcance dos faróis do carro.
+- Velocidades ×0.7 (MAX 14 → 10). A volta encolheu de 2π·40 ≈ 251 u para 176 u, e assim a volta à velocidade máxima continua a demorar ~18 s.
+- Rim do terreno reajustado ao horizonte novo: `smoothstep(15, 28, distância)`.
+- **Tecla V: vista orbital.** A pose da câmara é uma interpolação entre a pose do chão e a da órbita (a 3R do centro, a olhar para o centro). O parâmetro segue o alvo com suavização exponencial (k=2.5/s, ~1.2 s) e passa por um smoothstep para arrancar e parar devagar. Em órbita, o `up` da câmara passa a ser o `fwd` do carro: o "cima" local seria paralelo à direção do olhar e o `lookAt` degenerava. O nevoeiro afasta-se durante a transição.
+- **A conta do horizonte.** Num corte 2D com centro O, câmara C e |OC| = D:
+  - O raio de visão que roça o planeta é tangente à esfera. No ponto de tangência P, o raio OP é perpendicular à linha CP, por isso o triângulo OPC é retângulo em P.
+  - Daí `sen(∠OCP) = R/D` e a distância ao horizonte é `|CP| = √(D² − R²)` (Pitágoras).
+  - A **depressão do horizonte** (quanto a linha do horizonte desce abaixo da horizontal local da câmara) é `acos(R/D)`. Quanto maior, mais redondo parece o planeta.
+  - Antes: D = √(45.5² + 11²) = 46.8 → depressão 31.3°, horizonte a 24.3 u. Depois: D = √(36² + 14²) = 38.6 → **43.5°**, horizonte a 26.6 u.
+  - Para passar a ecrã: e = ângulo entre o eixo ótico e o raio tangente; `y = H/2 − tan(e)/tan(fov/2) · H/2`, com fov = 65° e H = 720.
+- **Medições** (script que procura a primeira linha não-céu em cada coluna):
+
+  | | previsão (esfera lisa) | medido, centro | medido, x=320 | queda centro→x320 |
+  |---|---|---|---|---|
+  | antes | y=324 | y=335 | y=397 | 62 px |
+  | depois | y=370 | y=335 | y=454 | **119 px** (≈1.9×) |
+
+  A curvatura visível quase duplicou. No centro, a previsão para o "depois" falha por 35 px: o modelo assume uma esfera lisa, mas com amplitude ×1.5 há colinas de até 3.7 u no horizonte que sobem a silhueta. No "antes", o erro de 11 px vem do mesmo efeito, mais o atraso da câmara suavizada.
+- **Correu mal: o planeta ficou "batata" visto da órbita** (`docs/screenshots/2026-12-03-v0.5-vista-orbital.png`). O relevo relativo passou de 2.45/40 = 6% para 3.675/28 = 13%; a razão entre o raio máximo e o mínimo passou de 1.13 para 1.30. Quem cria os lóbulos é o termo de baixa frequência (`sin(3.1x)·sin(2.7y)·1.4`). Do chão não se nota, mas da órbita a silhueta não é redonda. Fica por decidir (ver proposta na sessão).
+- Screenshots: `docs/screenshots/2026-12-03-v0.5-horizonte-antes-depois.png`, `docs/screenshots/2026-12-03-v0.5-vista-orbital.png`
+
 ## A fazer
 - [x] Sky (cão) com pelo em shells (destaque 3) · falta: nota técnica, medir no portátil fraco
 - [ ] Portal/teletransporte em shader (destaque 2)

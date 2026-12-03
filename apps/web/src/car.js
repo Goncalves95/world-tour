@@ -1,7 +1,9 @@
 import * as THREE from 'three';
-import { RADIUS, heightAt } from './planet.js';
+import { RADIUS, WORLD_SCALE, heightAt } from './planet.js';
 
-const ACCEL = 18, BRAKE = 30, MAX = 14, TURBO = 1.8, TURN = 1.9, DRAG = 0.6;
+// v0.5: com R=28 a volta ao planeta encolheu de 2π·40 ≈ 251 u para 2π·28 ≈ 176 u.
+// Velocidades × 0.7 para a volta à velocidade máxima continuar a demorar ~18 s (176/10 vs 251/14).
+const ACCEL = 13, BRAKE = 21, MAX = 10, TURBO = 1.8, TURN = 1.9, DRAG = 0.6;
 
 // Estado do carro numa esfera:
 //   dir  - direção unitária do centro do planeta até ao carro ("cima" local)
@@ -31,9 +33,10 @@ export class Car {
       const w = new THREE.Mesh(wheelGeo, wheelMat); w.position.set(x, 0.35, z); g.add(w);
     }
     // faróis: luzes reais, para o planeta noturno
-    const head = new THREE.SpotLight(0xfff1e0, 60, 40, 0.6, 0.6);
+    // alcance proporcional ao planeta (40 u era quase o raio inteiro do planeta novo)
+    const head = new THREE.SpotLight(0xfff1e0, 60, 40 * WORLD_SCALE, 0.6, 0.6);
     head.position.set(0, 0.8, -1.3);
-    head.target.position.set(0, 0, -8);
+    head.target.position.set(0, 0, -8 * WORLD_SCALE);
     g.add(head, head.target);
     g.add(body, cab);
     return g;

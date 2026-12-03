@@ -1,17 +1,23 @@
 import * as THREE from 'three';
 
-export const RADIUS = 40;
+// v0.5: 40 → 28. Com R=40 e a câmara a 5.5 u do chão, o horizonte só "caía" 31° e o planeta
+// parecia um chão plano com uma curva ao fundo. Ver docs/PROCESS.md (conta do horizonte).
+export const RADIUS = 28;
+// escala dos objetos que foram desenhados para R=40 (faróis das zonas, alcance das luzes)
+export const WORLD_SCALE = RADIUS / 40;
 
 // Altura do terreno numa direção (vetor unitário). Soma de senos = colinas suaves.
 // Determinística: a mesma função gera a malha E dá a altura ao carro.
-// Amplitude máxima ≈ 1.4 + 0.8 + 0.25 = 2.45 → h ∈ [-2.45, 2.45].
-export const H_MAX = 2.45;
+// Amplitude máxima ≈ (1.4 + 0.8 + 0.25) × 1.5 = 3.675 → h ∈ [-3.675, 3.675].
+// ×1.5 na v0.5: num planeta mais pequeno o relevo ajuda a ler a curvatura.
+const AMP = 1.5;
+export const H_MAX = 2.45 * AMP;
 export function heightAt(d) {
   const h =
     Math.sin(d.x * 3.1 + 1.3) * Math.sin(d.y * 2.7) * 1.4 +
     Math.sin(d.z * 4.3 + d.x * 2.0) * 0.8 +
     Math.sin(d.y * 7.0 + d.z * 5.0) * 0.25;
-  return h;
+  return h * AMP;
 }
 
 // Parâmetros de iluminação do terreno (expostos como uniforms para afinar em tempo real).
@@ -25,9 +31,10 @@ export const terrainLight = {
   uRimStrength: { value: 0.55 },
   // A câmara anda a ~5.5 u do chão: QUASE TODO o terreno visível é visto de raspão,
   // por isso o Fresnel sozinho pintava tudo de laranja (v0.2a). Só deixamos o rim
-  // aparecer a partir de uRimNear e com força total em uRimFar (o horizonte fica a ~22 u).
-  uRimNear: { value: 10.0 },
-  uRimFar: { value: 24.0 },
+  // aparecer a partir de uRimNear e com força total em uRimFar.
+  // v0.5: horizonte a ~26.6 u da câmara (√(D²−R²), D≈38.6) e chão mais próximo a ~8 u.
+  uRimNear: { value: 15.0 },
+  uRimFar: { value: 28.0 },
 };
 
 // Paleta por altura: vale (azul-ardósia escuro) → cume (cinza-lavanda claro).
