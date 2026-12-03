@@ -377,6 +377,9 @@ export class Sky {
     if (!this._placed || this.dir.angleTo(target) * RADIUS > 30) {
       // primeira frame (ou teletransporte): aparecer logo no sítio
       this.dir.copy(target); this.fwd.copy(car.fwd); this._placed = true;
+      // sem isto, a velocidade calculada a partir do salto de posição (dezenas de u numa frame)
+      // despenteava o pelo todo para trás durante ~1 s depois de um teletransporte
+      this._update(); this.velocity.set(0, 0, 0); this.speed = 0;
     }
 
     const prev = this.position.clone();

@@ -4,6 +4,7 @@ import { Car } from './car.js';
 import { loadZones, buildBeacons } from './zones.js';
 import { Sky, FUR, setFurShells } from './sky.js';
 import { createGpuTimer } from './gputimer.js';
+import { Teleport } from './portal.js';
 
 // ?shells=N força o nº de cascas do pelo (para medir o custo: 0 = sem pelo)
 const shellsParam = new URLSearchParams(location.search).get('shells');
@@ -34,6 +35,8 @@ const car = new Car();
 scene.add(car.mesh);
 const sky = new Sky();
 scene.add(sky.mesh);
+// Portal de teletransporte (teclas 1-6). ?portal=hold mantém um portal aberto (para medir o custo).
+const teleport = new Teleport(scene, renderer, { hold: new URLSearchParams(location.search).get('portal') === 'hold' });
 let orbitTarget = 0, orbit = 0; // tecla V: vista orbital (0 = chão, 1 = órbita), com transição
 let skyCam = 0; // tecla C: 0 = carro, 1 = Sky lado esquerdo, 2 = Sky lado direito (ver pelo e olhos)
 
@@ -44,6 +47,8 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyQ') { lowQuality = !lowQuality; applyQuality(); }
   if (e.code === 'KeyC') skyCam = (skyCam + 1) % 3;
   if (e.code === 'KeyV') orbitTarget = 1 - orbitTarget;
+  const n = /^Digit([1-9])$/.exec(e.code);
+  if (n && beacons[+n[1] - 1]) teleport.start(car, beacons[+n[1] - 1].dir);
 });
 addEventListener('keyup', (e) => keys.delete(e.code));
 const input = () => ({
@@ -205,6 +210,7 @@ async function boot() {
   const zones = await loadZones();
   const built = buildBeacons(zones);
   scene.add(built.group); beacons = built.beacons;
+  if (teleport.hold) teleport.startHold(car);
   log.innerHTML += `> ${zones.length} destinations online. Drive.\n`;
   await new Promise((r) => setTimeout(r, 500));
   document.getElementById('boot').classList.add('done');
@@ -213,13 +219,14 @@ async function boot() {
 let last = performance.now(), frames = 0, fpsT = 0, fps = 0, first = true;
 function loop(now) {
   const dt = Math.min((now - last) / 1000, 0.05); last = now;
-  car.step(dt, input());
   const t = now / 1000;
+  car.step(dt, teleport.overrideInput(input()));
+  if (teleport.update(dt, t, car)) first = true; // depois do salto a câmara aparece logo no sítio
   sky.step(dt, t, car);
   followCamera(dt, first); first = false;
   for (const b of beacons) { b.ring.rotation.z = t; b.pillar.material.opacity = 0.45 + Math.sin(t * 2) * 0.1; }
   updateCard(); drawRadar(t);
-  gpu.begin(); renderer.render(scene, camera); gpu.end();
+  gpu.begin(); teleport.render(renderer, scene, camera); gpu.end();
   frames++; fpsT += dt;
   if (fpsT > 0.5) { fps = Math.round(frames / fpsT); frames = 0; fpsT = 0;
     statsEl.textContent = `${fps} fps (${(1000 / fps).toFixed(1)} ms) · ${lowQuality ? 'qualidade baixa' : 'qualidade alta'} · pelo ${sky.shells()}${gpu.ms != null ? ` · GPU ${gpu.ms.toFixed(2)} ms` : ''}\n${Math.abs(car.speed * 3.6).toFixed(0)} km/h`; }

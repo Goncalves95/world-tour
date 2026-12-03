@@ -135,9 +135,27 @@ Formato: data · versão · o que mudou · decisões · becos sem saída · medi
 - **Correu mal (mais uma vez, a mesma lição):** nas v0.5 e v0.8 otimizei números da vista do chão numa janela 16:9 e não testei na janela real do Fernando (2.3:1), onde a hipérbole e o FOV horizontal de 112° se notavam muito mais. Passo a testar sempre também a 2380×1031.
 - Screenshots: `docs/screenshots/2026-12-03-v0.9-janela-larga-antes-depois.png`, `docs/screenshots/2026-12-03-v0.9-orbita-antes-depois.png`, `docs/screenshots/2026-12-03-v0.9-chao-16x9.png`
 
+## 2026-12-03 · v1.0 portal de teletransporte (destaque 2)
+- Teclas 1-6 viajam para a zona correspondente. Sequência: abre-se um portal 9 u à frente do carro (0.5 s, `easeOutBack`); o carro acelera sozinho e entra; clarão de 0.3 s; teletransporte para 6 u antes do farol, a apontar para ele, a 7 u/s; o portal de saída fecha-se atrás do carro (0.7 s). A câmara salta logo para o sítio novo (o clarão esconde o corte).
+- **Shader 1, disco do portal** (`apps/web/src/portal.js`): coordenadas polares (r, θ). Remoinho `θ' = θ + 3(1−r) + 1.6t` (torce mais perto do centro); ruído fBm (value noise, 4 oitavas) amostrado em `(cos θ', sin θ')·r`; anéis `sin(22r + 7t + 6n)` a fluir para dentro; borda irregular `r + (n−0.5)·0.18`. Mistura aditiva, mais transparente no centro para se ver o mundo distorcido.
+- **Shader 2, distorção radial em ecrã:** a cena é desenhada num render target e um passe de ecrã inteiro remapeia as UVs à volta do centro projetado do portal. Peso `k = (1 − smoothstep(0, 1.6, r))²`; (a) rotação de `2.2·força·k` rad (remoinho); (b) contração `1 − 0.5·força·k` (lente: amostrar mais perto do centro puxa a imagem para dentro); (c) tremura com fBm; (d) aberração cromática radial (R e B deslocados). O x é multiplicado pelo aspeto antes e dividido depois, para a distorção ser circular no ecrã. O centro e o raio vêm de projetar o centro do portal e um ponto da borda (`Vector3.project`).
+- Decisões: o render target é **HalfFloat** (a cena é muito escura e, em 8 bits lineares, os gradientes ganhariam "degraus" na conversão para sRGB) com **MSAA 4×** (sem isto o passe intermédio perdia o antialiasing). O passe de pós-processamento **só corre com um portal ativo**; no resto do tempo a cena vai direta para o ecrã, com custo zero.
+- Detalhe: o ruído do disco era inicialmente para ser amostrado em (θ, r), mas `atan` salta de +π para −π e isso cria uma costura numa semirreta. Amostrar em `(cos, sin)·r` evita-a por construção.
+- Correção ao Sky: depois do salto, a velocidade calculada pela diferença de posições (dezenas de u numa frame) despenteava o pelo para trás. Ao reaparecer, a velocidade passa a zero.
+- **Medições** (tempo de GPU por frame, `?portal=hold` vs sem portal, mesma vista, 2 repetições):
+
+  | resolução | sem portal | com portal | custo |
+  |---|---|---|---|
+  | 1280×720 (0.92 Mpx) | 2.77 / 2.96 ms | 2.95 / 2.86 ms | dentro do ruído |
+  | 2380×1030 (2.45 Mpx) | 2.66 / 2.71 ms | 3.03 / 3.12 ms | **+0.37 a +0.41 ms** |
+
+  Coerente: o passe extra (redesenhar a cena num render target e amostrar 3× a textura por píxel) custa proporcionalmente ao número de píxeis. O custo fixo de ~2.5 ms visto desde a v0.3 continua por explicar.
+- Limitações: o carro entra sempre a direito (o jogador não conduz durante ~2 s); o portal de saída fica entre a câmara e o carro, por isso a distorção apanha uma grande parte do ecrã durante 0.7 s.
+- Screenshots: `docs/screenshots/2026-12-03-v1.0-portal.png`, `docs/screenshots/2026-12-03-v1.0-portal-entrada.png`, `docs/screenshots/2026-12-03-v1.0-portal-salto-saida.png`
+
 ## A fazer
 - [x] Sky (cão) com pelo em shells (destaque 3) · falta: nota técnica, medir no portátil fraco
-- [ ] Portal/teletransporte em shader (destaque 2)
+- [x] Portal/teletransporte em shader (destaque 2) · falta: nota técnica, medir no portátil fraco
 - [ ] Zona-cozinha, som, ecrã de carregamento final
 - [x] Papéis e datas reais em content/zones.json (confirmar datas com ~)
 - [ ] Notas técnicas dos destaques em docs/

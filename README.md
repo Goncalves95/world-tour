@@ -16,9 +16,9 @@ O frontend funciona também sem a API (usa `content/zones.json` como fallback).
 
 ## Controlos
 WASD / setas conduzir · Shift turbo · Q alterna qualidade alta/baixa (pixel ratio e nº de cascas do pelo) ·
-C câmara do Sky (esquerda/direita) · V vista orbital.
+C câmara do Sky (esquerda/direita) · V vista orbital · 1-6 viajar para uma zona (portal).
 
-Medição: o HUD mostra FPS e o tempo de GPU por frame (timer queries); `?shells=N` força o nº de cascas do pelo.
+Medição: o HUD mostra FPS e o tempo de GPU por frame (timer queries); `?shells=N` força o nº de cascas do pelo; `?portal=hold` mantém um portal aberto; `?cam=altura,distância,olharÀFrente` muda a câmara.
 
 ## Estrutura
 ```

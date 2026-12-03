@@ -65,6 +65,14 @@ export class Car {
     this._update();
   }
 
+  // Teletransporte: novo estado (dir, fwd) e velocidade.
+  placeAt(dir, fwd, speed = 0) {
+    this.dir.copy(dir).normalize();
+    this.fwd.copy(fwd).addScaledVector(this.dir, -fwd.dot(this.dir)).normalize();
+    this.speed = speed;
+    this._update();
+  }
+
   _update() {
     const r = RADIUS + heightAt(this.dir);
     this.position.copy(this.dir).multiplyScalar(r);
