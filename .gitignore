@@ -3,3 +3,8 @@ dist
 .env
 *.log
 .DS_Store
+
+# instruções internas para o assistente de IA (não públicas; uso de IA declarado em docs/CREDITS.md)
+CLAUDE.md
+.claude/
+.env.*
