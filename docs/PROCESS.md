@@ -97,6 +97,30 @@ Formato: data · versão · o que mudou · decisões · becos sem saída · medi
 - Medição: GPU 2.4-2.8 ms na câmara C (32 cascas), igual à v0.6. Menos área de pelo no tronco, mais na cauda e no pescoço.
 - Screenshots: `docs/screenshots/2026-12-03-v0.7-sky-antes-depois.png`, `docs/screenshots/2026-12-03-v0.7-sky-corrida-antes-depois.png`
 
+## 2026-12-03 · v0.8 relevo à escala do planeta (o ×1.5 foi um erro de escala)
+- **Lição:** na v0.5 multipliquei o relevo por 1.5 *ao mesmo tempo* que reduzi o raio de 40 para 28. O que conta para a forma é o relevo **relativo ao raio**, e esse passou de 2.45/40 = 6% para 3.675/28 = 13%, mais do dobro. Pior: quase todo o peso estava no termo de frequência mais baixa, cujo comprimento de onda é metade do planeta. Uma onda dessas não é "colina"; deforma a silhueta, e da órbita o planeta parecia uma batata ou uma paisagem.
+- Frequência ↔ tamanho: como `d` é unitário, `sin(k·d.x)` repete-se a cada `2π/k` em d, ou seja, a cada ≈ `2πR/k` na superfície. Com R=28: k≈3 → ~59 u (deforma o contorno), k≈8.6 → ~20 u (colinas), k≈16 → ~11 u (textura; com arestas da malha de ~1.2 u ainda há ~9 triângulos por onda).
+- Novo `heightAt`: amplitudes 0.3 (k≈3) + 0.3 (k≈4.7) + 0.4 (k≈8.6) + **0.3 numa oitava nova k≈16**. Total ±1.3 u = **4.6% do raio**. O peso passou das frequências baixas para as altas.
+- **Circularidade na vista orbital (V)**: script que encontra o raio da silhueta em 360 direções a partir do centroide do disco. Usa percentis 5/95 porque os pilares dos faróis espetam para fora.
+
+  | | p5 | p95 | p95/p5 | desvio relativo |
+  |---|---|---|---|---|
+  | antes (±3.7) | 184 px | 217 px | 1.179 | 5.5% |
+  | depois (±1.3) | 195 px | 206 px | **1.056** | **2.4%** |
+
+  O contorno é agora quase um círculo. Ficam pequenas ondulações da oitava k≈16, que é preciso existirem para o chão ter textura.
+- **A conta do horizonte, revista com ray casting.** Para cada píxel, o raio `C + t·d` interseta a esfera se `|C + t·d|² = R²` tiver solução, isto é, se o discriminante `(C·d)² − (|C|² − R²)` for ≥ 0. A primeira linha de cada coluna com interseção é a silhueta de uma esfera lisa. No centro coincide com a conta 2D da v0.5 (depressão `acos(R/D)`: 31.3° → 43.5°; y=324 → 371).
+
+  | | esfera lisa (previsão) | medido |
+  |---|---|---|
+  | v0.4: R=40, câmara 5.5/11 | centro 324 · queda centro→x320 **53 px** | 335 · 62 px |
+  | v0.5: R=28, 8/14, relevo ×1.5 | centro 371 · queda **85 px** | 335 · **119 px** |
+  | v0.8: R=28, 8/14, relevo ±1.3 | centro 371 · queda **85 px** | 357 · 74 px |
+
+  **Correção à v0.5:** escrevi lá que a curvatura visível "quase duplicou" (62 → 119 px). Não é verdade: o ganho geométrico real da câmara nova é 53 → 85 px (1.6×). Os 119 px estavam inflacionados pelas colinas exageradas, que subiam a silhueta irregularmente. Com o relevo à escala, a medição (74 px, centro a 14 px da previsão) fica perto da esfera lisa; na v0.5 o erro no centro era de 35 px.
+- O que faltou na v0.5: medir **também na órbita** antes de dar a alteração por boa. A vista do chão escondia o problema e até o "melhorava" nos números.
+- Screenshots: `docs/screenshots/2026-12-03-v0.8-orbita-antes-depois.png`, `docs/screenshots/2026-12-03-v0.8-chao-antes-depois.png`
+
 ## A fazer
 - [x] Sky (cão) com pelo em shells (destaque 3) · falta: nota técnica, medir no portátil fraco
 - [ ] Portal/teletransporte em shader (destaque 2)

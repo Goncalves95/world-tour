@@ -15,7 +15,10 @@ Produção local (build + servidor único): `npm start` -> http://localhost:3001
 O frontend funciona também sem a API (usa `content/zones.json` como fallback).
 
 ## Controlos
-WASD / setas conduzir · Shift turbo · Q alterna qualidade alta/baixa (pixel ratio).
+WASD / setas conduzir · Shift turbo · Q alterna qualidade alta/baixa (pixel ratio e nº de cascas do pelo) ·
+C câmara do Sky (esquerda/direita) · V vista orbital.
+
+Medição: o HUD mostra FPS e o tempo de GPU por frame (timer queries); `?shells=N` força o nº de cascas do pelo.
 
 ## Estrutura
 ```

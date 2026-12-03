@@ -6,18 +6,25 @@ export const RADIUS = 28;
 // escala dos objetos que foram desenhados para R=40 (faróis das zonas, alcance das luzes)
 export const WORLD_SCALE = RADIUS / 40;
 
-// Altura do terreno numa direção (vetor unitário). Soma de senos = colinas suaves.
+// Altura do terreno numa direção d (vetor unitário). Soma de senos = colinas suaves.
 // Determinística: a mesma função gera a malha E dá a altura ao carro.
-// Amplitude máxima ≈ (1.4 + 0.8 + 0.25) × 1.5 = 3.675 → h ∈ [-3.675, 3.675].
-// ×1.5 na v0.5: num planeta mais pequeno o relevo ajuda a ler a curvatura.
-const AMP = 1.5;
-export const H_MAX = 2.45 * AMP;
+//
+// Frequência e escala: como d é unitário, sin(k·d.x) repete-se a cada Δ(d.x) = 2π/k, ou seja,
+// um comprimento de onda de ≈ 2π·R/k na superfície. Com R=28: k≈3 → ~59 u (metade do planeta:
+// deforma a SILHUETA); k≈7 → ~25 u (colinas); k≈16 → ~11 u (textura; a malha tem arestas de ~1.2 u,
+// por isso ainda há ~9 triângulos por onda).
+//
+// v0.8: a v0.5 multiplicou tudo por 1.5 → ±3.7 u = 13% do raio, com quase todo o peso em k≈3:
+// visto da órbita o planeta era uma batata. Agora o relevo total é ±1.3 u ≈ 4.6% do raio e o peso
+// passou para as frequências altas: a silhueta fica quase um círculo e o chão continua com textura.
+export const H_MAX = 0.3 + 0.3 + 0.4 + 0.3; // = 1.3 (soma das amplitudes = pior caso)
 export function heightAt(d) {
-  const h =
-    Math.sin(d.x * 3.1 + 1.3) * Math.sin(d.y * 2.7) * 1.4 +
-    Math.sin(d.z * 4.3 + d.x * 2.0) * 0.8 +
-    Math.sin(d.y * 7.0 + d.z * 5.0) * 0.25;
-  return h * AMP;
+  return (
+    Math.sin(d.x * 3.1 + 1.3) * Math.sin(d.y * 2.7) * 0.3 +   // k≈3  (era 1.4×1.5 = 2.1)
+    Math.sin(d.z * 4.3 + d.x * 2.0) * 0.3 +                   // k≈4.7 (era 0.8×1.5 = 1.2)
+    Math.sin(d.y * 7.0 + d.z * 5.0) * 0.4 +                   // k≈8.6 (era 0.25×1.5 = 0.375)
+    Math.sin(d.x * 16.0 + 2.1) * Math.sin(d.y * 13.0 + d.z * 11.0) * 0.3 // nova oitava, k≈16
+  );
 }
 
 // Parâmetros de iluminação do terreno (expostos como uniforms para afinar em tempo real).
