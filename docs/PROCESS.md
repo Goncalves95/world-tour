@@ -165,6 +165,18 @@ Formato: data · versão · o que mudou · decisões · becos sem saída · medi
 - Medição: GPU 2.4-3.0 ms (igual à v1.0, apesar de o terreno ter passado de 12 500 para 48 000 triângulos e de haver uma esfera de água transparente).
 - Screenshots: `docs/screenshots/2026-12-03-v1.1-continentes-orbita.png`, `docs/screenshots/2026-12-03-v1.1-floresta-deserto.png`, `docs/screenshots/2026-12-03-v1.1-planicie-janela-larga.png`
 
+## 2026-12-03 · v1.2 estradas e pontes entre as zonas
+- 6 estradas (`apps/web/src/roads.js`): uma dentro de cada continente e um anel entre continentes (Lumen→Elite, Energy→OnlyDevs, Destino→InkFlow) que atravessa o mar por **3 pontes** (17.5 m, 18.5 m e 20 m). No total, 263 m de estrada, 526 amostras.
+- **Traçado:** arco de círculo máximo entre as duas zonas, amostrado a cada 0.5 u com **slerp** `p(t) = a·sin((1−t)θ)/sin θ + b·sin(tθ)/sin θ`. Anda sobre a esfera a velocidade constante; um `lerp` cortaria por dentro do planeta e teria de ser renormalizado, com passos desiguais.
+- **Fita da estrada:** em cada amostra, tangente `t` por diferenças centrais (projetada no plano tangente), lado `s = t × dir`, vértices `centro ± s·1.6`. As cores por vértice distinguem asfalto e tabuleiro de madeira. O traço central são quadriláteros finos (1 u a cada 2.5 u). O `polygonOffset` puxa a estrada para a frente no depth buffer: o terreno é linear por partes e às vezes fica acima da altura analítica, o que dava z-fighting.
+- **Pontes e rampas:** a altura bruta é `0.7` sobre a água e `chão + 0.1` em terra. As rampas saem de uma **dilatação max-plus** com declive máximo de 12%: `deck_i = max_j (raw_j − 0.12·|i−j|·0.5)`. Cada ponto fica pelo menos tão alto como qualquer vizinho menos o declive × distância, o que transforma o degrau terra→ponte numa rampa contínua. Guardas laterais de 0.35 u; pilares a cada 3 u sobre a água, num único `InstancedMesh` (1 draw call).
+- **Conduzir:** `world.roadAt(dir)` encontra a amostra mais próxima (força bruta, 526 produtos internos por consulta). Em cima da estrada (meia largura + 0.3 de folga), a superfície é o tabuleiro. **A água não é conduzível**: se a posição candidata não é conduzível e a atual é, o carro ressalta (inverte a velocidade e perde 70%), por isso as pontes têm guardas "físicas". Fora de estrada a velocidade máxima é 70%, para a estrada valer a pena. A altura do carro é suavizada exponencialmente (k=14/s), para não saltar ao entrar no tabuleiro.
+- A câmara treme nos choques (amplitude ∝ velocidade do impacto, decaimento exp(−8t)).
+- **Correu mal:** a primeira versão marcava como "ponte" qualquer troço levantado acima do chão. No deserto, a dilatação levanta o tabuleiro sobre as cavas entre dunas, e apareceram **9 pontes de 1-2 m com guardas de madeira no meio da areia**. Encontrei-as com um script em Node que importa os módulos reais do jogo e lista as pontes. Correção: só é ponte um troço levantado com água a menos de uma janela de rampa.
+- `?at=lat,lon,rumo` no URL põe o carro num sítio à escolha (para screenshots e medições). O HUD mostra os triângulos por frame (~175k, dos quais ~110k são as 32 cascas do pelo do Sky).
+- Medição: GPU 2.5-2.7 ms (a estrada acrescenta ~2 000 triângulos).
+- Screenshots: `docs/screenshots/2026-12-03-v1.2-estradas-orbita.png`, `docs/screenshots/2026-12-03-v1.2-ponte.png`, `docs/screenshots/2026-12-03-v1.2-rampa-ponte.png`
+
 ## A fazer
 - [x] Sky (cão) com pelo em shells (destaque 3) · falta: nota técnica, medir no portátil fraco
 - [x] Portal/teletransporte em shader (destaque 2) · falta: nota técnica, medir no portátil fraco

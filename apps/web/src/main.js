@@ -5,6 +5,7 @@ import { loadZones, buildBeacons } from './zones.js';
 import { Sky, FUR, setFurShells } from './sky.js';
 import { createGpuTimer } from './gputimer.js';
 import { Teleport } from './portal.js';
+import { buildRoads } from './roads.js';
 
 // ?shells=N força o nº de cascas do pelo (para medir o custo: 0 = sem pelo)
 const shellsParam = new URLSearchParams(location.search).get('shells');
@@ -38,6 +39,15 @@ scene.add(car.mesh);
   const start = latLonToDir(22, 32);
   const east = new THREE.Vector3(0, 1, 0).cross(start).normalize().negate();
   car.placeAt(start, east, 0);
+  // ?at=lat,lon,rumo (graus; 0 = norte, 90 = leste): começar noutro sítio (screenshots/medições)
+  const at = (new URLSearchParams(location.search).get('at') || '').split(',').map(Number);
+  if (at.length === 3 && at.every(Number.isFinite)) {
+    const d = latLonToDir(at[0], at[1]);
+    const e = new THREE.Vector3(0, 1, 0).cross(d).normalize().negate();   // leste
+    const n = new THREE.Vector3().crossVectors(d, e);                      // norte = dir × leste
+    const h = THREE.MathUtils.degToRad(at[2]);
+    car.placeAt(d, n.multiplyScalar(Math.cos(h)).addScaledVector(e, Math.sin(h)), 0);
+  }
 }
 const sky = new Sky();
 scene.add(sky.mesh);
@@ -221,6 +231,10 @@ async function boot() {
   const zones = await loadZones();
   const built = buildBeacons(zones);
   scene.add(built.group); beacons = built.beacons;
+  const roads = buildRoads(beacons);
+  scene.add(roads.group);
+  log.innerHTML += `> Paving ${roads.roadLen.toFixed(0)} m of road (${roads.bridgeLen.toFixed(0)} m of bridges) ✓
+`;
   if (teleport.hold) teleport.startHold(car);
   log.innerHTML += `> ${zones.length} destinations online. Drive.\n`;
   await new Promise((r) => setTimeout(r, 500));
@@ -240,7 +254,7 @@ function loop(now) {
   gpu.begin(); teleport.render(renderer, scene, camera); gpu.end();
   frames++; fpsT += dt;
   if (fpsT > 0.5) { fps = Math.round(frames / fpsT); frames = 0; fpsT = 0;
-    statsEl.textContent = `${fps} fps (${(1000 / fps).toFixed(1)} ms) · ${lowQuality ? 'qualidade baixa' : 'qualidade alta'} · pelo ${sky.shells()}${gpu.ms != null ? ` · GPU ${gpu.ms.toFixed(2)} ms` : ''}\n${Math.abs(car.speed * 3.6).toFixed(0)} km/h`; }
+    statsEl.textContent = `${fps} fps (${(1000 / fps).toFixed(1)} ms) · ${lowQuality ? 'qualidade baixa' : 'qualidade alta'} · pelo ${sky.shells()} · ${(renderer.info.render.triangles / 1000).toFixed(0)}k tri${gpu.ms != null ? ` · GPU ${gpu.ms.toFixed(2)} ms` : ''}\n${Math.abs(car.speed * 3.6).toFixed(0)} km/h`; }
   requestAnimationFrame(loop);
 }
 boot(); requestAnimationFrame(loop);
