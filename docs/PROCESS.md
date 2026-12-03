@@ -201,6 +201,20 @@ Formato: data · versão · o que mudou · decisões · becos sem saída · medi
 - Ajustes: o anel laranja passou para o rebordo da ilha; a chegada do teletransporte é 8.5 u antes do centro a 4 u/s, para parar fora da rotunda.
 - Screenshot: `docs/screenshots/2026-12-03-v1.4-rotundas-antes-depois.png`
 
+## 2026-12-03 · v1.5 monumentos com identidade de cada projeto
+- Os pilares laranja iguais deram lugar a **um monumento animado por projeto**, na ilha da rotunda (`apps/web/src/landmarks.js`). Tudo procedural (primitivas, `LatheGeometry`, `ExtrudeGeometry`), sem modelos nem logótipos de terceiros. Proposta discutida e aprovada pelo Fernando.
+  - **InkFlow CRM:** gota de tinta gigante feita por revolução de um perfil em lágrima (`x = sin t · sin(t/2)`, `y = cos t`: o fator sin(t/2) afina o topo em bico). Flutua e roda; 3 gotas caem para um tinteiro com `y = y0 − ½·g·τ²` (aceleração constante); máquina de tatuar estilizada ao lado.
+  - **Lumen Finance:** 7 barras luminosas com a base em y=0 (escalar em y = crescer do chão). Altura = tendência a subir + duas sinusoides de frequências diferentes (menos periódico, mais "mercado"), mais uma linha pelos topos. Roda devagar para se ler de qualquer lado.
+  - **Elite InsurTech:** fatura com "texto" nas duas faces, laser de OCR a varrer de cima a baixo e um visto verde que aparece (easeOutBack) quando o carro chega a menos de ~7 u.
+  - **Zürich Energy Forecast:** 3 turbinas eólicas a rodar a velocidades diferentes e a curva de previsão a desenhar-se no ar. Truque: o `TubeGeometry` indexa os triângulos por segmento ao longo do caminho, por isso `setDrawRange(0, k·radiais·6)` mostra o tubo até à fração k do comprimento.
+  - **OnlyDevs:** banca com toldo às riscas, caixas de envio e uma t-shirt (silhueta 2D extrudida) num cabide a rodar, com `</>` em néon feito de barras.
+  - **Destino por visitar:** balão de ar quente por revolução, com gomos às riscas (cor por face consoante o ângulo `atan2(z, x)` do centro da face), cordas de amarração atualizadas todas as frames e uma placa de direções ("Mestrado", "Brasil", "?") com o texto desenhado num canvas 2D (fonte do sistema).
+- Identidade comum: anel laranja na ilha e luz laranja. O pilar passou a ser um **feixe com shader próprio**, cujo alfa é `smoothstep(32, 60, distância à câmara) · (1 − y)^1.5`. É invisível de perto (a câmara anda a ~21 u do carro) e vê-se de longe e da órbita, desvanecendo para o alto.
+- Monumentos à escala 1.3 (em tamanho 1 ficavam pequenos à distância da câmara).
+- **Correu mal (estrada no deserto):** apareciam "dentes" escuros na berma, porque nas encostas das dunas o terreno rompia pela beira da estrada (a altura do tabuleiro só era calculada no eixo). Correção com uma propriedade do círculo máximo: a direção lateral é constante ao longo de todo o arco, igual à normal do plano `a × b`. As bordas ficam em `d ± n·1.6/R` e o tabuleiro fica acima de `max(eixo, borda esq., borda dir.)`.
+- Medição: GPU 2.1-2.7 ms (+~5k triângulos).
+- Screenshots: `docs/screenshots/2026-12-03-v1.5-monumentos-planicie.png`, `docs/screenshots/2026-12-03-v1.5-monumentos-floresta.png`, `docs/screenshots/2026-12-03-v1.5-monumentos-deserto.png`, `docs/screenshots/2026-12-03-v1.5-feixes-orbita.png`, `docs/screenshots/2026-12-03-v1.5-berma-dunas-antes-depois.png`
+
 ## A fazer
 - [x] Sky (cão) com pelo em shells (destaque 3) · falta: nota técnica, medir no portátil fraco
 - [x] Portal/teletransporte em shader (destaque 2) · falta: nota técnica, medir no portátil fraco

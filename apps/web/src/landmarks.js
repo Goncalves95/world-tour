@@ -1,0 +1,311 @@
+import * as THREE from 'three';
+import { injectPlanetLight } from './planet.js';
+
+// ============================================================================
+//  Monumentos: um por projeto, na ilha da rotunda (raio ~2.3 u). Tudo procedural
+//  (primitivas do three, Lathe e Extrude) — sem modelos nem logótipos de terceiros.
+//  Cada construtor devolve { group, update(t, near) }; near ∈ [0,1] = quão perto está o carro.
+// ============================================================================
+
+// Material "do mundo": recebe a mesma luz do planeta (hemisférica radial + rim), facetado.
+const lit = (color, o = {}) => injectPlanetLight(new THREE.MeshStandardMaterial({ color, roughness: 0.7, flatShading: true, ...o }));
+// Material que brilha sozinho (não depende da luz: néon, ecrãs, laser).
+const glow = (color, o = {}) => new THREE.MeshBasicMaterial({ color, ...o });
+const mesh = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); return m; };
+const ORANGE = 0xff4500;
+
+// Texto desenhado num canvas 2D → textura (fonte do sistema, sem ficheiros de fontes de terceiros).
+function labelTexture(text, { w = 256, h = 64, bg = '#5a4330', fg = '#f1e6d2' } = {}) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d');
+  x.fillStyle = bg; x.fillRect(0, 0, w, h);
+  x.fillStyle = fg; x.font = `bold ${Math.floor(h * 0.55)}px ui-monospace, Consolas, monospace`;
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, w / 2, h / 2 + 2);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return t;
+}
+
+// "</>" feito de barras (para néons): < = 2 barras inclinadas, / = 1, > = 2.
+function codeGlyph(mat, s = 1) {
+  const g = new THREE.Group();
+  const bar = (len, x, y, rot) => { const m = mesh(new THREE.BoxGeometry(0.06 * s, len * s, 0.04 * s), mat, x * s, y * s, 0); m.rotation.z = rot; g.add(m); };
+  bar(0.32, -0.42, 0.1, -0.9); bar(0.32, -0.42, -0.1, 0.9);   // <
+  bar(0.62, 0, 0, -0.35);                                        // /
+  bar(0.32, 0.42, 0.1, 0.9); bar(0.32, 0.42, -0.1, -0.9);      // >
+  return g;
+}
+
+// ---------------------------------------------------------------------------
+// InkFlow CRM — gota de tinta gigante a flutuar, gotas a pingar para um tinteiro, máquina de tatuar
+// ---------------------------------------------------------------------------
+function inkflow() {
+  const g = new THREE.Group();
+  // Gota por revolução (LatheGeometry) de um perfil em lágrima: x = sin t · sin(t/2), y = cos t,
+  // t ∈ [0, π]. Perto de t = 0 o fator sin(t/2) → 0 afina o topo em bico; em baixo fica redonda.
+  const prof = [];
+  for (let i = 0; i <= 16; i++) { const t = (i / 16) * Math.PI; prof.push(new THREE.Vector2(Math.sin(t) * Math.sin(t / 2) * 1.0, Math.cos(t) * 1.25)); }
+  const ink = lit(0x2a1440, { roughness: 0.15, metalness: 0.4, emissive: 0x2a0a3a, emissiveIntensity: 0.6 });
+  const drop = mesh(new THREE.LatheGeometry(prof, 14), ink, 0, 3.2, 0);
+  g.add(drop);
+  // tinteiro: frasco baixo com tinta à superfície
+  const jar = mesh(new THREE.CylinderGeometry(0.75, 0.85, 0.7, 10), lit(0x3b3b44, { roughness: 0.3 }), 0, 0.35, 0);
+  const inkTop = mesh(new THREE.CylinderGeometry(0.68, 0.68, 0.05, 10), ink, 0, 0.68, 0);
+  g.add(jar, inkTop);
+  // 3 gotas pequenas a cair em ciclo (desfasadas)
+  const drips = [0, 1, 2].map(() => { const d = mesh(new THREE.SphereGeometry(0.1, 6, 5), ink); g.add(d); return d; });
+  // máquina de tatuar estilizada, encostada ao tinteiro: corpo, pega, bobinas e agulha
+  const mach = new THREE.Group();
+  const steel = lit(0x9a9aa6, { metalness: 0.6, roughness: 0.3 });
+  mach.add(mesh(new THREE.CylinderGeometry(0.12, 0.12, 1.1, 8), lit(0x1c1c22), 0, 0, 0));           // pega
+  mach.add(mesh(new THREE.BoxGeometry(0.42, 0.3, 0.28), steel, 0, 0.62, 0));                         // corpo
+  mach.add(mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.32, 8), lit(0xff4500, { emissive: 0x551800 }), -0.11, 0.8, 0)); // bobinas
+  mach.add(mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.32, 8), lit(0xff4500, { emissive: 0x551800 }), 0.11, 0.8, 0));
+  mach.add(mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.5, 4), steel, 0, -0.78, 0));             // agulha
+  mach.position.set(1.25, 0.95, 0.2); mach.rotation.z = 0.5;
+  g.add(mach);
+  return {
+    group: g,
+    update(t) {
+      drop.rotation.y = t * 0.6;
+      drop.position.y = 3.2 + Math.sin(t * 1.4) * 0.15;
+      // queda com aceleração constante: y = y0 − ½·g·τ², τ = fase do ciclo
+      drips.forEach((d, i) => {
+        const tau = ((t * 0.9 + i / 3) % 1);
+        d.position.set(0, 1.9 - 1.25 * tau * tau, 0);
+        d.scale.setScalar(tau < 0.95 ? 1 : 0.001);
+      });
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Lumen Finance — gráfico de barras luminoso que sobe e desce "ao vivo", com linha de tendência
+// ---------------------------------------------------------------------------
+function lumen() {
+  const g = new THREE.Group();
+  const base = mesh(new THREE.BoxGeometry(3.4, 0.2, 0.8), lit(0x2b2b31), 0, 0.1, 0);
+  g.add(base);
+  const chart = new THREE.Group(); g.add(chart);
+  const bars = [];
+  const N = 7;
+  for (let i = 0; i < N; i++) {
+    // caixa com a base em y=0 → escalar em y faz a barra "crescer" a partir do chão
+    const b = mesh(new THREE.BoxGeometry(0.34, 1, 0.34).translate(0, 0.5, 0),
+      glow(new THREE.Color().lerpColors(new THREE.Color(0xffc46b), new THREE.Color(ORANGE), i / (N - 1))), (i - (N - 1) / 2) * 0.46, 0.2, 0);
+    chart.add(b); bars.push(b);
+  }
+  // linha de tendência pelos topos (atualizada todas as frames)
+  const lineGeo = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(N * 3), 3));
+  const line = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0xffffff }));
+  chart.add(line);
+  return {
+    group: g,
+    update(t) {
+      g.rotation.y = t * 0.2;   // roda devagar: lê-se de qualquer lado da rotunda
+      const p = lineGeo.attributes.position;
+      bars.forEach((b, i) => {
+        // tendência a subir + oscilação "de mercado" (duas frequências → menos periódico)
+        const h = 0.5 + i * 0.28 + 0.35 * Math.sin(t * 1.3 + i * 0.9) + 0.15 * Math.sin(t * 3.1 + i * 2.3);
+        b.scale.y = Math.max(0.15, h);
+        p.setXYZ(i, b.position.x, 0.2 + b.scale.y + 0.12, 0);
+      });
+      p.needsUpdate = true;
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Elite InsurTech — fatura gigante, laser a varrê-la (OCR) e visto verde quando o carro chega
+// ---------------------------------------------------------------------------
+function elite() {
+  const g = new THREE.Group();
+  const doc = new THREE.Group(); g.add(doc);
+  const W = 1.9, H = 2.6, Y0 = 0.5;
+  doc.add(mesh(new THREE.BoxGeometry(0.15, Y0, 0.15), lit(0x55555e), -0.6, Y0 / 2, 0));
+  doc.add(mesh(new THREE.BoxGeometry(0.15, Y0, 0.15), lit(0x55555e), 0.6, Y0 / 2, 0));
+  doc.add(mesh(new THREE.BoxGeometry(W, H, 0.08), lit(0xe9e6dc, { roughness: 0.9 }), 0, Y0 + H / 2, 0));
+  // "texto": barras escuras nas duas faces (cabeçalho, linhas, total)
+  const ink = lit(0x3a3a44);
+  for (const z of [0.045, -0.045]) {
+    doc.add(mesh(new THREE.BoxGeometry(0.9, 0.18, 0.01), lit(0x2f6fb0), -0.35, Y0 + H - 0.3, z));
+    for (let k = 0; k < 7; k++) doc.add(mesh(new THREE.BoxGeometry(k % 3 === 2 ? 0.9 : 1.4, 0.07, 0.01), ink, k % 3 === 2 ? -0.25 : 0, Y0 + H - 0.75 - k * 0.22, z));
+    doc.add(mesh(new THREE.BoxGeometry(0.6, 0.14, 0.01), ink, 0.45, Y0 + 0.3, z));
+  }
+  // laser do OCR: barra fina emissiva + halo aditivo
+  const laser = new THREE.Group();
+  laser.add(mesh(new THREE.BoxGeometry(W + 0.2, 0.03, 0.2), glow(0xff3b3b)));
+  laser.add(mesh(new THREE.PlaneGeometry(W + 0.4, 0.35), glow(0xff3b3b, { transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false })));
+  laser.children[1].rotation.x = Math.PI / 2;
+  doc.add(laser);
+  // visto (✓): dois braços; aparece com "pop" quando o carro está perto
+  const check = new THREE.Group();
+  const green = glow(0x3ddc84);
+  const a = mesh(new THREE.BoxGeometry(0.16, 0.55, 0.16), green, -0.22, -0.05, 0); a.rotation.z = 0.8;
+  const b = mesh(new THREE.BoxGeometry(0.16, 1.1, 0.16), green, 0.2, 0.15, 0); b.rotation.z = -0.6;
+  check.add(a, b); check.position.set(0, Y0 + H + 0.9, 0);
+  doc.add(check);
+  let pop = 0;
+  return {
+    group: g,
+    update(t, near, dt) {
+      doc.rotation.y = Math.sin(t * 0.35) * 0.9;        // vai virando a fatura para os dois lados
+      laser.position.y = Y0 + 0.1 + (0.5 + 0.5 * Math.sin(t * 1.6)) * (H - 0.2);
+      // "decisão": o visto cresce quando o carro chega; easeOutBack para um pequeno ressalto
+      pop += ((near > 0.5 ? 1 : 0) - pop) * (1 - Math.exp(-6 * dt));
+      const k = pop, c = 1.7, e = 1 + (c + 1) * (k - 1) ** 3 + c * (k - 1) ** 2;
+      check.scale.setScalar(Math.max(0.001, e));
+      check.rotation.y = t * 1.2;
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Zürich Energy Forecast — 3 turbinas eólicas e a curva de previsão a desenhar-se no ar
+// ---------------------------------------------------------------------------
+function energy() {
+  const g = new THREE.Group();
+  const white = lit(0xdfe3ea, { roughness: 0.5 });
+  const rotors = [];
+  [[0, 1.4, 3.6], [2.1, 1.2, 3.0], [4.2, 1.35, 3.3]].forEach(([ang, r, h], i) => {
+    const t = new THREE.Group();
+    t.position.set(Math.cos(ang) * r, 0, Math.sin(ang) * r);
+    t.add(mesh(new THREE.CylinderGeometry(0.06, 0.12, h, 7).translate(0, h / 2, 0), white));
+    t.add(mesh(new THREE.BoxGeometry(0.22, 0.2, 0.45), white, 0, h, 0));
+    const rotor = new THREE.Group(); rotor.position.set(0, h, 0.26);
+    rotor.add(mesh(new THREE.SphereGeometry(0.1, 6, 5), white));
+    for (let k = 0; k < 3; k++) {
+      const blade = mesh(new THREE.BoxGeometry(0.1, 1.3, 0.03).translate(0, 0.7, 0), white);
+      blade.rotation.z = (k * Math.PI * 2) / 3;
+      rotor.add(blade);
+    }
+    rotor.userData.speed = 1.6 + i * 0.35;
+    t.add(rotor);
+    t.rotation.y = -ang + Math.PI / 2;    // rotor virado para fora
+    g.add(t); rotors.push(rotor);
+  });
+  // curva de previsão: tubo ao longo de pontos "dia a dia"; drawRange cresce → desenha-se no ar
+  const pts = [];
+  for (let i = 0; i <= 12; i++) {
+    const x = -1.8 + i * 0.3;
+    pts.push(new THREE.Vector3(x, 4.6 + 0.45 * Math.sin(i * 0.9) + 0.2 * Math.sin(i * 2.1), 0));
+  }
+  const TUB = 60, RAD = 6;
+  const curve = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), TUB, 0.05, RAD), glow(ORANGE));
+  g.add(curve);
+  const total = curve.geometry.index.count;
+  return {
+    group: g,
+    update(t) {
+      for (const r of rotors) r.rotation.z = t * r.userData.speed;
+      // o TubeGeometry indexa os triângulos por segmento ao longo do caminho, por isso desenhar
+      // só os primeiros k·(RAD·6) índices mostra o tubo até à fração k/TUB do comprimento
+      const ph = (t % 6) / 4.5;                         // 0→1 em 4.5 s, depois 1.5 s parado
+      const segs = Math.floor(Math.min(ph, 1) * TUB);
+      curve.geometry.setDrawRange(0, Math.min(total, segs * RAD * 6));
+      curve.rotation.y = 0.3;
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// OnlyDevs — banca de loja, t-shirt gigante num cabide a rodar com "</>" em néon, caixas de envio
+// ---------------------------------------------------------------------------
+function onlydevs() {
+  const g = new THREE.Group();
+  // banca: balcão, 4 postes e toldo às riscas
+  g.add(mesh(new THREE.BoxGeometry(2.2, 0.8, 0.8), lit(0x6b4a30), 0, 0.4, -0.6));
+  for (const [x, z] of [[-1.05, -0.95], [1.05, -0.95], [-1.05, 0.2], [1.05, 0.2]]) g.add(mesh(new THREE.BoxGeometry(0.08, 1.9, 0.08), lit(0x4a3423), x, 0.95, z));
+  for (let k = 0; k < 6; k++) {
+    const s = mesh(new THREE.BoxGeometry(0.37, 0.05, 1.35), lit(k % 2 ? 0xf1e6d2 : ORANGE), -0.925 + k * 0.37, 1.95, -0.38);
+    s.rotation.x = 0.18; g.add(s);
+  }
+  // caixas de envio empilhadas
+  const card = lit(0xb08a5a);
+  g.add(mesh(new THREE.BoxGeometry(0.6, 0.5, 0.6), card, 1.55, 0.25, 0.9), mesh(new THREE.BoxGeometry(0.5, 0.42, 0.5), card, 1.6, 0.71, 0.85),
+        mesh(new THREE.BoxGeometry(0.55, 0.45, 0.55), card, -1.6, 0.23, 1.0));
+  // t-shirt: silhueta 2D (Shape) extrudida
+  const s = new THREE.Shape();
+  s.moveTo(-0.5, -0.9); s.lineTo(0.5, -0.9); s.lineTo(0.5, 0.35); s.lineTo(0.85, 0.15); s.lineTo(1.05, 0.55);
+  s.lineTo(0.55, 0.9); s.lineTo(0.2, 0.9); s.quadraticCurveTo(0, 0.72, -0.2, 0.9); s.lineTo(-0.55, 0.9);
+  s.lineTo(-1.05, 0.55); s.lineTo(-0.85, 0.15); s.lineTo(-0.5, 0.35); s.closePath();
+  const tee = new THREE.Group();
+  tee.add(mesh(new THREE.ExtrudeGeometry(s, { depth: 0.12, bevelEnabled: false }).translate(0, 0, -0.06), lit(0x1d1d24, { roughness: 0.9 })));
+  const neon = glow(ORANGE);
+  const front = codeGlyph(neon, 0.9); front.position.set(0, 0.1, 0.07); tee.add(front);
+  const back = codeGlyph(neon, 0.9); back.position.set(0, 0.1, -0.07); back.rotation.y = Math.PI; tee.add(back);
+  // cabide: barra e gancho
+  tee.add(mesh(new THREE.BoxGeometry(1.5, 0.05, 0.05), lit(0x9a9aa6, { metalness: 0.5 }), 0, 0.88, 0));
+  const hook = mesh(new THREE.TorusGeometry(0.14, 0.025, 6, 12, Math.PI * 1.5), lit(0x9a9aa6, { metalness: 0.5 }), 0, 1.08, 0);
+  tee.add(hook);
+  tee.scale.setScalar(1.2);
+  g.add(tee);
+  return {
+    group: g,
+    update(t) { tee.rotation.y = t * 0.8; tee.position.y = 3.3 + Math.sin(t * 1.2) * 0.12; },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Destino por visitar — balão de ar quente preso por cordas + placa de direções
+// ---------------------------------------------------------------------------
+function future() {
+  const g = new THREE.Group();
+  // envelope por revolução de um perfil; riscas: cor por face consoante o "gomo" (ângulo da face)
+  const prof = [[0.25, 0], [0.45, 0.3], [0.9, 0.8], [1.25, 1.4], [1.3, 1.8], [1.15, 2.2], [0.8, 2.5], [0.35, 2.68], [0, 2.72]].map(([x, y]) => new THREE.Vector2(x, y));
+  const SEG = 12;
+  const env = new THREE.LatheGeometry(prof, SEG).toNonIndexed();
+  const pos = env.attributes.position, cols = new Float32Array(pos.count * 3);
+  const cA = new THREE.Color(ORANGE), cB = new THREE.Color(0xf1e6d2), v = new THREE.Vector3();
+  for (let f = 0; f < pos.count; f += 3) {
+    v.set(0, 0, 0); for (let k = 0; k < 3; k++) v.add(new THREE.Vector3().fromBufferAttribute(pos, f + k));
+    const gomo = Math.floor(((Math.atan2(v.z, v.x) + Math.PI) / (Math.PI * 2)) * SEG) % 2;
+    const c = gomo ? cA : cB;
+    for (let k = 0; k < 3; k++) cols.set([c.r, c.g, c.b], (f + k) * 3);
+  }
+  env.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+  const balloon = new THREE.Group();
+  balloon.add(mesh(env, lit(0xffffff, { vertexColors: true, roughness: 0.6, side: THREE.DoubleSide })));
+  balloon.add(mesh(new THREE.BoxGeometry(0.5, 0.42, 0.5), lit(0x7a5a38), 0, -0.75, 0));         // cesto
+  for (const [x, z] of [[-0.22, -0.22], [0.22, -0.22], [-0.22, 0.22], [0.22, 0.22]]) {           // cordas cesto→envelope
+    const r = mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.6, 3), lit(0xbfa27a), x * 0.8, -0.27, z * 0.8);
+    balloon.add(r);
+  }
+  g.add(balloon);
+  // cordas de amarração: do cesto a 3 estacas no chão (atualizadas porque o balão sobe e desce)
+  const pegs = [0, 2.1, 4.2].map((a) => new THREE.Vector3(Math.cos(a) * 1.9, 0.05, Math.sin(a) * 1.9));
+  const tether = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(6 * 3), 3)),
+    new THREE.LineBasicMaterial({ color: 0xbfa27a }));
+  g.add(tether);
+  // placa de direções: poste + 3 tábuas com texto (em canvas), cada uma a apontar para um lado
+  const sign = new THREE.Group(); sign.position.set(-1.2, 0, 0.9);
+  sign.add(mesh(new THREE.CylinderGeometry(0.06, 0.07, 2.0, 6).translate(0, 1.0, 0), lit(0x5a4330)));
+  [['Mestrado', 1.75, 0.4], ['Brasil', 1.45, -0.9], ['?', 1.15, 2.2]].forEach(([txt, y, yaw]) => {
+    const tex = labelTexture(txt);
+    const m = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.35, roughness: 0.8 });
+    const board = mesh(new THREE.BoxGeometry(1.0, 0.25, 0.05), m, 0.45, y, 0);
+    const arm = new THREE.Group(); arm.add(board); arm.rotation.y = yaw; sign.add(arm);
+  });
+  g.add(sign);
+  return {
+    group: g,
+    update(t) {
+      balloon.position.set(Math.sin(t * 0.3) * 0.15, 3.0 + Math.sin(t * 0.7) * 0.3, 0);
+      balloon.rotation.y = t * 0.1;
+      const p = tether.geometry.attributes.position;
+      const basket = new THREE.Vector3(balloon.position.x, balloon.position.y - 0.95, balloon.position.z);
+      pegs.forEach((q, i) => { p.setXYZ(i * 2, basket.x, basket.y, basket.z); p.setXYZ(i * 2 + 1, q.x, q.y, q.z); });
+      p.needsUpdate = true;
+    },
+  };
+}
+
+const BUILDERS = { inkflow, lumen, elite, energy, onlydevs, future };
+
+// Monumento para uma zona (ou um simples obelisco se o id não tiver monumento próprio).
+export function buildLandmark(zoneId) {
+  const b = BUILDERS[zoneId];
+  if (b) return b();
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.ConeGeometry(0.5, 3, 4).translate(0, 1.5, 0), lit(0x55555e)));
+  return { group: g, update() {} };
+}

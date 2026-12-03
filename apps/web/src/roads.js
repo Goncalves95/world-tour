@@ -48,11 +48,18 @@ export function buildRoads(beacons) {
     if (!a || !b) continue;
     const n = Math.ceil((Math.acos(THREE.MathUtils.clamp(a.dot(b), -1, 1)) * RADIUS) / STEP);
     const dirs = [], h = [], raw = [];
+    // Num círculo máximo, a direção LATERAL é a mesma em todo o arco: a normal do plano do
+    // círculo, a×b. As bordas da estrada ficam em d ± nrm·HALF/R. Usar o máximo da altura no
+    // eixo e nas duas bordas evita que, numa encosta (dunas), o terreno rompa pela beira da
+    // estrada (aparecia como "dentes" escuros ao longo da berma — v1.5a).
+    const nrm = new THREE.Vector3().crossVectors(a, b).normalize();
+    const edge = (d, s) => d.clone().addScaledVector(nrm, (s * HALF) / RADIUS).normalize();
     for (let i = 0; i <= n; i++) {
       const d = slerp(a, b, i / n).normalize();
       dirs.push(d);
       h.push(heightAt(d));
-      raw.push(h[i] < SEA + 0.05 ? BRIDGE_H : h[i] + LIFT);
+      const top = Math.max(h[i], heightAt(edge(d, 1)), heightAt(edge(d, -1)));
+      raw.push(h[i] < SEA + 0.05 ? BRIDGE_H : top + LIFT);
     }
     // dilatação max-plus (janela = distância a que a rampa já não importa)
     const W = Math.ceil(BRIDGE_H / (SLOPE * STEP)) + 1;

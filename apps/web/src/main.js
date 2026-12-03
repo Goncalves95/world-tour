@@ -254,7 +254,7 @@ function loop(now) {
   if (teleport.update(dt, t, car)) first = true; // depois do salto a câmara aparece logo no sítio
   sky.step(dt, t, car);
   followCamera(dt, first); first = false;
-  for (const b of beacons) { b.ring.rotation.z = t; b.pillar.material.opacity = 0.45 + Math.sin(t * 2) * 0.1; }
+  for (const b of beacons) b.update(t, car.dir, dt);   // anima os monumentos
   updateCard(); drawRadar(t);
   gpu.begin(); teleport.render(renderer, scene, camera); gpu.end();
   frames++; fpsT += dt;
