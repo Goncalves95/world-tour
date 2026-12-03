@@ -237,13 +237,17 @@ export class Teleport {
     this.focus = null;   // portal que a distorção segue
   }
 
+  get justArrived() { return this.state === 'exit' && this.t < 0.05; }
+
   get busy() { return this.state !== 'idle' && this.state !== 'hold'; }
 
   // Iniciar a viagem para a direção 'target' (unitária) da zona.
-  start(car, target) {
+  // pose = { dir, fwd } opcional: chegar exatamente ali, parado (usado pela tecla H → Início).
+  start(car, target, pose = null) {
     if (this.busy) return false;
     if (car.dir.angleTo(target) * RADIUS < 12) return false;   // já está perto: não vale a pena
     this.target = target.clone();
+    this.pose = pose;
     const [pd, pf] = along(car.dir, car.fwd, AHEAD);
     this.entry.place(pd, pf.clone().negate());                    // face virada para o carro
     this.entry.setOpen(0);
@@ -282,7 +286,8 @@ export class Teleport {
       if (this.t >= T_OPEN) { this.state = 'approach'; this.t = 0; }
     } else if (this.state === 'approach') {
       // entrou quando a distância (arco) ao portal < 0.8 u; timeout de segurança 3 s
-      if (car.dir.angleTo(this.entryDir) * RADIUS < 0.8 || this.t > 3) { this.state = 'jump'; this.t = 0; }
+      // (ou se bater em algo pelo caminho — ex.: a ilha da rotunda — ou ao fim de 1.6 s)
+      if (car.dir.angleTo(this.entryDir) * RADIUS < 0.8 || car.touching || this.t > 1.6) { this.state = 'jump'; this.t = 0; }
     } else if (this.state === 'jump') {
       this.flash = Math.min(this.t / T_JUMP, 1) ** 2;
       if (this.t >= T_JUMP) {
@@ -291,8 +296,8 @@ export class Teleport {
         let tangent = new THREE.Vector3(0, 1, 0).addScaledVector(up, -up.y);
         if (tangent.lengthSq() < 1e-4) tangent.set(1, 0, 0).addScaledVector(up, -up.x);
         tangent.normalize();
-        const [ed, ef] = along(up, tangent, -EXIT_BACK);
-        car.placeAt(ed, ef, EXIT_SPEED);
+        const [ed, ef] = this.pose ? [this.pose.dir.clone(), this.pose.fwd.clone()] : along(up, tangent, -EXIT_BACK);
+        car.placeAt(ed, ef, this.pose ? 0 : EXIT_SPEED);
         // portal de saída 1.5 u atrás do carro, de costas para ele, a fechar
         const [xd, xf] = along(ed, ef, -1.5);
         this.exit.place(xd, xf);

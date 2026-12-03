@@ -6,6 +6,7 @@ import { Sky, FUR, setFurShells } from './sky.js';
 import { createGpuTimer } from './gputimer.js';
 import { world } from './world.js';
 import { Teleport } from './portal.js';
+import { buildStartGate } from './landmarks.js';
 import { buildRoads } from './roads.js';
 import { scatterProps } from './props.js';
 
@@ -16,6 +17,9 @@ const canvas = document.getElementById('scene');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 let lowQuality = false;
 const gpu = createGpuTimer(renderer);
+// estatísticas (triângulos) acumuladas por FRAME: com o passe do portal há 2 renders por frame e o
+// reset automático deixava só o do passe de ecrã (o HUD mostrava "0k tri" durante as viagens)
+renderer.info.autoReset = false;
 function applyQuality() {
   renderer.setPixelRatio(lowQuality ? 1 : Math.min(devicePixelRatio, 2));
   renderer.setSize(innerWidth, innerHeight, false);
@@ -39,21 +43,21 @@ scene.add(snow.points, snowS.points);
 const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, 800);
 const car = new Car();
 scene.add(car.mesh);
-// começa em terra, no centro da Planície, virado para leste
+// Pose inicial provisória (durante o ecrã de arranque); a definitiva é o INÍCIO, calculado no boot().
+car.placeAt(latLonToDir(-12, 30), new THREE.Vector3(0, 0, 1), 0);
+// ?at=lat,lon,rumo (graus; 0 = norte, 90 = leste): começar noutro sítio (screenshots/medições)
+let atPose = null;
 {
-  const start = latLonToDir(-12, 30);   // centro da Planície, na estrada InkFlow ↔ Lumen
-  const east = new THREE.Vector3(0, 1, 0).cross(start).normalize().negate();
-  car.placeAt(start, east, 0);
-  // ?at=lat,lon,rumo (graus; 0 = norte, 90 = leste): começar noutro sítio (screenshots/medições)
   const at = (new URLSearchParams(location.search).get('at') || '').split(',').map(Number);
   if (at.length === 3 && at.every(Number.isFinite)) {
     const d = latLonToDir(at[0], at[1]);
     const e = new THREE.Vector3(0, 1, 0).cross(d).normalize().negate();   // leste
     const n = new THREE.Vector3().crossVectors(d, e);                      // norte = dir × leste
     const h = THREE.MathUtils.degToRad(at[2]);
-    car.placeAt(d, n.multiplyScalar(Math.cos(h)).addScaledVector(e, Math.sin(h)), 0);
+    atPose = { dir: d, fwd: n.multiplyScalar(Math.cos(h)).addScaledVector(e, Math.sin(h)) };
   }
 }
+let home = null, gate = null;   // Início: pórtico na estrada InkFlow ↔ Lumen (ver boot)
 const sky = new Sky();
 scene.add(sky.mesh);
 // Portal de teletransporte (teclas 1-6). ?portal=hold mantém um portal aberto (para medir o custo).
@@ -72,6 +76,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Escape' && orbitFree.on) setOrbitFree(false);
   const n = /^Digit([1-9])$/.exec(e.code);
   if (n && beacons[+n[1] - 1]) teleport.start(car, beacons[+n[1] - 1].dir);
+  if (e.code === 'KeyH' && home) teleport.start(car, home.dir, home);   // voltar ao Início
 });
 addEventListener('keyup', (e) => keys.delete(e.code));
 
@@ -331,7 +336,32 @@ async function boot() {
   scene.add(roads.group);
   log.innerHTML += `> Paving ${roads.roadLen.toFixed(0)} m of road (${roads.bridgeLen.toFixed(0)} m of bridges) ✓
 `;
-  const props = scatterProps({ zones: [...beacons.map((b) => b.dir), ...roads.waypoints], avoid: [car.dir.clone()] });
+  // --- Início: a meio da estrada InkFlow ↔ Lumen, virado para a Lumen ---
+  // meio do arco = normalize(a + b) (o slerp com t = ½ é a bissetriz); frente = tangente para b
+  {
+    const a = beacons.find((b) => b.zone.id === 'inkflow')?.dir, b = beacons.find((b) => b.zone.id === 'lumen')?.dir;
+    if (a && b) {
+      const dir = a.clone().add(b).normalize();
+      const fwd = b.clone().addScaledVector(dir, -b.dot(dir)).normalize();
+      home = { dir, fwd };
+      gate = buildStartGate();
+      // mesma base do carro: z = −fwd (o modelo aponta para −Z), y = dir, x = y × z
+      const z = fwd.clone().negate(), x = new THREE.Vector3().crossVectors(dir, z).normalize();
+      const pos = dir.clone().multiplyScalar(RADIUS + world.surfaceAt(dir));
+      gate.group.matrix.makeBasis(x, dir, z).setPosition(pos.addScaledVector(fwd, 3));   // 3 u à frente do carro
+      gate.group.matrixAutoUpdate = false;
+      scene.add(gate.group);
+      // pilares do pórtico: obstáculos (o carro passa por baixo, entre eles)
+      for (const px of gate.pillarsX) {
+        const pd = dir.clone().addScaledVector(fwd, 3 / RADIUS).addScaledVector(x, px / RADIUS).normalize();
+        world.obstacles.push({ dir: pd, r: 0.3, type: 'gate' });
+      }
+    }
+  }
+  const p0 = atPose || home;
+  if (p0) car.placeAt(p0.dir, p0.fwd, 0);
+  first = true;   // a câmara aparece logo atrás do carro
+  const props = scatterProps({ zones: [...beacons.map((b) => b.dir), ...roads.waypoints], avoid: [car.dir.clone(), ...(home ? [home.dir] : [])] });
   scene.add(props.group);
   log.innerHTML += `> Planting ${props.byType.pine + props.byType.round + props.byType.snowpine + props.byType.palm} trees, ${props.byType.cactus} cacti, ${props.byType.rock} rocks ✓
 `;
@@ -351,7 +381,9 @@ function loop(now) {
   followCamera(dt, first); first = false;
   for (const b of beacons) b.update(t, car.dir, dt);   // anima os monumentos
   snow.update(t); snowS.update(t);
+  if (gate) gate.update(t);
   updateCard(); drawRadar(t);
+  renderer.info.reset();
   gpu.begin(); teleport.render(renderer, scene, camera); gpu.end();
   frames++; fpsT += dt;
   if (fpsT > 0.5) { fps = Math.round(frames / fpsT); frames = 0; fpsT = 0;

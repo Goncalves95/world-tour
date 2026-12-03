@@ -272,6 +272,14 @@ Formato: data · versão · o que mudou · decisões · becos sem saída · medi
 - Objetos: 539 pinheiros, 85 árvores, 131 pinheiros nevados, 49 palmeiras, 48 cactos, 226 rochas. Medição: GPU 2.4-2.9 ms, ~238k triângulos.
 - Screenshots: `docs/screenshots/2026-12-03-v2.2-globo-antes-depois.png`, `docs/screenshots/2026-12-03-v2.2-globo-0-90.png`, `docs/screenshots/2026-12-03-v2.2-globo-180-270.png`
 
+## 2026-12-03 · v2.3 Início: ponto de partida fixo com pórtico
+- Pedido: um sítio onde o carro aparece sempre que alguém entra no "Fernando OS". Fica a meio da estrada InkFlow ↔ Lumen (Planície), virado para a Lumen: meio do arco = `normalize(a + b)` (o slerp com t = ½ é a bissetriz de a e b), frente = componente tangente de b, `b − (b·meio)·meio`.
+- **Pórtico** 3 u à frente do carro (`buildStartGate` em `landmarks.js`): dois pilares fora da faixa com frisos de néon laranja, viga, e letreiro em néon de terminal desenhado em canvas (`fernando@os` / `~/world-tour`) com um **cursor a piscar** (duas texturas trocadas a cada 0.5 s). Os pilares são obstáculos; o carro passa por baixo. Orientado com a mesma base do carro (z = −frente, y = cima local, x = y × z).
+- **Tecla H:** volta ao Início pelo portal, com **pose exata** (`teleport.start(car, alvo, { dir, fwd })`: chega parado, na posição e direção do Início). O `?at=` continua a sobrepor-se ao Início, para screenshots.
+- **Correu mal 1:** a sair de uma zona pela tecla H, o carro estava virado para a ilha da rotunda; o portal abria do outro lado e o carro ficava parado contra a ilha até ao timeout de 3 s. Agora salta logo que bate em algo durante a aproximação (ou ao fim de 1.6 s).
+- **Correu mal 2:** durante as viagens o HUD mostrava "0k tri": com o passe do portal há dois renders por frame e o reset automático das estatísticas deixava só o do passe de ecrã (2 triângulos). `renderer.info.autoReset = false` + `reset()` uma vez por frame.
+- Screenshot: `docs/screenshots/2026-12-03-v2.3-inicio-portico.png`
+
 ## A fazer
 - [x] Sky (cão) com pelo em shells (destaque 3) · falta: nota técnica, medir no portátil fraco
 - [x] Portal/teletransporte em shader (destaque 2) · falta: nota técnica, medir no portátil fraco

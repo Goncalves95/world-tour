@@ -398,6 +398,47 @@ function contacts() {
 
 const BUILDERS = { inkflow, lumen, elite, energy, onlydevs, future, contacts };
 
+// ---------------------------------------------------------------------------
+// Início — pórtico de entrada sobre a estrada, onde o carro aparece ao entrar no "Fernando OS".
+// Letreiro em néon de terminal (canvas): "fernando@os ~/world-tour" e um cursor a piscar.
+// Modelo local: frente da estrada em −Z, cima em +Y; pilares fora da faixa (meia largura 1.6).
+// ---------------------------------------------------------------------------
+function terminalSign(cursorOn) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 128;
+  const x = c.getContext('2d');
+  x.fillStyle = '#0d0d0d'; x.fillRect(0, 0, 512, 128);
+  x.strokeStyle = '#ff4500'; x.lineWidth = 4; x.strokeRect(6, 6, 500, 116);
+  x.font = 'bold 40px ui-monospace, Consolas, monospace'; x.textBaseline = 'middle';
+  x.fillStyle = '#e4e4e7'; x.fillText('fernando@os', 26, 48);
+  x.fillStyle = '#ff4500'; x.fillText('~/world-tour', 26, 92);
+  if (cursorOn) x.fillRect(326, 74, 22, 36);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return t;
+}
+
+export function buildStartGate() {
+  const g = new THREE.Group();
+  const dark = lit(0x2b2b31, { roughness: 0.5 });
+  const W = 2.2, H = 3.4;
+  for (const sx of [-1, 1]) {
+    g.add(mesh(new THREE.BoxGeometry(0.4, H, 0.4), dark, sx * W, H / 2, 0));
+    g.add(mesh(new THREE.BoxGeometry(0.06, H - 0.4, 0.06), glow(ORANGE), sx * (W - 0.21), H / 2, 0.21));   // friso néon
+  }
+  g.add(mesh(new THREE.BoxGeometry(2 * W + 0.4, 0.35, 0.45), dark, 0, H, 0));
+  // letreiro: duas texturas (cursor aceso/apagado) trocadas a cada 0.5 s, como num terminal
+  const texOn = terminalSign(true), texOff = terminalSign(false);
+  const signMat = new THREE.MeshBasicMaterial({ map: texOn });
+  const sign = mesh(new THREE.PlaneGeometry(3.2, 0.8), signMat, 0, H + 0.62, 0.05);
+  const back = mesh(new THREE.PlaneGeometry(3.2, 0.8), signMat, 0, H + 0.62, -0.05);
+  back.rotation.y = Math.PI;
+  g.add(mesh(new THREE.BoxGeometry(3.3, 0.9, 0.08), dark, 0, H + 0.62, 0), sign, back);
+  return {
+    group: g,
+    pillarsX: [-W, W],                         // para registar colisões
+    update(t) { signMat.map = Math.floor(t * 2) % 2 ? texOff : texOn; },
+  };
+}
+
 // Monumento para uma zona (ou um simples obelisco se o id não tiver monumento próprio).
 export function buildLandmark(zoneId) {
   const b = BUILDERS[zoneId];
