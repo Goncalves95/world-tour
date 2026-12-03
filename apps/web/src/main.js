@@ -6,6 +6,7 @@ import { Sky, FUR, setFurShells } from './sky.js';
 import { createGpuTimer } from './gputimer.js';
 import { Teleport } from './portal.js';
 import { buildRoads } from './roads.js';
+import { scatterProps } from './props.js';
 
 // ?shells=N força o nº de cascas do pelo (para medir o custo: 0 = sem pelo)
 const shellsParam = new URLSearchParams(location.search).get('shells');
@@ -234,6 +235,10 @@ async function boot() {
   const roads = buildRoads(beacons);
   scene.add(roads.group);
   log.innerHTML += `> Paving ${roads.roadLen.toFixed(0)} m of road (${roads.bridgeLen.toFixed(0)} m of bridges) ✓
+`;
+  const props = scatterProps({ zones: beacons.map((b) => b.dir), avoid: [car.dir.clone()] });
+  scene.add(props.group);
+  log.innerHTML += `> Planting ${props.byType.pine + props.byType.round} trees, ${props.byType.cactus} cacti, ${props.byType.rock} rocks ✓
 `;
   if (teleport.hold) teleport.startHold(car);
   log.innerHTML += `> ${zones.length} destinations online. Drive.\n`;

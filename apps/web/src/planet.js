@@ -123,13 +123,18 @@ function faceColor(c, col) {
 // Injeta a iluminação do planeta (hemisférica radial + rim) num MeshStandardMaterial.
 // faceNormal=true: normal da face por derivadas de ecrã (terreno low-poly);
 // false: normal = direção radial (esfera de água lisa).
-function injectPlanetLight(mat, faceNormal = true) {
+export function injectPlanetLight(mat, faceNormal = true) {
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, terrainLight);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vWorldPos;')
-      .replace('#include <worldpos_vertex>',
-        '#include <worldpos_vertex>\nvWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      // posição no mundo; num InstancedMesh é preciso aplicar também a matriz da instância
+      .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
+{ vec4 wp = vec4(transformed, 1.0);
+#ifdef USE_INSTANCING
+  wp = instanceMatrix * wp;
+#endif
+  vWorldPos = (modelMatrix * wp).xyz; }`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
 varying vec3 vWorldPos;

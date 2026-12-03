@@ -59,7 +59,9 @@ export class Car {
 
     // direção: curva mais com velocidade (não roda parado)
     const steer = (input.left ? 1 : 0) - (input.right ? 1 : 0);
-    const grip = Math.min(1, Math.abs(this.speed) / 4);
+    // aderência mínima de 0.35 enquanto se acelera: encostado a uma árvore (velocidade ≈ 0)
+    // ainda dá para rodar e sair, em vez de ficar preso até fazer marcha-atrás
+    const grip = Math.min(1, Math.max(Math.abs(this.speed) / 4, throttle !== 0 ? (this.touching ? 0.6 : 0.35) : 0));
     this.fwd.applyAxisAngle(this.dir, steer * TURN * grip * Math.sign(this.speed || 1) * dt);
 
     // avançar: ângulo = distância / raio. Calculamos o CANDIDATO e só o aceitamos se for válido.
@@ -73,14 +75,35 @@ export class Car {
     //  - obstáculos: a penetração no candidato é MAIOR do que a atual → está a ir contra ele.
     //    (comparar com a atual deixa sempre sair de um obstáculo, mesmo que se tenha nascido nele)
     const water = !world.drivable(nDir) && world.drivable(this.dir);
-    const hit = !water && world.penetration(nDir, CAR_R).pen > world.penetration(this.dir, CAR_R).pen + 1e-4;
-    if (water || hit) {
+    const pen0 = world.penetration(this.dir, CAR_R).pen;
+    const p1 = water ? null : world.penetration(nDir, CAR_R);
+    const hit = p1 && p1.pen > pen0 + 1e-4;
+    // n = direção carro→obstáculo no plano tangente (a "normal" do contacto)
+    const n = hit ? p1.hit.dir.clone().addScaledVector(this.dir, -p1.hit.dir.dot(this.dir)).normalize() : null;
+    const headOn = hit && this.fwd.dot(n) * Math.sign(this.speed) > 0.6;
+    if (water || headOn) {
+      // de frente (ou contra a margem): ressalto — inverte e perde 70% da velocidade
       this.bump = Math.abs(this.speed);
-      this.speed = -this.speed * 0.3;              // ressalto: inverte e perde 70% da velocidade
+      this.speed = -this.speed * 0.3;
+    } else if (hit) {
+      // de raspão: DESLIZAR. Tira-se ao deslocamento m a componente segundo n:  m' = m − (m·n)·n
+      // (fica só a parte tangente ao obstáculo), e perde-se velocidade conforme o ângulo do choque.
+      const m = nDir.clone().sub(this.dir);
+      const along = m.dot(n);
+      if (along > 0) m.addScaledVector(n, -along);
+      const sDir = this.dir.clone().add(m).normalize();
+      if (world.penetration(sDir, CAR_R).pen <= pen0 + 1e-4 && world.drivable(sDir)) this.dir.copy(sDir);
+      // perda de velocidade: forte só na 1.ª frame do contacto (o "toque"); depois fricção contínua
+      // exp(−3·dt·|fwd·n|), independente do framerate (multiplicar por 0.55 em CADA frame, como na
+      // 1.ª versão, deixava o carro a rastejar a ~0.5 km/h encostado à árvore)
+      const c = Math.abs(this.fwd.dot(n));
+      if (!this.touching) { this.speed *= 1 - 0.5 * c; this.bump = Math.abs(this.speed) * 0.3; }
+      else this.speed *= Math.exp(-3 * dt * c);
     } else {
       this.dir.copy(nDir);
       this.fwd.copy(nFwd);
     }
+    this.touching = !!(hit || water);
     // re-ortogonalizar fwd (evita deriva numérica)
     this.fwd.addScaledVector(this.dir, -this.fwd.dot(this.dir)).normalize();
     this._update(dt);

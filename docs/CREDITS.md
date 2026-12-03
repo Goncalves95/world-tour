@@ -2,7 +2,7 @@
 
 | Item | Uso | Licença |
 |---|---|---|
-| Three.js | renderização WebGL | MIT |
+| Three.js | renderização WebGL; addon `BufferGeometryUtils.mergeGeometries` (árvores/rochas) | MIT |
 | Vite | build/dev server | MIT |
 | Express | API | MIT |
 | concurrently | correr web+api | MIT |

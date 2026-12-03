@@ -177,6 +177,21 @@ Formato: data · versão · o que mudou · decisões · becos sem saída · medi
 - Medição: GPU 2.5-2.7 ms (a estrada acrescenta ~2 000 triângulos).
 - Screenshots: `docs/screenshots/2026-12-03-v1.2-estradas-orbita.png`, `docs/screenshots/2026-12-03-v1.2-ponte.png`, `docs/screenshots/2026-12-03-v1.2-rampa-ponte.png`
 
+## 2026-12-03 · v1.3 árvores, cactos e rochas com colisão
+- `apps/web/src/props.js`: 590 árvores (pinheiros na floresta, árvores redondas na planície), 49 cactos e 154 rochas.
+- **Distribuição: espiral de Fibonacci.** Para i = 0..N−1, `y = 1 − 2(i+½)/N` (fatias de igual área, porque na esfera a área entre duas latitudes é proporcional a Δy) e `φ = i·π(3−√5)` (ângulo de ouro ≈ 137.5°, que nunca alinha pontos em raios). N = 12 000 dá ~1.3 u de espaçamento, sem aglomerados nem polos densos. Cada ponto é deslocado ±0.5 u por um PRNG com semente fixa (mulberry32), para o mundo ser sempre igual e não parecer uma grelha.
+- Cada ponto sorteia um objeto conforme o bioma (floresta: 42% pinheiro; planície: 6% árvore e 3% rocha; deserto: 4% cacto e 8% rocha). Ficam excluídos o mar, a praia, os lagos, a zona a menos de 3.4 u das estradas e a menos de 9 u dos faróis, e o ponto de partida.
+- **Desenho:** um `InstancedMesh` por tipo, ou seja, 4 draw calls para ~800 objetos. Modelos low-poly feitos de primitivas juntas com `mergeGeometries` (cor por peça). Escala e rotação aleatórias e ±12% de brilho por instância. A injeção de luz do planeta passou a aplicar a `instanceMatrix` (sem ela, a posição no mundo das instâncias estava errada).
+- **Colisão:** cada objeto é um círculo na esfera. Contacto quando `ângulo·R < r_carro + r_objeto`; o teste rápido `a·b > cos(d/R)` dispensa o `acos` nos ~800 objetos. Compara-se a penetração na posição candidata com a da posição atual: se aumenta, o carro está a ir contra o objeto.
+  - **De frente** (`fwd·n > 0.6`, com n a direção carro→objeto no plano tangente): ressalto, a velocidade inverte e perde 70%, e a câmara treme.
+  - **De raspão:** desliza. Tira-se ao deslocamento a componente segundo n, `m' = m − (m·n)·n`, e o carro contorna o objeto.
+- **Correu mal 1:** com a direção proporcional à velocidade, encostado a uma árvore (v ≈ 0) o carro não conseguia virar. Agora há aderência mínima enquanto se acelera (0.35, ou 0.6 em contacto).
+- **Correu mal 2:** a primeira versão do deslizamento multiplicava a velocidade por 0.55 **em cada frame** de contacto. A 120 fps, o carro ficava a rastejar a ~0.5 km/h encostado à árvore. É um erro clássico de dependência do framerate. Agora há uma perda forte só na primeira frame do toque e, depois, fricção contínua `exp(−3·dt·|fwd·n|)`. Tempo para sair de uma árvore de frente (acelerar + virar): ~1.6 s.
+- Testes automáticos (velocidade a cada 0.2 s): contra a floresta 33 → 2 km/h no choque; na planície, 47 km/h na estrada, 33 fora dela, 0 na margem do mar.
+- Medição: GPU 2.3-2.7 ms (+~37k triângulos; total ~212k por frame).
+- Limitação: o Sky atravessa as árvores (não tem colisão; segue um ponto atrás do carro).
+- Screenshots: `docs/screenshots/2026-12-03-v1.3-floresta-orbita.png`, `docs/screenshots/2026-12-03-v1.3-colisao-arvores.png`, `docs/screenshots/2026-12-03-v1.3-planicie.png`
+
 ## A fazer
 - [x] Sky (cão) com pelo em shells (destaque 3) · falta: nota técnica, medir no portátil fraco
 - [x] Portal/teletransporte em shader (destaque 2) · falta: nota técnica, medir no portátil fraco
