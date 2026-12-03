@@ -1,9 +1,11 @@
 import * as THREE from 'three';
-import { RADIUS, WORLD_SCALE, heightAt } from './planet.js';
+import { RADIUS, WORLD_SCALE } from './planet.js';
+import { world } from './world.js';
 
-// v0.5: com R=28 a volta ao planeta encolheu de 2π·40 ≈ 251 u para 2π·28 ≈ 176 u.
-// Velocidades × 0.7 para a volta à velocidade máxima continuar a demorar ~18 s (176/10 vs 251/14).
-const ACCEL = 13, BRAKE = 21, MAX = 10, TURBO = 1.8, TURN = 1.9, DRAG = 0.6;
+// v1.1: R=40 (volta = 2π·40 ≈ 251 u). Na estrada MAX=13 (volta em ~19 s); fora de estrada só 70%
+// (terra/areia/relva): a estrada passa a valer a pena.
+const ACCEL = 15, BRAKE = 25, MAX = 13, TURBO = 1.8, TURN = 1.9, DRAG = 0.6, OFFROAD = 0.7;
+const CAR_R = 1.2;   // raio de colisão (meia diagonal da carroçaria ≈ 1.5; um pouco menos é mais justo)
 
 // Estado do carro numa esfera:
 //   dir  - direção unitária do centro do planeta até ao carro ("cima" local)
@@ -14,6 +16,8 @@ export class Car {
     this.dir = new THREE.Vector3(0, 1, 0);
     this.fwd = new THREE.Vector3(0, 0, -1);
     this.speed = 0;
+    this.h = null;          // altura suavizada (para não "saltar" ao entrar/sair de uma ponte)
+    this.bump = 0;          // velocidade do último choque (para a câmara tremer)
     this.position = new THREE.Vector3();
     this.mesh = this._build();
     this._update();
@@ -43,26 +47,43 @@ export class Car {
   }
 
   step(dt, input) {
+    const onRoad = world.roadAt(this.dir) !== null;
     const throttle = (input.up ? 1 : 0) - (input.down ? 1 : 0);
-    const max = MAX * (input.boost ? TURBO : 1);
+    const max = MAX * (input.boost ? TURBO : 1) * (onRoad ? 1 : OFFROAD);
     if (throttle > 0) this.speed += ACCEL * dt;
     else if (throttle < 0) this.speed -= (this.speed > 0 ? BRAKE : ACCEL * 0.6) * dt;
     else this.speed -= Math.sign(this.speed) * Math.min(Math.abs(this.speed), DRAG * 8 * dt);
-    this.speed = THREE.MathUtils.clamp(this.speed, -max * 0.4, max);
+    // fora de estrada acima do limite: trava suavemente em vez de cortar (sem "parede invisível")
+    if (this.speed > max) this.speed = Math.max(max, this.speed - BRAKE * dt);
+    this.speed = Math.max(this.speed, -max * 0.4);
 
     // direção: curva mais com velocidade (não roda parado)
     const steer = (input.left ? 1 : 0) - (input.right ? 1 : 0);
     const grip = Math.min(1, Math.abs(this.speed) / 4);
     this.fwd.applyAxisAngle(this.dir, steer * TURN * grip * Math.sign(this.speed || 1) * dt);
 
-    // avançar: ângulo = distância / raio
+    // avançar: ângulo = distância / raio. Calculamos o CANDIDATO e só o aceitamos se for válido.
     const angle = (this.speed * dt) / RADIUS;
     const axis = new THREE.Vector3().crossVectors(this.dir, this.fwd).normalize();
-    this.dir.applyAxisAngle(axis, angle).normalize();
-    this.fwd.applyAxisAngle(axis, angle);
+    const nDir = this.dir.clone().applyAxisAngle(axis, angle).normalize();
+    const nFwd = this.fwd.clone().applyAxisAngle(axis, angle);
+
+    // Colisões:
+    //  - água: o candidato não é conduzível mas a posição atual é → bate na margem.
+    //  - obstáculos: a penetração no candidato é MAIOR do que a atual → está a ir contra ele.
+    //    (comparar com a atual deixa sempre sair de um obstáculo, mesmo que se tenha nascido nele)
+    const water = !world.drivable(nDir) && world.drivable(this.dir);
+    const hit = !water && world.penetration(nDir, CAR_R).pen > world.penetration(this.dir, CAR_R).pen + 1e-4;
+    if (water || hit) {
+      this.bump = Math.abs(this.speed);
+      this.speed = -this.speed * 0.3;              // ressalto: inverte e perde 70% da velocidade
+    } else {
+      this.dir.copy(nDir);
+      this.fwd.copy(nFwd);
+    }
     // re-ortogonalizar fwd (evita deriva numérica)
     this.fwd.addScaledVector(this.dir, -this.fwd.dot(this.dir)).normalize();
-    this._update();
+    this._update(dt);
   }
 
   // Teletransporte: novo estado (dir, fwd) e velocidade.
@@ -70,11 +91,15 @@ export class Car {
     this.dir.copy(dir).normalize();
     this.fwd.copy(fwd).addScaledVector(this.dir, -fwd.dot(this.dir)).normalize();
     this.speed = speed;
+    this.h = null;
     this._update();
   }
 
-  _update() {
-    const r = RADIUS + heightAt(this.dir);
+  _update(dt = 0) {
+    // altura alvo = superfície (estrada/ponte, terreno ou mar); suavizada exponencialmente
+    const target = world.surfaceAt(this.dir);
+    this.h = this.h === null || dt === 0 ? target : this.h + (target - this.h) * (1 - Math.exp(-14 * dt));
+    const r = RADIUS + this.h;
     this.position.copy(this.dir).multiplyScalar(r);
     // base: z = -fwd (o modelo aponta para -Z), y = dir, x = y × z
     const z = this.fwd.clone().negate();

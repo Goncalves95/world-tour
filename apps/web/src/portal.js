@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { RADIUS, heightAt } from './planet.js';
+import { RADIUS } from './planet.js';
+import { world } from './world.js';
 
 // ============================================================================
 //  Portal de teletransporte (destaque 2)
@@ -100,7 +101,7 @@ class PortalMesh {
     const up = dir.clone().normalize();
     const z = facing.clone().addScaledVector(up, -facing.dot(up)).normalize();
     const x = new THREE.Vector3().crossVectors(up, z);
-    this.center.copy(up).multiplyScalar(RADIUS + heightAt(up) + PORTAL_LIFT);
+    this.center.copy(up).multiplyScalar(RADIUS + world.surfaceAt(up) + PORTAL_LIFT);
     this._basis = [x, up, z];
     this.mesh.visible = true;
     this.setOpen(this.open);

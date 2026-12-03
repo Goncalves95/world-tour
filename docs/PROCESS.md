@@ -153,6 +153,18 @@ Formato: data · versão · o que mudou · decisões · becos sem saída · medi
 - Limitações: o carro entra sempre a direito (o jogador não conduz durante ~2 s); o portal de saída fica entre a câmara e o carro, por isso a distorção apanha uma grande parte do ecrã durante 0.7 s.
 - Screenshots: `docs/screenshots/2026-12-03-v1.0-portal.png`, `docs/screenshots/2026-12-03-v1.0-portal-entrada.png`, `docs/screenshots/2026-12-03-v1.0-portal-salto-saida.png`
 
+## 2026-12-03 · v1.1 planeta maior, 3 continentes e oceano
+- Pedido: mundo maior, zonas mais afastadas, pelo menos 3 continentes (deserto, floresta e planície) separados por água.
+- **R 28 → 40** (volta de 176 u → 251 u). A redondez mantém-se porque a câmara passou a 14/16 a olhar para o carro: D = 56.3, cone asin(40/56.3) = 45.3°, ângulo entre o olhar e o centro 34.4° → soma 79.7° < 90° (silhueta elíptica, ver v0.9). Velocidade máxima 10 → 13 u/s.
+- **Continentes:** três centros à latitude 25°, a 120° de longitude uns dos outros. A distância angular entre centros é `acos(sin²25° + cos²25°·cos120°)` = 103.4°; com raio angular de 46°, sobram ~11° (~8 u) de mar. Cada ponto tem uma "continentalidade" `s = (r − ângulo ao centro)/r` (1 no centro, 0 na costa, negativa no mar), perturbada por fBm 3D (±0.1 r) para a costa ficar recortada. Fica o continente com maior s.
+- **Relevo por bioma** (total ≈ −1.0…+0.85 = ±2.5% de R, a lição da v0.8/v0.9): o fundo do mar desce de −0.15 a −1.0; praia plana junto à costa; o terreno sobe para o interior; planície com fBm suave (0.25), floresta com colinas (fBm 0.7), deserto com dunas `|sin(40·(0.8x+0.6z) + 5·fbm)|²` (crista a cada 2πR/40 ≈ 6.3 u).
+- **Oceano:** esfera lisa ao nível do mar, semitransparente (o fundo vê-se junto à costa). Recebe a mesma iluminação (hemisférica radial + rim), com a normal radial em vez da normal da face. Como é perfeitamente redonda, define o contorno na maior parte do horizonte: na órbita, a razão p95/p5 passou de 1.038 para **1.016**.
+- Malha do terreno com detalhe 48 (48 020 triângulos, arestas de ~0.9 u). Cache por vértice: cada vértice aparece em ~6 triângulos, por isso `heightAt` corre 1× por posição em vez de 6×.
+- Zonas reposicionadas (só lat/lon, o conteúdo não mudou): Planície = InkFlow e Lumen; Floresta = Elite e Energy; Deserto = OnlyDevs e Destino. O carro começa em terra (o polo norte passou a ser mar).
+- `world.js`: um módulo único responde a "que altura tem a superfície aqui?" e "pode-se conduzir aqui?". O carro, o Sky e o portal deixaram de chamar `heightAt` diretamente, o que prepara as estradas e as colisões.
+- Medição: GPU 2.4-3.0 ms (igual à v1.0, apesar de o terreno ter passado de 12 500 para 48 000 triângulos e de haver uma esfera de água transparente).
+- Screenshots: `docs/screenshots/2026-12-03-v1.1-continentes-orbita.png`, `docs/screenshots/2026-12-03-v1.1-floresta-deserto.png`, `docs/screenshots/2026-12-03-v1.1-planicie-janela-larga.png`
+
 ## A fazer
 - [x] Sky (cão) com pelo em shells (destaque 3) · falta: nota técnica, medir no portátil fraco
 - [x] Portal/teletransporte em shader (destaque 2) · falta: nota técnica, medir no portátil fraco

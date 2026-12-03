@@ -1,34 +1,86 @@
 import * as THREE from 'three';
 
-// v0.5: 40 → 28. Com R=40 e a câmara a 5.5 u do chão, o horizonte só "caía" 31° e o planeta
-// parecia um chão plano com uma curva ao fundo. Ver docs/PROCESS.md (conta do horizonte).
-export const RADIUS = 28;
-// escala dos objetos que foram desenhados para R=40 (faróis das zonas, alcance das luzes)
+// v1.1: 28 → 40 (o Fernando quer o mundo maior e as zonas mais afastadas). A redondez vem agora
+// da câmara (silhueta elíptica, v0.9) e da esfera de água, perfeitamente redonda.
+export const RADIUS = 40;
+// escala dos objetos desenhados para R=40 (faróis das zonas, alcance das luzes)
 export const WORLD_SCALE = RADIUS / 40;
+export const SEA = 0;           // nível do mar (altura relativa a RADIUS)
 
-// Altura do terreno numa direção d (vetor unitário). Soma de senos = colinas suaves.
-// Determinística: a mesma função gera a malha E dá a altura ao carro.
-//
-// Frequência e escala: como d é unitário, sin(k·d.x) repete-se a cada Δ(d.x) = 2π/k, ou seja,
-// um comprimento de onda de ≈ 2π·R/k na superfície. Com R=28: k≈3 → ~59 u (metade do planeta:
-// deforma a SILHUETA); k≈7 → ~25 u (colinas); k≈16 → ~11 u (textura; a malha tem arestas de ~1.2 u,
-// por isso ainda há ~9 triângulos por onda).
-//
-// v0.8: a v0.5 multiplicou tudo por 1.5 → ±3.7 u = 13% do raio, com quase todo o peso em k≈3:
-// visto da órbita o planeta era uma batata. Agora o relevo total é ±1.3 u ≈ 4.6% do raio e o peso
-// passou para as frequências altas: a silhueta fica quase um círculo e o chão continua com textura.
-// v0.9: oitava k≈16 baixou 0.3 → 0.12 (serrilhava o horizonte, realçado pelo rim); peso passou para k≈8.6.
-// e o relevo total desceu de ±1.3 (4.6% de R) para ±0.75 (2.7%): com ±1.3 a silhueta na órbita ainda
-// mostrava ~8 lóbulos (k≈8.6), realçados pelo rim laranja. Ver PROCESS v0.9.
-export const H_MAX = 0.15 + 0.2 + 0.3 + 0.1; // = 0.75 (soma das amplitudes = pior caso)
-export function heightAt(d) {
-  return (
-    Math.sin(d.x * 3.1 + 1.3) * Math.sin(d.y * 2.7) * 0.15 +  // k≈3  (era 1.4×1.5 = 2.1)
-    Math.sin(d.z * 4.3 + d.x * 2.0) * 0.2 +                   // k≈4.7 (era 0.8×1.5 = 1.2)
-    Math.sin(d.y * 7.0 + d.z * 5.0) * 0.3 +                   // k≈8.6 (era 0.25×1.5 = 0.375)
-    Math.sin(d.x * 16.0 + 2.1) * Math.sin(d.y * 13.0 + d.z * 11.0) * 0.1 // oitava k≈16 (textura fina)
-  );
+// ---------------------------------------------------------------------------
+//  Ruído 3D determinístico (para a costa e o relevo não dependerem de Math.random)
+// ---------------------------------------------------------------------------
+function hash3(x, y, z) {
+  const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453;
+  return s - Math.floor(s);
 }
+// Value noise 3D: hash nos 8 cantos do cubo da grelha, interpolação trilinear com a curva
+// suave u = f²(3−2f) (derivada nula nos cantos → sem vincos da grelha).
+function vnoise3(x, y, z) {
+  const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
+  const fx = x - ix, fy = y - iy, fz = z - iz;
+  const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy), uz = fz * fz * (3 - 2 * fz);
+  const L = (a, b, t) => a + (b - a) * t;
+  const c = (dx, dy, dz) => hash3(ix + dx, iy + dy, iz + dz);
+  return L(L(L(c(0, 0, 0), c(1, 0, 0), ux), L(c(0, 1, 0), c(1, 1, 0), ux), uy),
+           L(L(c(0, 0, 1), c(1, 0, 1), ux), L(c(0, 1, 1), c(1, 1, 1), ux), uy), uz);
+}
+// fBm: 4 oitavas, cada uma com o dobro da frequência e metade da amplitude. Média ≈ 0.47.
+function fbm3(x, y, z) {
+  let s = 0, a = 0.5;
+  for (let k = 0; k < 4; k++) { s += a * vnoise3(x, y, z); x *= 2.03; y *= 2.03; z *= 2.03; a *= 0.5; }
+  return s;
+}
+
+// lat/lon (graus) -> direção unitária
+export function latLonToDir(lat, lon) {
+  const la = THREE.MathUtils.degToRad(lat), lo = THREE.MathUtils.degToRad(lon);
+  return new THREE.Vector3(Math.cos(la) * Math.cos(lo), Math.sin(la), Math.cos(la) * Math.sin(lo));
+}
+
+// ---------------------------------------------------------------------------
+//  Continentes e biomas
+// ---------------------------------------------------------------------------
+// Três continentes à latitude 25°, a 120° de longitude uns dos outros. Distância angular entre
+// centros: acos(sin²25° + cos²25°·cos120°) = 103.4°. Com raio 46° sobram ~11.4° (~8 u) de mar.
+export const CONTINENTS = [
+  { id: 'plains', name: 'Planície', lat: 25, lon: 30, r: 46 },
+  { id: 'forest', name: 'Floresta', lat: 25, lon: 150, r: 46 },
+  { id: 'desert', name: 'Deserto', lat: 25, lon: -90, r: 46 },
+].map((c) => ({ ...c, dir: latLonToDir(c.lat, c.lon), rRad: THREE.MathUtils.degToRad(c.r) }));
+
+// "Continentalidade" s de cada continente: (r − ângulo ao centro) / r → 1 no centro, 0 na costa,
+// negativo no mar. A costa é perturbada por fBm 3D (±0.1·r ≈ ±4.6°) para não ser um círculo.
+// Fica o continente com maior s. O ruído entra uma vez só (é o mesmo campo para os três).
+export function biomeAt(d) {
+  const n = (fbm3(d.x * 3 + 7, d.y * 3, d.z * 3) - 0.47) * 0.16 + (fbm3(d.x * 9, d.y * 9 + 3, d.z * 9) - 0.47) * 0.04;
+  let best = null, s = -Infinity;
+  for (const c of CONTINENTS) {
+    const ang = Math.acos(THREE.MathUtils.clamp(d.dot(c.dir), -1, 1));
+    const si = (c.rRad - ang) / c.rRad + n;
+    if (si > s) { s = si; best = c; }
+  }
+  return { s, biome: best.id };
+}
+
+const sstep = THREE.MathUtils.smoothstep;
+// Altura do terreno (relativa a RADIUS). Determinística: gera a malha E dá a altura ao carro.
+// Relevo total ≈ [−1.0, +0.85] = ±2.5% do raio (lição da v0.8/v0.9: mais do que isto vê-se na silhueta).
+export function heightAt(d) {
+  const { s, biome } = biomeAt(d);
+  if (s < 0) return -0.15 - 0.85 * sstep(-s, 0, 0.25);          // fundo do mar: −0.15 na costa → −1.0
+  const inland = sstep(s, 0, 0.08);                               // praia plana junto ao mar
+  let h = 0.12 + 0.35 * sstep(s, 0, 0.5);                         // o terreno sobe para o interior
+  if (biome === 'plains') h += (fbm3(d.x * 14, d.y * 14, d.z * 14) - 0.47) * 0.25 * inland;
+  else if (biome === 'forest') h += (fbm3(d.x * 10 + 5, d.y * 10, d.z * 10) - 0.47) * 0.7 * inland;
+  else {
+    // dunas: cristas paralelas |sin|² (comprimento de onda 2πR/40 ≈ 6.3 u), torcidas pelo ruído
+    const w = fbm3(d.x * 6, d.y * 6, d.z * 6 + 9);
+    h += (Math.abs(Math.sin((d.x * 0.8 + d.z * 0.6) * 40 + w * 5)) ** 2 * 0.3 - 0.1) * inland;
+  }
+  return h;
+}
+export const H_MAX = 0.85;
 
 // Parâmetros de iluminação do terreno (expostos como uniforms para afinar em tempo real).
 // Porquê estes valores: ver docs/PROCESS.md, entrada v0.2.
@@ -42,108 +94,107 @@ export const terrainLight = {
   // A câmara anda a ~5.5 u do chão: QUASE TODO o terreno visível é visto de raspão,
   // por isso o Fresnel sozinho pintava tudo de laranja (v0.2a). Só deixamos o rim
   // aparecer a partir de uRimNear e com força total em uRimFar.
-  // v0.9: horizonte a ~32 u da câmara (√(D²−R²), D≈42.7) e chão mais próximo a ~12 u.
-  uRimNear: { value: 18.0 },
-  uRimFar: { value: 33.0 },
+  // v1.1 (R=40, câmara 14/16): horizonte a ~39.6 u da câmara (√(D²−R²), D≈56.3), chão a ~16 u.
+  uRimNear: { value: 24.0 },
+  uRimFar: { value: 40.0 },
 };
 
-// Paleta por altura: vale (azul-ardósia escuro) → cume (cinza-lavanda claro).
-const LOW = new THREE.Color(0x1b2233);
-const MID = new THREE.Color(0x2e3548);
-const HIGH = new THREE.Color(0x5b6078);
+// Paleta por bioma (cores "de dia"; a luz noturna azulada escurece-as).
+const PAL = {
+  deep: new THREE.Color(0x0d2233), shallow: new THREE.Color(0x24505c), beach: new THREE.Color(0xd2c08e),
+  plains: new THREE.Color(0x7a9a45), plainsHi: new THREE.Color(0x9bb35a),
+  forest: new THREE.Color(0x2c5a2e), forestHi: new THREE.Color(0x3f7038),
+  desert: new THREE.Color(0xc89a5a), desertHi: new THREE.Color(0xe0b878),
+};
 
-// Hash determinístico 3D → [0,1). Serve para variar ligeiramente cada face
-// (aspeto low-poly "facetado") sem Math.random, para o planeta ser sempre igual.
-function hash3(x, y, z) {
-  const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453;
-  return s - Math.floor(s);
+function faceColor(c, col) {
+  const d = c.clone().normalize();
+  const h = c.length() - RADIUS;
+  const { s, biome } = biomeAt(d);
+  if (s < 0) col.lerpColors(PAL.shallow, PAL.deep, sstep(-s, 0, 0.15));
+  else if (s < 0.035) col.copy(PAL.beach);
+  else {
+    const t = sstep(h, 0.1, 0.7); // mais claro nas zonas altas (cristas das dunas, topos das colinas)
+    col.lerpColors(PAL[biome], PAL[biome + 'Hi'], t);
+  }
+  return col.multiplyScalar(0.92 + hash3(c.x, c.y, c.z) * 0.16); // ±8% por face (aspeto facetado)
 }
 
-export function createPlanet() {
-  // Icosaedro subdividido + flatShading = aspeto low-poly.
-  // Nota: a IcosahedronGeometry do three NÃO é indexada: cada triângulo tem os seus
-  // 3 vértices próprios. Isso permite dar UMA cor por face (os 3 vértices iguais).
-  const geo = new THREE.IcosahedronGeometry(RADIUS, 24);
-  const pos = geo.attributes.position;
-  const colors = new Float32Array(pos.count * 3);
-  const v = new THREE.Vector3(), c = new THREE.Vector3(), col = new THREE.Color();
-
-  for (let i = 0; i < pos.count; i++) {
-    v.fromBufferAttribute(pos, i).normalize();
-    const r = RADIUS + heightAt(v);
-    pos.setXYZ(i, v.x * r, v.y * r, v.z * r);
-  }
-
-  for (let f = 0; f < pos.count; f += 3) {
-    // centro da face → altura média dessa face, normalizada para t ∈ [0,1]
-    c.set(0, 0, 0);
-    for (let k = 0; k < 3; k++) c.add(v.fromBufferAttribute(pos, f + k));
-    c.divideScalar(3);
-    const h = c.length() - RADIUS;
-    let t = THREE.MathUtils.clamp((h + H_MAX) / (2 * H_MAX), 0, 1);
-    t = t * t * (3 - 2 * t); // smoothstep: concentra o contraste nas encostas
-    // rampa de 2 segmentos LOW→MID→HIGH
-    if (t < 0.5) col.lerpColors(LOW, MID, t * 2);
-    else col.lerpColors(MID, HIGH, (t - 0.5) * 2);
-    // ±8% de variação por face
-    const j = 0.92 + hash3(c.x, c.y, c.z) * 0.16;
-    col.multiplyScalar(j);
-    for (let k = 0; k < 3; k++) colors.set([col.r, col.g, col.b], (f + k) * 3);
-  }
-  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  geo.computeVertexNormals();
-
-  const mat = new THREE.MeshStandardMaterial({
-    vertexColors: true, roughness: 0.95, metalness: 0.0, flatShading: true,
-  });
-
-  // Em vez de escrever um material do zero (e perder as luzes do three: faróis do carro,
-  // luzes pontuais dos faróis laranja, nevoeiro), INJETAMOS código no shader standard.
+// Injeta a iluminação do planeta (hemisférica radial + rim) num MeshStandardMaterial.
+// faceNormal=true: normal da face por derivadas de ecrã (terreno low-poly);
+// false: normal = direção radial (esfera de água lisa).
+function injectPlanetLight(mat, faceNormal = true) {
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, terrainLight);
-
-    // Vertex: passar a posição no MUNDO ao fragment shader.
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vWorldPos;')
       .replace('#include <worldpos_vertex>',
         '#include <worldpos_vertex>\nvWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
 varying vec3 vWorldPos;
 uniform vec3 uSky, uGround, uRimColor;
 uniform float uHemi, uRimPower, uRimStrength, uRimNear, uRimFar;`)
-      // Depois do emissive, somamos a nossa luz ao "totalEmissiveRadiance":
-      // é luz que não depende das luzes da cena, por isso entra como emissão.
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 {
-  // 1) Normal da face em espaço-mundo, a partir das derivadas de ecrã.
-  //    dFdx/dFdy dão quanto vWorldPos muda de um píxel para o vizinho: dois vetores
-  //    TANGENTES ao triângulo. O produto vetorial deles é perpendicular ao triângulo
-  //    = normal da face (é exatamente o truque que o three usa para flatShading).
-  vec3 wN = normalize(cross(dFdx(vWorldPos), dFdy(vWorldPos)));
-
-  // 2) Hemisférica RADIAL. Num planeta, "cima" não é +Y: é a direção do centro
-  //    (origem) até ao ponto. up·N = 1 face virada para o céu, -1 para o chão.
-  //    Mapeamos [-1,1] → [0,1] e misturamos chão→céu.
+  // 1) Normal: da face (derivadas de ecrã: dFdx/dFdy de vWorldPos são 2 tangentes do triângulo,
+  //    o produto vetorial é a normal) ou radial (água).
+  vec3 wN = ${faceNormal ? 'normalize(cross(dFdx(vWorldPos), dFdy(vWorldPos)))' : 'normalize(vWorldPos)'};
+  // 2) Hemisférica RADIAL: "cima" = direção do centro até ao ponto (não +Y).
   vec3 up = normalize(vWorldPos);
   float hemi = dot(wN, up) * 0.5 + 0.5;
   vec3 hemiLight = mix(uGround, uSky, hemi) * uHemi;
-
-  // 3) Rim light (aproximação de Fresnel). V = direção do ponto para a câmara.
-  //    N·V ≈ 1 quando olhamos a face de frente, ≈ 0 de raspão (silhuetas, horizonte).
-  //    (1 - N·V)^p fica perto de 0 quase sempre e sobe depressa só no rebordo.
+  // 3) Rim (Fresnel (1−N·V)^p), só ao longe (smoothstep da distância).
   vec3 toCam = cameraPosition - vWorldPos;
-  vec3 V = normalize(toCam);
-  float rim = pow(1.0 - clamp(dot(wN, V), 0.0, 1.0), uRimPower);
-  //    Fade por distância: smoothstep(a,b,x) = 0 antes de a, 1 depois de b, curva S no meio.
+  float rim = pow(1.0 - clamp(dot(wN, normalize(toCam)), 0.0, 1.0), uRimPower);
   rim *= smoothstep(uRimNear, uRimFar, length(toCam));
-
   totalEmissiveRadiance += diffuseColor.rgb * hemiLight + uRimColor * rim * uRimStrength;
 }`);
   };
+  return mat;
+}
 
+export function createPlanet() {
+  // Icosaedro subdividido (detalhe 48 → 20·49² = 48 020 triângulos, arestas de ~0.9 u: chega
+  // para a costa ficar recortada). Não é indexado: cada triângulo tem vértices próprios →
+  // podemos dar UMA cor por face.
+  const geo = new THREE.IcosahedronGeometry(RADIUS, 48);
+  const pos = geo.attributes.position;
+  const colors = new Float32Array(pos.count * 3);
+  const v = new THREE.Vector3(), c = new THREE.Vector3(), col = new THREE.Color();
+  // O mesmo vértice aparece em ~6 triângulos: cache por posição para calcular heightAt 1× só.
+  const cache = new Map();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i).normalize();
+    const key = `${v.x.toFixed(5)},${v.y.toFixed(5)},${v.z.toFixed(5)}`;
+    let r = cache.get(key);
+    if (r === undefined) { r = RADIUS + heightAt(v); cache.set(key, r); }
+    pos.setXYZ(i, v.x * r, v.y * r, v.z * r);
+  }
+  for (let f = 0; f < pos.count; f += 3) {
+    c.set(0, 0, 0);
+    for (let k = 0; k < 3; k++) c.add(v.fromBufferAttribute(pos, f + k));
+    c.divideScalar(3);
+    faceColor(c, col);
+    for (let k = 0; k < 3; k++) colors.set([col.r, col.g, col.b], (f + k) * 3);
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geo.computeVertexNormals();
+  const mat = injectPlanetLight(new THREE.MeshStandardMaterial({
+    vertexColors: true, roughness: 0.95, metalness: 0.0, flatShading: true,
+  }));
   return new THREE.Mesh(geo, mat);
+}
+
+// Oceano: esfera lisa ao nível do mar, semitransparente (vê-se o fundo junto à costa,
+// onde é pouco fundo). É a esfera que define o contorno do planeta na maior parte do horizonte.
+export function createWater() {
+  const mat = injectPlanetLight(new THREE.MeshStandardMaterial({
+    color: 0x1b4f7a, roughness: 0.3, metalness: 0.0, transparent: true, opacity: 0.8,
+  }), false);
+  const m = new THREE.Mesh(new THREE.SphereGeometry(RADIUS + SEA, 128, 64), mat);
+  m.renderOrder = 1;
+  return m;
 }
 
 export function createStars(count = 1500) {
@@ -157,10 +208,4 @@ export function createStars(count = 1500) {
   // fog:false — as estrelas estão a 300-500 unidades e o nevoeiro termina aos 160:
   // com fog ligado ficavam pintadas exatamente da cor do fundo (bug da v0.1).
   return new THREE.Points(g, new THREE.PointsMaterial({ color: 0xe4e4e7, size: 1.2, sizeAttenuation: false, fog: false }));
-}
-
-// lat/lon (graus) -> direção unitária
-export function latLonToDir(lat, lon) {
-  const la = THREE.MathUtils.degToRad(lat), lo = THREE.MathUtils.degToRad(lon);
-  return new THREE.Vector3(Math.cos(la) * Math.cos(lo), Math.sin(la), Math.cos(la) * Math.sin(lo));
 }

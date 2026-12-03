@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { RADIUS, heightAt } from './planet.js';
+import { RADIUS } from './planet.js';
+import { world } from './world.js';
 
 // ============================================================================
 //  Sky — o cão do Fernando, com pelo em SHELL TEXTURING (destaque 3)
@@ -419,7 +420,7 @@ export class Sky {
   shells() { return furUniforms.uShells.value; }
 
   _update() {
-    const r = RADIUS + heightAt(this.dir);
+    const r = RADIUS + world.surfaceAt(this.dir);
     this.position.copy(this.dir).multiplyScalar(r);
     const z = this.fwd.clone().negate();
     const x = new THREE.Vector3().crossVectors(this.dir, z).normalize();

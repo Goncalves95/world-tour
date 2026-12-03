@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createPlanet, createStars, RADIUS } from './planet.js';
+import { createPlanet, createWater, createStars, RADIUS, latLonToDir } from './planet.js';
 import { Car } from './car.js';
 import { loadZones, buildBeacons } from './zones.js';
 import { Sky, FUR, setFurShells } from './sky.js';
@@ -28,11 +28,17 @@ scene.add(new THREE.AmbientLight(0x6670a0, 0.35));
 const moon = new THREE.DirectionalLight(0x9aa8ff, 1.4);
 moon.position.set(60, 80, 40);
 scene.add(moon);
-scene.add(createPlanet(), createStars());
+scene.add(createPlanet(), createWater(), createStars());
 
 const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, 800);
 const car = new Car();
 scene.add(car.mesh);
+// começa em terra, no centro da Planície, virado para leste (o polo norte agora é mar)
+{
+  const start = latLonToDir(22, 32);
+  const east = new THREE.Vector3(0, 1, 0).cross(start).normalize().negate();
+  car.placeAt(start, east, 0);
+}
 const sky = new Sky();
 scene.add(sky.mesh);
 // Portal de teletransporte (teclas 1-6). ?portal=hold mantém um portal aberto (para medir o custo).
@@ -83,14 +89,16 @@ addEventListener('resize', () => { fitCamera(); applyQuality(); });
 //   12/15 a olhar para o carro: 33.2° + 41.0° = 74° → elipse, com folga
 // ?cam=altura,distância,olharÀFrente permite experimentar sem editar o código.
 const camParam = (new URLSearchParams(location.search).get('cam') || '').split(',').map(Number);
-const [CAM_UP, CAM_BACK, LOOK_AHEAD] = camParam.length === 3 && camParam.every(Number.isFinite) ? camParam : [12, 15, 0];
+// v1.1 (R=40): 14/16 a olhar para o carro → D = 56.3, cone 45.3°, olhar↔centro 34.4° → soma 79.7° (elipse).
+const [CAM_UP, CAM_BACK, LOOK_AHEAD] = camParam.length === 3 && camParam.every(Number.isFinite) ? camParam : [14, 16, 0];
 const LOOK_UP = 1.0;
 const camUp = new THREE.Vector3(0, 1, 0);
 const camPos = new THREE.Vector3();
 const camLook = new THREE.Vector3();
 const tmp = new THREE.Vector3();
 const ORIGIN = new THREE.Vector3();
-const FOG_GROUND = [40, 160], FOG_ORBIT = [100, 260];
+let shake = 0;
+const FOG_GROUND = [45, 170], FOG_ORBIT = [140, 320]; // órbita a 3R=120: a silhueta fica a √(120²−40²) ≈ 113 u
 
 function followCamera(dt, first) {
   const desired = skyCam
@@ -118,6 +126,9 @@ function followCamera(dt, first) {
   const e = orbit * orbit * (3 - 2 * orbit);
   const orbitPos = new THREE.Vector3().copy(car.dir).addScaledVector(car.fwd, -0.5).normalize().multiplyScalar(RADIUS * 3);
   camera.position.copy(camPos).lerp(orbitPos, e);
+  // choque: tremor que decai exponencialmente (amplitude ∝ velocidade do impacto)
+  shake = Math.max(shake * Math.exp(-8 * dt), car.bump * 0.03); car.bump = 0;
+  if (shake > 0.01) camera.position.add(new THREE.Vector3().randomDirection().multiplyScalar(shake));
   camera.up.copy(camUp).lerp(car.fwd, e).normalize();
   camera.lookAt(tmp.copy(camLook).lerp(ORIGIN, e));
   // nevoeiro afasta-se em órbita (senão o planeta inteiro ficava cinzento)
