@@ -53,15 +53,33 @@ const input = () => ({
   right: keys.has('KeyD') || keys.has('ArrowRight'),
   boost: keys.has('ShiftLeft') || keys.has('ShiftRight'),
 });
-addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); applyQuality();
-});
+// FOV adaptativo: o three fixa o FOV VERTICAL; numa janela larga o horizontal cresce
+// (fovH = 2·atan(tan(fovV/2)·aspect)): com 65° e aspeto 2.3 dava 112° e as bordas esticavam.
+// Limitar fovH a 90° ⇒ fovV ≤ 2·atan(tan(45°)/aspect).
+function fitCamera() {
+  camera.aspect = innerWidth / innerHeight;
+  camera.fov = Math.min(55, THREE.MathUtils.radToDeg(2 * Math.atan(1 / camera.aspect)));
+  camera.updateProjectionMatrix();
+}
+fitCamera();
+addEventListener('resize', () => { fitCamera(); applyQuality(); });
 
 // --- câmara de seguimento ---
 // Posição desejada: atrás e acima do carro, em relação ao "cima" LOCAL (dir), não ao eixo Y global.
 // v0.5: altura 8, distância 14 e olhar 4 u À FRENTE do carro (antes: 5.5 / 11 / olhar para o carro).
 // Mais alto = o horizonte cai mais (depressão acos(R/D): 31° → 43.5°) e vê-se a curvatura.
-const CAM_UP = 8, CAM_BACK = 14, LOOK_UP = 1.0, LOOK_AHEAD = 4;
+//
+// v0.9: a silhueta de uma esfera em perspetiva é uma CÓNICA. Os raios tangentes formam um cone
+// de semi-ângulo asin(R/D) à volta da direção câmara→centro. Se o cone inteiro estiver À FRENTE
+// da câmara, a silhueta projeta-se numa ELIPSE (parece um planeta); se passar para trás do plano
+// da câmara, projeta-se numa HIPÉRBOLE (lados quase retos → parece um monte/sino).
+// Condição de elipse: ∠(olhar, direção ao centro) + asin(R/D) < 90°.
+//   8/14 a olhar 4 u à frente: 47.5° + 46.5° = 94° → hipérbole (era o "monte" da v0.5-v0.8)
+//   12/15 a olhar para o carro: 33.2° + 41.0° = 74° → elipse, com folga
+// ?cam=altura,distância,olharÀFrente permite experimentar sem editar o código.
+const camParam = (new URLSearchParams(location.search).get('cam') || '').split(',').map(Number);
+const [CAM_UP, CAM_BACK, LOOK_AHEAD] = camParam.length === 3 && camParam.every(Number.isFinite) ? camParam : [12, 15, 0];
+const LOOK_UP = 1.0;
 const camUp = new THREE.Vector3(0, 1, 0);
 const camPos = new THREE.Vector3();
 const camLook = new THREE.Vector3();

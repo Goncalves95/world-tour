@@ -17,13 +17,16 @@ export const WORLD_SCALE = RADIUS / 40;
 // v0.8: a v0.5 multiplicou tudo por 1.5 → ±3.7 u = 13% do raio, com quase todo o peso em k≈3:
 // visto da órbita o planeta era uma batata. Agora o relevo total é ±1.3 u ≈ 4.6% do raio e o peso
 // passou para as frequências altas: a silhueta fica quase um círculo e o chão continua com textura.
-export const H_MAX = 0.3 + 0.3 + 0.4 + 0.3; // = 1.3 (soma das amplitudes = pior caso)
+// v0.9: oitava k≈16 baixou 0.3 → 0.12 (serrilhava o horizonte, realçado pelo rim); peso passou para k≈8.6.
+// e o relevo total desceu de ±1.3 (4.6% de R) para ±0.75 (2.7%): com ±1.3 a silhueta na órbita ainda
+// mostrava ~8 lóbulos (k≈8.6), realçados pelo rim laranja. Ver PROCESS v0.9.
+export const H_MAX = 0.15 + 0.2 + 0.3 + 0.1; // = 0.75 (soma das amplitudes = pior caso)
 export function heightAt(d) {
   return (
-    Math.sin(d.x * 3.1 + 1.3) * Math.sin(d.y * 2.7) * 0.3 +   // k≈3  (era 1.4×1.5 = 2.1)
-    Math.sin(d.z * 4.3 + d.x * 2.0) * 0.3 +                   // k≈4.7 (era 0.8×1.5 = 1.2)
-    Math.sin(d.y * 7.0 + d.z * 5.0) * 0.4 +                   // k≈8.6 (era 0.25×1.5 = 0.375)
-    Math.sin(d.x * 16.0 + 2.1) * Math.sin(d.y * 13.0 + d.z * 11.0) * 0.3 // nova oitava, k≈16
+    Math.sin(d.x * 3.1 + 1.3) * Math.sin(d.y * 2.7) * 0.15 +  // k≈3  (era 1.4×1.5 = 2.1)
+    Math.sin(d.z * 4.3 + d.x * 2.0) * 0.2 +                   // k≈4.7 (era 0.8×1.5 = 1.2)
+    Math.sin(d.y * 7.0 + d.z * 5.0) * 0.3 +                   // k≈8.6 (era 0.25×1.5 = 0.375)
+    Math.sin(d.x * 16.0 + 2.1) * Math.sin(d.y * 13.0 + d.z * 11.0) * 0.1 // oitava k≈16 (textura fina)
   );
 }
 
@@ -39,9 +42,9 @@ export const terrainLight = {
   // A câmara anda a ~5.5 u do chão: QUASE TODO o terreno visível é visto de raspão,
   // por isso o Fresnel sozinho pintava tudo de laranja (v0.2a). Só deixamos o rim
   // aparecer a partir de uRimNear e com força total em uRimFar.
-  // v0.5: horizonte a ~26.6 u da câmara (√(D²−R²), D≈38.6) e chão mais próximo a ~8 u.
-  uRimNear: { value: 15.0 },
-  uRimFar: { value: 28.0 },
+  // v0.9: horizonte a ~32 u da câmara (√(D²−R²), D≈42.7) e chão mais próximo a ~12 u.
+  uRimNear: { value: 18.0 },
+  uRimFar: { value: 33.0 },
 };
 
 // Paleta por altura: vale (azul-ardósia escuro) → cume (cinza-lavanda claro).

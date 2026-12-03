@@ -121,6 +121,20 @@ Formato: data · versão · o que mudou · decisões · becos sem saída · medi
 - O que faltou na v0.5: medir **também na órbita** antes de dar a alteração por boa. A vista do chão escondia o problema e até o "melhorava" nos números.
 - Screenshots: `docs/screenshots/2026-12-03-v0.8-orbita-antes-depois.png`, `docs/screenshots/2026-12-03-v0.8-chao-antes-depois.png`
 
+## 2026-12-03 · v0.9 o planeta parece um planeta (silhueta elíptica, FOV adaptativo)
+- **Sintoma** (screenshot do Fernando, janela 2380×1031): mesmo depois da v0.8, do chão o planeta parecia um monte ou sino, com lados quase retos e horizonte serrilhado. Três causas somadas:
+  1. **Projeção: a silhueta era uma hipérbole.** Os raios da câmara que roçam a esfera formam um cone de semi-ângulo `asin(R/D)` à volta da direção câmara→centro. A projeção perspetiva desse cone no plano da imagem é uma cónica. Se o cone está todo à frente do plano da câmara, a silhueta é uma **elipse** (vê-se uma bola); se passa para trás, é uma **hipérbole**, com lados que tendem para retas (vê-se um monte). Condição de elipse: `∠(olhar, câmara→centro) + asin(R/D) < 90°`.
+     - v0.5-v0.8 (altura 8, distância 14, a olhar 4 u à frente): 47.5° + 46.5° = **94° → hipérbole**.
+     - v0.9 (altura 12, distância 15, a olhar para o carro): 33.2° + 41.0° = **74° → elipse**, com 16° de folga para a câmara suavizada e as curvas.
+  2. **FOV horizontal enorme.** O three fixa o FOV vertical; `fovH = 2·atan(tan(fovV/2)·aspeto)`. Com 65° e aspeto 2.31 dava **112°**, o que estica muito as bordas. Agora `fovV = min(55°, 2·atan(1/aspeto))`, isto é, fovH ≤ 90° (com aspeto 2.31, fovV ≈ 47°).
+  3. **Relevo ainda visível na silhueta.** Com ±1.3 (4.6% de R) e o termo k≈8.6 reforçado, a órbita mostrava ~8 lóbulos, realçados pelo rim. Baixei para **±0.75 (2.7% de R)**: amplitudes 0.15/0.2/0.3/0.1 para k≈3/4.7/8.6/16. *Decisão consciente abaixo dos 4-5% pedidos na v0.8*: com o rim laranja a desenhar o contorno, 4.6% ainda se via como "batata".
+- `?cam=altura,distância,olharÀFrente` no URL para comparar câmaras sem editar o código. Rim reajustado ao horizonte novo (`√(D²−R²)` ≈ 32 u): `smoothstep(18, 33, d)`.
+- **Medições:**
+  - Órbita, razão p95/p5 do raio da silhueta: v0.5 1.179 → v0.8 1.056 → v0.9 (relevo intermédio ±1.3 reequilibrado) 1.068 → **v0.9 final 1.038** (desvio 2.1%). O que resta são as facetas da malha low-poly.
+  - Horizonte a 1280×720 (fov 55°), esfera lisa por ray casting vs medido: centro **266 vs 264**, x=320 **355 vs 348**, queda 89 px. Com relevo pequeno, o modelo da esfera lisa passa a prever o ecrã quase ao píxel (na v0.5 o erro era de 35 px).
+- **Correu mal (mais uma vez, a mesma lição):** nas v0.5 e v0.8 otimizei números da vista do chão numa janela 16:9 e não testei na janela real do Fernando (2.3:1), onde a hipérbole e o FOV horizontal de 112° se notavam muito mais. Passo a testar sempre também a 2380×1031.
+- Screenshots: `docs/screenshots/2026-12-03-v0.9-janela-larga-antes-depois.png`, `docs/screenshots/2026-12-03-v0.9-orbita-antes-depois.png`, `docs/screenshots/2026-12-03-v0.9-chao-16x9.png`
+
 ## A fazer
 - [x] Sky (cão) com pelo em shells (destaque 3) · falta: nota técnica, medir no portátil fraco
 - [ ] Portal/teletransporte em shader (destaque 2)
