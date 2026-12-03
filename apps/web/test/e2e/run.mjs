@@ -57,10 +57,11 @@ try {
     const renderer = await p.evaluate(() => { const g = document.createElement('canvas').getContext('webgl2'); const e = g?.getExtension('WEBGL_debug_renderer_info'); return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : 'n/a'; });
     const fps = await fpsOver(p, 4000);
     check('fps em qualidade alta ≥ 30', fps >= 30, `${fps.toFixed(1)} fps`);
-    // volta ao mundo: teclas 1..7, ~4.3 s cada (abrir portal, salto, chegar, ficar 0.8 s)
-    for (let k = 1; k <= 7; k++) { await p.keyboard.press(`Digit${k}`); await p.waitForTimeout(4300); }
+    // volta ao mundo: uma tecla por destino (1..N), ~4.3 s cada (abrir portal, salto, chegar, ficar 0.8 s)
+    const N = await p.$$eval('#passport .slot', (els) => els.length);   // nº de destinos (espaços no passaporte)
+    for (let k = 1; k <= N; k++) { await p.keyboard.press(`Digit${k}`); await p.waitForTimeout(4300); }
     const pass = await p.textContent('#passBtn');
-    check('passaporte 7/7 depois de visitar os 7 destinos', /7\/7/.test(pass), pass.trim());
+    check(`passaporte ${N}/${N} depois de visitar os ${N} destinos`, pass.includes(`${N}/${N}`), pass.trim());
     await p.waitForTimeout(2600);
     check('ecrã "volta ao mundo completa" visível', await p.$eval('#tourDone', (e) => !e.classList.contains('hidden')));
     await p.keyboard.press('Escape');

@@ -396,7 +396,99 @@ function contacts() {
   };
 }
 
-const BUILDERS = { inkflow, lumen, elite, energy, onlydevs, future, contacts };
+// ---------------------------------------------------------------------------
+// Cozinha do Chef — tacho gigante ao lume, vapor, chapéu de chef a flutuar, e as TECNOLOGIAS como
+// ingredientes: cubos com o nome que descem em espiral e caem no tacho (e voltam a aparecer em cima).
+// ---------------------------------------------------------------------------
+function ingredientTexture(text) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+  const x = c.getContext('2d');
+  x.fillStyle = '#f1e6d2'; x.fillRect(0, 0, 256, 128);
+  x.strokeStyle = '#6b4a30'; x.lineWidth = 8; x.strokeRect(4, 4, 248, 120);
+  x.fillStyle = '#2b2b31'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.font = `bold ${text.length > 9 ? 30 : 38}px ui-monospace, Consolas, monospace`; x.fillText(text, 128, 66);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return t;
+}
+
+function kitchen(zone) {
+  const g = new THREE.Group();
+  // fogão: bloco com uma boca (anel) e chama — cones emissivos que tremeluzem
+  g.add(mesh(new THREE.BoxGeometry(1.9, 0.9, 1.9), lit(0x2b2b31, { roughness: 0.4, metalness: 0.4 }), 0, 0.45, 0));
+  g.add(mesh(new THREE.TorusGeometry(0.6, 0.06, 6, 20).rotateX(Math.PI / 2), lit(0x55555e, { metalness: 0.6 }), 0, 0.92, 0));
+  const flames = [];
+  for (let k = 0; k < 8; k++) {
+    const a = (k / 8) * Math.PI * 2;
+    const f = mesh(new THREE.ConeGeometry(0.09, 0.32, 5).translate(0, 0.16, 0), glow(k % 2 ? 0xff7a1a : 0x4aa8ff), Math.cos(a) * 0.6, 0.9, Math.sin(a) * 0.6);
+    g.add(f); flames.push(f);
+  }
+  // tacho por revolução: perfil (raio, altura) com rebordo; dentro, a "sopa" (disco emissivo laranja)
+  const potProf = [[0, 0], [0.75, 0], [0.85, 0.08], [0.85, 0.95], [0.95, 1.0], [0.9, 1.05]].map(([x, y]) => new THREE.Vector2(x, y));
+  g.add(mesh(new THREE.LatheGeometry(potProf, 20), lit(0x9a9aa6, { metalness: 0.75, roughness: 0.3, side: THREE.DoubleSide }), 0, 1.0, 0));
+  for (const sx of [-1, 1]) g.add(mesh(new THREE.BoxGeometry(0.35, 0.08, 0.12), lit(0x2b2b31), sx * 1.05, 1.85, 0));   // pegas
+  g.add(mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.04, 20), glow(0xd9681e), 0, 1.85, 0));
+  // vapor: Points com shader — cada partícula sobe (h = mod(h0 + v·t, H)), afasta-se do eixo e desvanece
+  const N = 60, seed = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) seed.set([Math.random() * Math.PI * 2, Math.random(), Math.random()], i * 3);
+  const steamGeo = new THREE.BufferGeometry();
+  steamGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+  steamGeo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 3));
+  const steamMat = new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 } }, transparent: true, depthWrite: false,
+    vertexShader: /* glsl */ `
+      attribute vec3 aSeed; uniform float uTime; varying float vA;
+      void main() {
+        float h = mod(aSeed.y * 2.4 + uTime * 0.7, 2.4);               // sobe e recomeça
+        float r = 0.15 + h * 0.35 + aSeed.z * 0.2;                     // abre ao subir
+        vec3 p = vec3(cos(aSeed.x + h) * r, 1.9 + h, sin(aSeed.x + h) * r);
+        vA = 1.0 - h / 2.4;                                            // desvanece no topo
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        gl_PointSize = (40.0 + h * 50.0) / -mv.z;
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: /* glsl */ `
+      varying float vA;
+      void main() {
+        float r = length(gl_PointCoord - 0.5); if (r > 0.5) discard;
+        gl_FragColor = vec4(vec3(0.92), vA * 0.35 * (1.0 - smoothstep(0.1, 0.5, r)));
+        #include <colorspace_fragment>
+      }`,
+  });
+  const steam = new THREE.Points(steamGeo, steamMat); steam.frustumCulled = false; g.add(steam);
+  // chapéu de chef (toque): banda cilíndrica + "nuvem" de esferas em cima; flutua e roda
+  const hat = new THREE.Group();
+  const white = lit(0xf4f4f0, { roughness: 0.9 });
+  hat.add(mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.5, 16), white, 0, 0, 0));
+  for (const [x, y, z, r] of [[0, 0.45, 0, 0.42], [0.3, 0.38, 0.1, 0.3], [-0.3, 0.38, -0.1, 0.3], [0.1, 0.38, -0.3, 0.3], [-0.1, 0.38, 0.3, 0.3]])
+    hat.add(mesh(new THREE.SphereGeometry(r, 10, 8), white, x, y, z));
+  g.add(hat);
+  // ingredientes: as tecnologias da receita (até 10), cada uma num cubo com o nome
+  const items = (zone?.recipe?.groups || []).flatMap((gr) => gr.items).slice(0, 10);
+  const ingr = items.map((name, i) => {
+    const tex = ingredientTexture(name);
+    const m = mesh(new THREE.BoxGeometry(0.62, 0.31, 0.31), new THREE.MeshBasicMaterial({ map: tex }));
+    m.userData.phase = i / items.length;
+    g.add(m); return m;
+  });
+  return {
+    group: g,
+    update(t) {
+      steamMat.uniforms.uTime.value = t;
+      flames.forEach((f, k) => { f.scale.y = 0.8 + 0.4 * Math.abs(Math.sin(t * 9 + k * 1.7)); });
+      hat.position.set(0, 4.3 + Math.sin(t * 1.1) * 0.15, 0); hat.rotation.y = t * 0.5;
+      // espiral descendente: ângulo e altura em função da fase τ ∈ [0,1); em τ ≈ 1 entra no tacho
+      ingr.forEach((m) => {
+        const tau = (t * 0.12 + m.userData.phase) % 1;
+        const a = tau * Math.PI * 4, r = 1.6 * (1 - tau) + 0.2;
+        m.position.set(Math.cos(a) * r, 1.95 + 1.8 * (1 - tau * tau), Math.sin(a) * r);
+        m.rotation.set(t * 0.7, -a, 0);
+        m.scale.setScalar(tau > 0.93 ? (1 - tau) / 0.07 : 1);   // encolhe ao cair na sopa
+      });
+    },
+  };
+}
+
+const BUILDERS = { inkflow, lumen, elite, energy, onlydevs, future, contacts, kitchen };
 
 // ---------------------------------------------------------------------------
 // Início — pórtico de entrada sobre a estrada, onde o carro aparece ao entrar no "Fernando OS".
@@ -440,9 +532,9 @@ export function buildStartGate() {
 }
 
 // Monumento para uma zona (ou um simples obelisco se o id não tiver monumento próprio).
-export function buildLandmark(zoneId) {
+export function buildLandmark(zoneId, zone) {
   const b = BUILDERS[zoneId];
-  if (b) return b();
+  if (b) return b(zone);
   const g = new THREE.Group();
   g.add(mesh(new THREE.ConeGeometry(0.5, 3, 4).translate(0, 1.5, 0), lit(0x55555e)));
   return { group: g, update() {} };

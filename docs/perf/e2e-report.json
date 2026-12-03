@@ -1,30 +1,30 @@
 {
-  "date": "2026-12-03T19:13:34.012Z",
+  "date": "2026-12-03T19:20:34.601Z",
   "runs": {
     "gpu": {
       "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Ti (0x00002D04) Direct3D11 vs_5_0 ps_5_0, D3D11)",
       "fps": 120.2,
       "perf": {
-        "planetMs": 144.89999999850988,
-        "roadsMs": 13.900000000372529,
-        "propsMs": 32.40000000037253,
-        "bootMs": 1839.2999999988824
+        "planetMs": 153.40000000037253,
+        "roadsMs": 14,
+        "propsMs": 32.100000001490116,
+        "bootMs": 1993.5
       }
     },
     "swiftshader": {
-      "fps": 23.2,
+      "fps": 21.5,
       "changes": [
         "[qualidade] automática → baixa (9 fps)",
-        "[qualidade] automática → mínima (15 fps)"
+        "[qualidade] automática → mínima (13 fps)"
       ],
-      "stats": "23 fps (43.5 ms) · qualidade mínima (auto) · pelo 4 · 141k tri · GPU 32.78 ms"
+      "stats": "22 fps (45.5 ms) · qualidade mínima (auto) · pelo 4 · 143k tri · GPU 35.68 ms"
     }
   },
   "results": [
     {
       "name": "arranque completo",
       "ok": true,
-      "extra": "1839 ms"
+      "extra": "1994 ms"
     },
     {
       "name": "fps em qualidade alta ≥ 30",
@@ -32,9 +32,9 @@
       "extra": "120.2 fps"
     },
     {
-      "name": "passaporte 7/7 depois de visitar os 7 destinos",
+      "name": "passaporte 8/8 depois de visitar os 8 destinos",
       "ok": true,
-      "extra": "▤ passaporte 7/7"
+      "extra": "▤ passaporte 8/8"
     },
     {
       "name": "ecrã \"volta ao mundo completa\" visível",
@@ -59,12 +59,12 @@
     {
       "name": "SwiftShader: qualidade automática desceu",
       "ok": true,
-      "extra": "[qualidade] automática → baixa (9 fps) · [qualidade] automática → mínima (15 fps)"
+      "extra": "[qualidade] automática → baixa (9 fps) · [qualidade] automática → mínima (13 fps)"
     },
     {
       "name": "SwiftShader: fps ≥ 12 depois do ajuste",
       "ok": true,
-      "extra": "23.2 fps · qualidade mínima (auto) · pelo 4 · 141k tri · GPU 32.78 ms"
+      "extra": "21.5 fps · qualidade mínima (auto) · pelo 4 · 143k tri · GPU 35.68 ms"
     }
   ]
 }

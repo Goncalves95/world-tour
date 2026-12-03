@@ -19,13 +19,14 @@ import { world } from './world.js';
 // Pares de zonas ligadas: uma estrada dentro de cada continente + um anel entre continentes.
 // Pontos de passagem sem farol (ilhas): também têm rotunda. Ver CONTINENTS em planet.js.
 export const WAYPOINTS = [
-  { id: 'isl-e', lat: 15, lon: 90 }, { id: 'isl-s', lat: 15, lon: 210 }, { id: 'isl-w', lat: 15, lon: 330 },
+  // a ilha tropical a leste (15°, 90°) é a Cozinha do Chef (uma zona, com farol próprio)
+  { id: 'isl-s', lat: 15, lon: 210 }, { id: 'isl-w', lat: 15, lon: 330 },
   { id: 'antarctica', lat: -90, lon: 0 },
 ];
 export const ROUTES = [
   ['inkflow', 'lumen'], ['elite', 'energy'], ['onlydevs', 'future'],     // dentro de cada continente
   // anel entre continentes, agora a passar pelas ilhas tropicais (ponte de cada lado)
-  ['lumen', 'isl-e'], ['isl-e', 'elite'], ['energy', 'isl-s'], ['isl-s', 'onlydevs'], ['future', 'isl-w'], ['isl-w', 'inkflow'],
+  ['lumen', 'kitchen'], ['kitchen', 'elite'], ['energy', 'isl-s'], ['isl-s', 'onlydevs'], ['future', 'isl-w'], ['isl-w', 'inkflow'],
   // Antártida: pontes a partir das três zonas do sul
   ['lumen', 'antarctica'], ['energy', 'antarctica'], ['future', 'antarctica'],
   // três pontes longas para o Ártico (polo norte), uma a partir de cada continente

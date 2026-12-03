@@ -74,3 +74,13 @@ html, body { margin:0; height:100%; background:var(--bg); color:var(--fg);
   color:var(--fg); background:rgba(13,13,13,.6); border:1px solid var(--line); border-radius:4px; padding:4px 10px; }
 #soundBtn:hover { border-color:var(--accent); }
 #soundBtn.off { color:var(--mute); }
+#card .recipe-title { color:var(--accent); font-size:13px; margin-top:8px; }
+#card .recipe { margin:4px 0; font-size:12px; }
+#card .recipe > span:first-child { color:var(--mute); margin-right:4px; }
+#card .recipe .tag { margin:3px 4px 0 0; }
+/* ecrãs largos: o cartão vai para a direita (por baixo das estatísticas), para não tapar o monumento
+   que fica ao centro do ecrã (a receita da Cozinha do Chef é alta) */
+@media (min-aspect-ratio: 16/10) {
+  #card { left:auto; right:20px; bottom:auto; top:64px; transform:none; max-width:min(460px, 36vw); min-width:0; }
+  #card.hidden { transform:translateX(12px); }
+}

@@ -53,7 +53,7 @@ export function buildBeacons(zones) {
     const beam = new THREE.Mesh(beamGeo, beamMaterial());
     beam.frustumCulled = false;
     // monumento próprio do projeto, assente no topo da ilha (0.25 acima do terreno)
-    const landmark = buildLandmark(z.id);
+    const landmark = buildLandmark(z.id, z);
     landmark.group.position.y = 0.25;
     landmark.group.scale.setScalar(1.3);   // a câmara está a ~21 u: em tamanho 1 ficavam pequenos
     const g = new THREE.Group(); g.add(ring, light, beam, landmark.group);

@@ -27,5 +27,17 @@
       { "label": "GitHub", "handle": "Goncalves95", "url": "https://github.com/Goncalves95" },
       { "label": "Instagram", "handle": "@iamfernandodev", "url": "https://www.instagram.com/iamfernandodev" },
       { "label": "YouTube", "handle": "@iamfernandodev", "url": "https://www.youtube.com/@iamfernandodev" }
-    ] }
+    ] },
+  { "id": "kitchen", "name": "Cozinha do Chef", "tagline": "Antes do código, a cozinha: as tecnologias são os meus ingredientes", "lat": 15, "lon": 90,
+    "stack": [], "role": "ex-chef de cozinha → engenheiro full stack", "date": "A CONFIRMAR", "url": "",
+    "recipe": {
+      "title": "Full Stack à Fernando",
+      "groups": [
+        { "label": "Base", "items": ["Java 21", "TypeScript", "Python"] },
+        { "label": "Cozinha (back-end)", "items": ["Spring Boot", "Spring Modulith", "Node.js"] },
+        { "label": "Empratamento (front-end)", "items": ["React", "Next.js", "Angular", "React Native"] },
+        { "label": "Despensa (dados e ML)", "items": ["MongoDB Atlas", "MLflow", "XGBoost", "Prophet"] },
+        { "label": "Sobremesa (produto)", "items": ["Figma", "Shopify", "Printful"] }
+      ]
+    } }
 ]

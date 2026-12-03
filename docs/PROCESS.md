@@ -323,6 +323,16 @@ Formato: data · versão · o que mudou · decisões · becos sem saída · medi
 - **Correu mal (nos testes):** dois testes do carro falharam à primeira. O carro estava certo; os testes não. A partir do Início, a direito, o carro chega em ~13 u à ilha da rotunda da Lumen (a estrada leva ao centro da rotunda) e bate nela, como deve; o mesmo de marcha-atrás com a InkFlow. Reduzi a duração para ficar antes das rotundas. O teste de colisão usava um ponto ao lado do centro de uma zona, onde a ilha da rotunda também é obstáculo.
 - Build: three.js separado num chunk próprio (`manualChunks`), que fica em cache entre versões. Separar não fez desaparecer o aviso de "chunk > 500 kB": o próprio three tem ~520 kB minificado (~130 kB gzip). Subi o limite do aviso para 800 kB, com a razão num comentário.
 
+## 2026-12-03 · v2.7 Cozinha do Chef
+- A história de ex-chef do Fernando como 8.º destino (tecla **8**, 8.º carimbo), na ilha tropical a leste (15°N, 90°E), que já tinha rotunda e pontes para a Planície e a Floresta (o ponto de passagem `isl-e` deu lugar à zona `kitchen`).
+- **Monumento** (`kitchen` em `landmarks.js`): fogão com chama (8 cones emissivos laranja/azul com escala a tremeluzir, `|sin(9t + fase)|`), tacho por revolução (`LatheGeometry` de um perfil com rebordo) com "sopa" emissiva, **vapor** (`Points` com shader: `h = mod(h0 + 0.7t, 2.4)`, o raio abre com a altura, o alfa desvanece no topo) e um chapéu de chef (cilindro + "nuvem" de 5 esferas) a flutuar.
+- **As tecnologias são os ingredientes:** cubos com o nome (canvas) a descer numa espiral `ângulo = 4π·τ`, `raio = 1.6(1−τ)+0.2`, `altura = 1.95 + 1.8(1−τ²)` (τ = fase, o "τ²" acelera a queda no fim), encolhem ao cair na sopa e voltam a aparecer em cima.
+- **Cartão em forma de receita** ("Full Stack à Fernando"): base, cozinha (back-end), empratamento (front-end), despensa (dados e ML) e sobremesa (produto), com as tecnologias dos projetos. Conteúdo em `content/zones.json` (campo `recipe`). O texto foi escrito por mim a partir das stacks e **tem de ser revisto pelo Fernando** (a data está "A CONFIRMAR").
+- **Som:** chiar da frigideira, ruído num passa-alto de 2.5 kHz com o ganho a saltar aleatoriamente todas as frames (`0.025 + 0.05·rand³`; o cubo faz os estalidos raros e fortes), com nível ∝ proximidade da cozinha.
+- **Layout:** a receita é alta e tapava o monumento. Em ecrãs largos (≥ 16:10, como a janela do Fernando), os cartões passam para a direita, por baixo das estatísticas. A linha de ajuda foi encurtada (ocupava duas linhas). O ecrã final passou a calcular o "N/N destinos" (estava "7/7" escrito à mão no HTML).
+- Testes: o e2e passou a contar os destinos (espaços no passaporte) em vez de assumir 7. `npm test` 20/20, `npm run test:e2e` 9/9 (volta completa 8/8; SwiftShader 21.5 fps em qualidade mínima automática).
+- Screenshots: `docs/screenshots/2026-12-03-v2.7-cozinha-do-chef.png`, `docs/screenshots/2026-12-03-v2.7-cozinha-16x9.png`
+
 ## A fazer
 - [x] Sky (cão) com pelo em shells (destaque 3) · falta: nota técnica, medir no portátil fraco
 - [x] Portal/teletransporte em shader (destaque 2) · falta: nota técnica, medir no portátil fraco

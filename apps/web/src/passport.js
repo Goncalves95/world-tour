@@ -9,9 +9,9 @@ import { RADIUS } from './planet.js';
 const STORE = 'fernando-os.passport.v1';
 const INK = {
   inkflow: '#8e3bd6', lumen: '#e07a00', elite: '#2a78c8', energy: '#2a9d5c',
-  onlydevs: '#ff4500', future: '#d0352b', contacts: '#14909f',
+  onlydevs: '#ff4500', future: '#d0352b', contacts: '#14909f', kitchen: '#b0662a',
 };
-const SHAPE = { inkflow: 'circle', lumen: 'rect', elite: 'rect', energy: 'oct', onlydevs: 'rect', future: 'circle', contacts: 'oct' };
+const SHAPE = { inkflow: 'circle', lumen: 'rect', elite: 'rect', energy: 'oct', onlydevs: 'rect', future: 'circle', contacts: 'oct', kitchen: 'circle' };
 
 // PRNG com semente (mulberry32) — os "furos" da borracha são sempre os mesmos em cada carimbo
 function rng(seed) {
@@ -45,6 +45,10 @@ function icon(x, id) {
     case 'contacts':  // farol + raios
       x.moveTo(-10, 40); x.lineTo(-6, -20); x.lineTo(6, -20); x.lineTo(10, 40); x.closePath(); x.rect(-8, -30, 16, 10);
       x.moveTo(-14, -26); x.lineTo(-40, -38); x.moveTo(-14, -24); x.lineTo(-40, -14); x.moveTo(14, -26); x.lineTo(40, -38); x.moveTo(14, -24); x.lineTo(40, -14); break;
+    case 'kitchen':   // chapéu de chef: banda + "nuvem" de três arcos
+      x.rect(-22, 8, 44, 22); x.moveTo(-22, 8); x.arc(-16, -6, 16, Math.PI * 0.7, Math.PI * 1.75);
+      x.arc(0, -18, 18, Math.PI * 1.15, Math.PI * 1.85); x.arc(16, -6, 16, Math.PI * 1.25, Math.PI * 0.3); x.lineTo(22, 8);
+      x.moveTo(-14, 18); x.lineTo(14, 18); break;
     default: x.arc(0, 0, 30, 0, Math.PI * 2);
   }
   x.stroke();
@@ -154,6 +158,7 @@ export class Passport {
   }
 
   showDone() {
+    this.done.querySelector('.done-msg').textContent = `${this.count}/${this.zones.length} destinos carimbados. Obrigado pela viagem! Vamos falar?`;
     this.done.querySelector('.grid').innerHTML = this.zones.map((z) => `<img alt="" src="${stampImage(z, this.state.visited[z.id])}">`).join('');
     this.done.classList.remove('hidden');
   }

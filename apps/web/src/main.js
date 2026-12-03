@@ -343,6 +343,15 @@ function updateCard() {
   active = near;
   if (!near) { card.classList.add('hidden'); return; }
   const z = near.zone;
+  if (z.recipe) {
+    // Cozinha do Chef: em vez da stack, uma receita com as tecnologias como ingredientes
+    card.innerHTML = `<h2>${z.name}</h2><p>${z.tagline}</p>
+      <p class="meta">${z.role}</p>
+      <p class="recipe-title">Receita: ${z.recipe.title}</p>
+      ${z.recipe.groups.map((g) => `<p class="recipe"><span>${g.label}</span> ${g.items.map((s) => `<span class="tag">${s}</span>`).join('')}</p>`).join('')}`;
+    card.classList.remove('hidden');
+    return;
+  }
   if (z.links) {
     // zona de contactos: em vez de papel/stack, a lista de redes (links clicáveis)
     card.innerHTML = `<h2>${z.name}</h2><p>${z.tagline}</p>
@@ -448,7 +457,9 @@ function loop(now) {
     biomeT = 0.25;
   }
   { const inp = teleport.overrideInput(input());
-    sound.update(dt, { speed: car.speed, throttle: inp.up ? 1 : 0, boost: !!inp.boost, biome: here.biome, coast: here.coast, t }); }
+    const kb = beacons.find((b) => b.zone.id === 'kitchen');
+    const kitchenNear = kb ? 1 - THREE.MathUtils.smoothstep(car.dir.angleTo(kb.dir) * RADIUS, 4, 14) : 0;
+    sound.update(dt, { speed: car.speed, throttle: inp.up ? 1 : 0, boost: !!inp.boost, biome: here.biome, coast: here.coast, kitchen: kitchenNear, t }); }
   sky.step(dt, t, car);
   followCamera(dt, first); first = false;
   for (const b of beacons) b.update(t, car.dir, dt);   // anima os monumentos

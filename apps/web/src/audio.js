@@ -46,6 +46,12 @@ export class SoundSystem {
     this.waveG = c.createGain(); this.waveG.gain.value = 0;
     noise().connect(this.waveF).connect(this.waveG).connect(this.master);
 
+    // --- chiar da frigideira (Cozinha do Chef): ruído agudo (passa-alto 2.5 kHz) com "estalidos"
+    //     = ganho a saltar aleatoriamente todas as frames (ver update) ---
+    this.sizF = c.createBiquadFilter(); this.sizF.type = 'highpass'; this.sizF.frequency.value = 2500;
+    this.sizG = c.createGain(); this.sizG.gain.value = 0;
+    noise().connect(this.sizF).connect(this.sizG).connect(this.master);
+
     document.addEventListener('visibilitychange', () => { if (document.hidden) c.suspend(); else c.resume(); });
   }
 
@@ -73,6 +79,10 @@ export class SoundSystem {
     // ondas: só perto da costa; "ondulação" = seno² (sempre ≥ 0) com período de ~8 s
     const swell = Math.sin(env.t * 0.78) ** 2;
     this.waveG.gain.setTargetAtTime(env.coast * (0.05 + 0.16 * swell), now, 0.25);
+
+    // frigideira: nível ∝ proximidade da cozinha; o salto aleatório do ganho imita os estalidos do óleo
+    const k2 = env.kitchen || 0;
+    this.sizG.gain.setTargetAtTime(k2 * (0.025 + 0.05 * Math.random() ** 3), now, 0.02);
 
     // grilos (planície, à noite) e pássaros (floresta, ilhas tropicais): eventos agendados
     this.cricketT -= dt; this.birdT -= dt;
@@ -121,6 +131,10 @@ export class SoundSystem {
     if (!this.ctx) return;
     this._noiseShot('bandpass', arrive ? 3000 : 200, 0.35, 0.9, arrive ? 200 : 3000);
     this._tone('sine', arrive ? 120 : 300, arrive ? 300 : 70, 0.12, 0.9);
+  }
+  start() {                 // arranque do "Fernando OS": acorde curto ascendente (3 notas)
+    if (!this.ctx) return;
+    [261.6, 329.6, 392.0].forEach((f, i) => setTimeout(() => this.ctx && this._tone('triangle', f, f * 1.002, 0.12, 0.5), i * 110));
   }
   stamp() {                 // carimbo: "thunk" grave + estalido curto
     if (!this.ctx) return;
