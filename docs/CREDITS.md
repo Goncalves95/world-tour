@@ -6,6 +6,8 @@
 | Vite | build/dev server | MIT |
 | Express | API | MIT |
 | concurrently | correr web+api | MIT |
-| Claude (Anthropic) | assistente de IA: planeamento e scaffolding do código; as decisões e as notas técnicas são do autor | n/a |
+| "Hash without Sine" (Dave Hoskins) | função `hash12` no shader do pelo (`apps/web/src/sky.js`) | MIT |
+| Playwright (playwright-core) | só como ferramenta de desenvolvimento, fora do repositório: screenshots e medições automáticas em Chrome | Apache-2.0 |
+| Claude (Anthropic), via Claude Code | assistente de IA: planeamento, scaffolding e implementação de partes do código (incluindo os shaders de iluminação do terreno e do pelo, a partir da v0.2), sob a direção e revisão do autor. O autor percebe e sabe explicar todo o código entregue; as notas técnicas são escritas pelo autor | n/a |
 
 Modelos 3D, texturas e sons: nenhum até agora (tudo procedural).
