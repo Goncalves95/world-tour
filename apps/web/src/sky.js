@@ -34,6 +34,7 @@ export const FUR = {
 // boné escuro na cabeça com máscara branca e uma risca escura na testa.
 const BLACK = new THREE.Color(0x1f2024);
 const GREY = new THREE.Color(0x7c7f87);
+const DARKGREY = new THREE.Color(0x3d3f46); // v0.7: dorso mais escuro (cinzento-escuro → preto)
 const WHITE = new THREE.Color(0xeeeeea);
 // Mistura suave entre duas cores numa faixa [a,b] (evita fronteiras serrilhadas entre vértices).
 const band = (c1, c2, x, a, b) => c1.clone().lerp(c2, THREE.MathUtils.smoothstep(x, a, b));
@@ -236,6 +237,7 @@ export function setFurShells(n) {
 // --------------------------------------------------------------------------
 const SCALE = 0.6;
 const ACC = 5, MAX_SPEED = 30;
+const BODY_Y = 0.95, LEG_LEN = 0.8;
 
 export class Sky {
   constructor() {
@@ -252,71 +254,116 @@ export class Sky {
   _build() {
     const g = new THREE.Group();
     const PI = Math.PI;
+    const ss = THREE.MathUtils.smoothstep;
+    // v0.7: proporções de husky (corpo comprido e estreito, patas ~40% da altura total ≈ 1.9 u
+    // até à ponta das orelhas). Pelo do tronco a metade; mais longo no peito, pescoço e cauda.
 
-    // Corpo: esfera achatada. Barriga/peito mais claros (cor por vértice consoante y e z).
-    const bodyGeo = new THREE.SphereGeometry(0.5, 28, 18).scale(0.55 / 0.5, 0.5 / 0.5, 0.95 / 0.5);
+    // --- Corpo: elipsoide estreito, depois deformado vértice a vértice ---
+    const bodyGeo = new THREE.SphereGeometry(1, 32, 20).scale(0.3, 0.3, 0.9);
+    const bp = bodyGeo.attributes.position;
+    for (let i = 0; i < bp.count; i++) {
+      let x = bp.getX(i), y = bp.getY(i);
+      const z = bp.getZ(i);                         // z<0 = frente (peito), z>0 = trás (garupa)
+      // metade de baixo: peito fundo à frente (×1.3), barriga recolhida atrás (×0.5)
+      if (y < 0) y *= THREE.MathUtils.lerp(1.3, 0.5, ss(z, -0.45, 0.35));
+      // garupa ligeiramente mais estreita que o peito
+      x *= THREE.MathUtils.lerp(1.0, 0.85, ss(z, 0.0, 0.9));
+      bp.setXY(i, x, y);
+    }
+    bodyGeo.computeVertexNormals();
     const body = furPiece(bodyGeo, (p, i) => {
       const y = p.getY(i), z = p.getZ(i);
-      if (z < -0.6 && y < 0.25) return WHITE;               // peito
-      // de baixo para cima: branco (barriga) → cinza (flancos) → preto (dorso)
-      return y < 0.15 ? band(WHITE, GREY, y, -0.25, -0.05) : band(GREY, BLACK, y, 0.2, 0.38);
-    }, [2 * PI * 0.6, PI * 0.8]);
-    body.position.set(0, 0.95, 0);
+      if (z < -0.5 && y < 0.12) return WHITE;                        // peito
+      // barriga branca → flancos cinzento-escuro → dorso preto
+      return y < 0.05 ? band(WHITE, DARKGREY, y, -0.1, 0.03) : band(DARKGREY, BLACK, y, 0.1, 0.26);
+    }, [2 * PI * 0.3, PI * 0.9],
+    // tronco: pelo a METADE (0.5); peito (frente, em baixo) mais comprido
+    (p, i) => THREE.MathUtils.lerp(0.5, 1.1, ss(-p.getZ(i), 0.4, 0.8) * ss(-p.getY(i), -0.1, 0.2)));
+    body.position.set(0, BODY_Y, 0);
 
+    // --- Pescoço: tronco de cone inclinado para a frente, com "gola" de pelo comprido ---
+    const neckGeo = new THREE.CylinderGeometry(0.15, 0.22, 0.5, 14, 4);
+    const neck = furPiece(neckGeo, (p, i) => (p.getZ(i) > 0.02 ? BLACK : WHITE), [2 * PI * 0.19, 0.5], 1.3);
+    neck.position.set(0, 1.25, -0.82);
+    neck.rotation.x = -0.65;          // Rx(θ)·(0,1,0) = (0, cos θ, sin θ): θ<0 inclina o topo para -Z (frente)
+
+    // --- Cabeça ---
     const head = new THREE.Group();
-    head.position.set(0, 1.35, -0.85);
-    const skull = furPiece(new THREE.SphereGeometry(0.32, 28, 20), (p, i) => {
+    head.position.set(0, 1.5, -1.05);
+    const skullGeo = new THREE.SphereGeometry(0.24, 26, 18).scale(1, 0.92, 1.1);
+    const skull = furPiece(skullGeo, (p, i) => {
       const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-      if (z > 0.05 || y > 0.1) return z > 0.15 ? BLACK : band(GREY, BLACK, y, 0.1, 0.18); // boné/nuca
-      if (z < 0 && Math.abs(x) < 0.05 && y > 0.04) return GREY;  // risca na testa entre os olhos
-      return WHITE;                                              // máscara
-    }, [2 * PI * 0.32, PI * 0.32],
-    // pelo curto na cara para não tapar os olhos; mais comprido no resto da cabeça
-    (p, i) => (p.getZ(i) < -0.12 ? 0.3 : 0.7));
-    const snoutGeo = new THREE.SphereGeometry(0.17, 16, 12).scale(1, 0.85, 1.6);
-    const snout = furPiece(snoutGeo, (p, i) => (p.getY(i) > 0.1 && p.getZ(i) > -0.1 ? GREY : WHITE), [2 * PI * 0.17, PI * 0.2], 0.4);
-    snout.position.set(0, -0.1, -0.3);
-    const earGeo = new THREE.ConeGeometry(0.12, 0.32, 10, 3);
-    const earL = furPiece(earGeo.clone(), BLACK, [2 * PI * 0.12, 0.32], 0.35);
-    const earR = furPiece(earGeo, BLACK, [2 * PI * 0.12, 0.32], 0.35);
-    earL.position.set(-0.17, 0.3, 0.02); earL.rotation.z = 0.25;
-    earR.position.set(0.17, 0.3, 0.02); earR.rotation.z = -0.25;
-    // olhos e nariz: sem pelo, material normal
+      if (z > 0.04 || y > 0.08) return z > 0.12 ? BLACK : band(DARKGREY, BLACK, y, 0.08, 0.15); // boné/nuca
+      if (z < 0 && Math.abs(x) < 0.04 && y > 0.03) return DARKGREY; // risca na testa
+      return WHITE;                                                 // máscara
+    }, [2 * PI * 0.24, PI * 0.25], (p, i) => (p.getZ(i) < -0.1 ? 0.3 : 0.6));
+    // Focinho em cunha: cilindro com raio de cima < raio de baixo, deitado para a frente
+    // (Rx(-π/2) leva +Y para -Z) e achatado na vertical.
+    const snoutGeo = new THREE.CylinderGeometry(0.055, 0.14, 0.34, 12, 3)
+      .rotateX(-PI / 2).scale(1, 0.72, 1).translate(0, -0.07, -0.3);
+    const snout = furPiece(snoutGeo, (p, i) => (p.getY(i) > -0.02 && p.getZ(i) > -0.3 ? DARKGREY : WHITE),
+      [2 * PI * 0.1, 0.34], 0.25);
+    // Orelhas triangulares em pé: cone com 3 segmentos = pirâmide triangular; achatada em z
+    const earGeo = new THREE.ConeGeometry(0.1, 0.3, 3, 2).rotateY(PI / 6).scale(1, 1, 0.45);
+    const earL = furPiece(earGeo.clone(), BLACK, [2 * PI * 0.1, 0.3], 0.3);
+    const earR = furPiece(earGeo, BLACK, [2 * PI * 0.1, 0.3], 0.3);
+    earL.position.set(-0.12, 0.26, 0.04); earL.rotation.z = 0.12;
+    earR.position.set(0.12, 0.26, 0.04); earR.rotation.z = -0.12;
+    // olhos e nariz: sem pelo
     const black = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.25 });
-    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 8), black);
-    nose.position.set(0, -0.08, -0.58);
-    // Heterocromia do Sky: um olho azul; o outro castanho com um setor azul (15% da íris).
-    const eyeGeo = new THREE.SphereGeometry(0.06, 20, 14);
-    const eyeL = new THREE.Mesh(eyeGeo, eyeMaterial(0.0, 1.0));   // olho esquerdo do Sky: azul
-    const eyeR = new THREE.Mesh(eyeGeo, eyeMaterial(1.0, 0.15));  // direito: castanho + 15% azul
-    // colocados um pouco FORA do crânio (raio 0.32), na direção do olhar, para o pelo não os tapar
-    eyeL.position.set(-0.13, 0.07, -0.27).normalize().multiplyScalar(0.33);
-    eyeR.position.set(0.13, 0.07, -0.27).normalize().multiplyScalar(0.33);
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), black);
+    nose.position.set(0, -0.06, -0.48);
+    // Heterocromia do Sky: esquerdo azul; direito castanho com um setor azul (15% da íris).
+    const eyeGeo = new THREE.SphereGeometry(0.05, 20, 14);
+    const eyeL = new THREE.Mesh(eyeGeo, eyeMaterial(0.0, 1.0));
+    const eyeR = new THREE.Mesh(eyeGeo, eyeMaterial(1.0, 0.15));
+    // um pouco fora do crânio, na direção do olhar, para o pelo não os tapar
+    eyeL.position.set(-0.1, 0.06, -0.22).normalize().multiplyScalar(0.26);
+    eyeR.position.set(0.1, 0.06, -0.22).normalize().multiplyScalar(0.26);
     // rodar ~30° para fora: Ry(θ)·(0,0,-1) = (-sin θ, 0, -cos θ) → θ>0 vira o olhar para -X
     eyeL.rotation.y = 0.5; eyeR.rotation.y = -0.5;
     head.add(skull, snout, earL, earR, nose, eyeL, eyeR);
 
-    // Patas: geometria deslocada para o pivô ficar no topo (roda na "anca").
+    // --- Patas: pivô no topo (anca/ombro); 0.8 u = ~42% da altura total ---
     const legs = [];
-    for (const [x, z, phase] of [[-0.25, -0.5, 0], [0.25, -0.5, PI], [-0.25, 0.5, PI], [0.25, 0.5, 0]]) {
-      const legGeo = new THREE.CylinderGeometry(0.1, 0.085, 0.65, 12, 4).translate(0, -0.325, 0);
-      const leg = furPiece(legGeo, (p, i) => band(WHITE, GREY, p.getY(i), -0.25, -0.05), [2 * PI * 0.1, 0.65], 0.6);
-      leg.position.set(x, 0.72, z);
+    for (const [x, z, phase] of [[-0.16, -0.58, 0], [0.16, -0.58, PI], [-0.15, 0.6, PI], [0.15, 0.6, 0]]) {
+      const legGeo = new THREE.CylinderGeometry(0.075, 0.06, LEG_LEN, 12, 4).translate(0, -LEG_LEN / 2, 0);
+      const leg = furPiece(legGeo, WHITE, [2 * PI * 0.07, LEG_LEN], 0.4);
+      leg.position.set(x, LEG_LEN, z);
       leg.userData.phase = phase; // trote: pares diagonais em fase
       legs.push(leg);
     }
 
-    // Cauda: cone com pivô na base, inclinada para cima e para trás.
-    const tailGeo = new THREE.ConeGeometry(0.09, 0.6, 10, 4).translate(0, 0.3, 0);
+    // --- Cauda em pincel: tubo ao longo de uma curva enrolada para cima e para a frente ---
+    // CatmullRomCurve3 passa por todos os pontos de controlo com tangentes suaves.
+    const tailCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0.22, 0.14), new THREE.Vector3(0, 0.45, 0.1),
+      new THREE.Vector3(0, 0.55, -0.1), new THREE.Vector3(0, 0.48, -0.28),
+    ]);
+    const tailGeo = new THREE.TubeGeometry(tailCurve, 24, 0.065, 10, false);
+    // TubeGeometry: uv.x = posição ao longo da curva (0 base → 1 ponta). Lido ANTES de furPiece reescalar as UVs.
+    const tailU = Float32Array.from({ length: tailGeo.attributes.uv.count }, (_, i) => tailGeo.attributes.uv.getX(i));
+    // Afinar até à ponta: o TubeGeometry constrói cada anel à volta de P = curve.getPointAt(u),
+    // por isso v' = P + (v − P)·f encolhe o anel sem o deslocar. f: 1 → 0.15 nos últimos 25%.
+    // (sem isto o tubo ficava aberto na ponta e o pelo do último anel parecia um "pente")
+    const tp = tailGeo.attributes.position, P = new THREE.Vector3(), V = new THREE.Vector3();
+    for (let i = 0; i < tp.count; i++) {
+      tailCurve.getPointAt(tailU[i], P);
+      const f = 1 - 0.85 * ss(tailU[i], 0.75, 1.0);
+      V.fromBufferAttribute(tp, i).sub(P).multiplyScalar(f).add(P);
+      tp.setXYZ(i, V.x, V.y, V.z);
+    }
+    tailGeo.computeVertexNormals();
     const tail = furPiece(tailGeo, (p, i) => {
-      const y = p.getY(i), z = p.getZ(i);
-      if (y > 0.48) return WHITE;                      // ponta branca
-      return z > 0 ? band(GREY, BLACK, y, 0.0, 0.3) : WHITE; // por cima escura, por baixo branca
-    }, [2 * PI * 0.09, 0.6], 1.4);
-    tail.position.set(0, 1.15, 0.85);
-    tail.rotation.x = 0.4; // cauda de husky: enrolada para cima, sobre o dorso
+      const u = tailU[i];
+      if (u > 0.8) return WHITE;                                    // ponta branca
+      return p.getY(i) > 0.3 || p.getZ(i) > 0.05 ? BLACK : WHITE;   // por fora escura, por dentro clara
+    }, [tailCurve.getLength(), 2 * PI * 0.065],
+    // pincel: pelo curto na base, comprido a meio e na ponta (até 1.4)
+    (p, i) => THREE.MathUtils.lerp(0.6, 1.4, ss(tailU[i], 0.0, 0.5)));
+    tail.position.set(0, 1.06, 0.78); // assente na garupa (topo do corpo em z=0.78 ≈ 1.08)
 
-    g.add(body, head, tail, ...legs);
+    g.add(body, neck, head, tail, ...legs);
     this.parts = { body, head, tail, legs };
     return g;
   }
@@ -385,11 +432,11 @@ export class Sky {
     const run = Math.min(this.speed / 6, 1);       // 0 parado → 1 a correr
     this.gait += this.speed * dt * 2.4;            // fase do trote avança com a distância
     for (const l of legs) l.rotation.x = Math.sin(this.gait + l.userData.phase) * 0.7 * run;
-    body.position.y = 0.95 + Math.abs(Math.sin(this.gait)) * 0.06 * run;
+    body.position.y = BODY_Y + Math.abs(Math.sin(this.gait)) * 0.05 * run;
     head.rotation.x = Math.sin(this.gait * 2) * 0.05 * run + (1 - run) * Math.sin(t * 1.3) * 0.08;
     // parado: abana a cauda depressa (contente); a correr: cauda mais baixa e calma
     tail.rotation.y = Math.sin(t * (run > 0.5 ? 4 : 13)) * (run > 0.5 ? 0.2 : 0.6);
-    tail.rotation.x = 0.4 + run * 0.6;
+    tail.rotation.x = run * 0.5; // a correr a cauda abre para trás (Rx>0 inclina +Y para +Z)
   }
 
   _updateFurForces(t) {

@@ -83,6 +83,20 @@ Formato: data · versão · o que mudou · decisões · becos sem saída · medi
 - Correu mal: na primeira captura de verificação o anel pulsante não aparecia. Não era um bug: o instante calhou no fim do ciclo, com alfa ≈ 0. Confirmado numa segunda captura.
 - Screenshot: `docs/screenshots/2026-12-03-v0.6-radar-antes-depois.png`
 
+## 2026-12-03 · v0.7 Sky mais esguio (proporções de husky)
+- O Sky parecia gordinho: corpo quase esférico (0.55×0.5×0.95) e patas curtas. Novo modelo:
+  - **Corpo** comprido e estreito (elipsoide 0.3×0.3×0.9), deformado por vértice: na metade de baixo `y *= lerp(1.3, 0.5, smoothstep(-0.45, 0.35, z))`, ou seja, peito fundo à frente e barriga recolhida atrás; a garupa estreita para 85%.
+  - **Patas** de 0.8 u numa altura total de ~1.9 u até à ponta das orelhas (≈42%).
+  - **Pescoço** separado: tronco de cone inclinado `Rx(-0.65)`, com gola de pelo comprido.
+  - **Cabeça:** focinho em cunha (cilindro com raio do topo 0.055 < base 0.14, deitado com `rotateX(-π/2)` e achatado a 72%) e orelhas triangulares em pé (cone com 3 segmentos = pirâmide triangular, achatada em z).
+  - **Cauda em pincel enrolada:** `TubeGeometry` ao longo de uma `CatmullRomCurve3` que sobe e enrola para a frente.
+- **Comprimento do pelo por vértice:** tronco 0.5 (metade do anterior); peito até 1.1; pescoço 1.3; cauda de 0.6 na base a 1.4 a partir do meio; patas 0.4; cara 0.3; focinho 0.25.
+- **Cores:** cinzento-escuro → preto no dorso, nuca, orelhas e por fora da cauda; branco na barriga, patas, peito, máscara, frente do pescoço e ponta da cauda.
+- **Correu mal 1:** o tubo da cauda é aberto na ponta, e o pelo do último anel ficava espetado como um pente (`docs/screenshots/2026-12-03-v0.7a-cauda-pente.png`). Solução: afinar o tubo nos últimos 25%. Como o `TubeGeometry` constrói cada anel à volta de `P = curve.getPointAt(u)`, `v' = P + (v−P)·f` encolhe o anel sem o deslocar.
+- **Correu mal 2:** a base da cauda flutuava acima da garupa. Na ponta de trás do elipsoide (z=0.82) o corpo só tem ~0.12 u de altura. Desci-a para y=1.06, z=0.78.
+- Medição: GPU 2.4-2.8 ms na câmara C (32 cascas), igual à v0.6. Menos área de pelo no tronco, mais na cauda e no pescoço.
+- Screenshots: `docs/screenshots/2026-12-03-v0.7-sky-antes-depois.png`, `docs/screenshots/2026-12-03-v0.7-sky-corrida-antes-depois.png`
+
 ## A fazer
 - [x] Sky (cão) com pelo em shells (destaque 3) · falta: nota técnica, medir no portátil fraco
 - [ ] Portal/teletransporte em shader (destaque 2)
