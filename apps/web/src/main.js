@@ -16,7 +16,7 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0d0d0d);
 scene.fog = new THREE.Fog(0x0d0d0d, 40, 160);
 scene.add(new THREE.AmbientLight(0x6670a0, 0.35));
-const moon = new THREE.DirectionalLight(0x9aa8ff, 0.8);
+const moon = new THREE.DirectionalLight(0x9aa8ff, 1.4);
 moon.position.set(60, 80, 40);
 scene.add(moon);
 scene.add(createPlanet(), createStars());

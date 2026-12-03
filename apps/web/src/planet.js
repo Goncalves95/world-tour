@@ -4,6 +4,8 @@ export const RADIUS = 40;
 
 // Altura do terreno numa direção (vetor unitário). Soma de senos = colinas suaves.
 // Determinística: a mesma função gera a malha E dá a altura ao carro.
+// Amplitude máxima ≈ 1.4 + 0.8 + 0.25 = 2.45 → h ∈ [-2.45, 2.45].
+export const H_MAX = 2.45;
 export function heightAt(d) {
   const h =
     Math.sin(d.x * 3.1 + 1.3) * Math.sin(d.y * 2.7) * 1.4 +
@@ -12,20 +14,118 @@ export function heightAt(d) {
   return h;
 }
 
+// Parâmetros de iluminação do terreno (expostos como uniforms para afinar em tempo real).
+// Porquê estes valores: ver docs/PROCESS.md, entrada v0.2.
+export const terrainLight = {
+  uSky:      { value: new THREE.Color(0x5a6a9a) }, // "céu": luz fria que vem de cima (radial)
+  uGround:   { value: new THREE.Color(0x120c10) }, // "chão": quase nada nas faces viradas para baixo
+  uHemi:     { value: 0.55 },                      // força da hemisférica (multiplica o albedo)
+  uRimColor: { value: new THREE.Color(0xff4500) }, // acento da identidade
+  uRimPower: { value: 6.0 },                       // expoente do Fresnel: maior = rim mais fino
+  uRimStrength: { value: 0.55 },
+  // A câmara anda a ~5.5 u do chão: QUASE TODO o terreno visível é visto de raspão,
+  // por isso o Fresnel sozinho pintava tudo de laranja (v0.2a). Só deixamos o rim
+  // aparecer a partir de uRimNear e com força total em uRimFar (o horizonte fica a ~22 u).
+  uRimNear: { value: 10.0 },
+  uRimFar: { value: 24.0 },
+};
+
+// Paleta por altura: vale (azul-ardósia escuro) → cume (cinza-lavanda claro).
+const LOW = new THREE.Color(0x1b2233);
+const MID = new THREE.Color(0x2e3548);
+const HIGH = new THREE.Color(0x5b6078);
+
+// Hash determinístico 3D → [0,1). Serve para variar ligeiramente cada face
+// (aspeto low-poly "facetado") sem Math.random, para o planeta ser sempre igual.
+function hash3(x, y, z) {
+  const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453;
+  return s - Math.floor(s);
+}
+
 export function createPlanet() {
-  // Icosaedro subdividido + flatShading = aspeto low-poly
+  // Icosaedro subdividido + flatShading = aspeto low-poly.
+  // Nota: a IcosahedronGeometry do three NÃO é indexada: cada triângulo tem os seus
+  // 3 vértices próprios. Isso permite dar UMA cor por face (os 3 vértices iguais).
   const geo = new THREE.IcosahedronGeometry(RADIUS, 24);
   const pos = geo.attributes.position;
-  const v = new THREE.Vector3();
+  const colors = new Float32Array(pos.count * 3);
+  const v = new THREE.Vector3(), c = new THREE.Vector3(), col = new THREE.Color();
+
   for (let i = 0; i < pos.count; i++) {
     v.fromBufferAttribute(pos, i).normalize();
     const r = RADIUS + heightAt(v);
     pos.setXYZ(i, v.x * r, v.y * r, v.z * r);
   }
+
+  for (let f = 0; f < pos.count; f += 3) {
+    // centro da face → altura média dessa face, normalizada para t ∈ [0,1]
+    c.set(0, 0, 0);
+    for (let k = 0; k < 3; k++) c.add(v.fromBufferAttribute(pos, f + k));
+    c.divideScalar(3);
+    const h = c.length() - RADIUS;
+    let t = THREE.MathUtils.clamp((h + H_MAX) / (2 * H_MAX), 0, 1);
+    t = t * t * (3 - 2 * t); // smoothstep: concentra o contraste nas encostas
+    // rampa de 2 segmentos LOW→MID→HIGH
+    if (t < 0.5) col.lerpColors(LOW, MID, t * 2);
+    else col.lerpColors(MID, HIGH, (t - 0.5) * 2);
+    // ±8% de variação por face
+    const j = 0.92 + hash3(c.x, c.y, c.z) * 0.16;
+    col.multiplyScalar(j);
+    for (let k = 0; k < 3; k++) colors.set([col.r, col.g, col.b], (f + k) * 3);
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   geo.computeVertexNormals();
+
   const mat = new THREE.MeshStandardMaterial({
-    color: 0x1c1c1f, roughness: 0.95, metalness: 0.0, flatShading: true,
+    vertexColors: true, roughness: 0.95, metalness: 0.0, flatShading: true,
   });
+
+  // Em vez de escrever um material do zero (e perder as luzes do three: faróis do carro,
+  // luzes pontuais dos faróis laranja, nevoeiro), INJETAMOS código no shader standard.
+  mat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, terrainLight);
+
+    // Vertex: passar a posição no MUNDO ao fragment shader.
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWorldPos;')
+      .replace('#include <worldpos_vertex>',
+        '#include <worldpos_vertex>\nvWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>
+varying vec3 vWorldPos;
+uniform vec3 uSky, uGround, uRimColor;
+uniform float uHemi, uRimPower, uRimStrength, uRimNear, uRimFar;`)
+      // Depois do emissive, somamos a nossa luz ao "totalEmissiveRadiance":
+      // é luz que não depende das luzes da cena, por isso entra como emissão.
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+{
+  // 1) Normal da face em espaço-mundo, a partir das derivadas de ecrã.
+  //    dFdx/dFdy dão quanto vWorldPos muda de um píxel para o vizinho: dois vetores
+  //    TANGENTES ao triângulo. O produto vetorial deles é perpendicular ao triângulo
+  //    = normal da face (é exatamente o truque que o three usa para flatShading).
+  vec3 wN = normalize(cross(dFdx(vWorldPos), dFdy(vWorldPos)));
+
+  // 2) Hemisférica RADIAL. Num planeta, "cima" não é +Y: é a direção do centro
+  //    (origem) até ao ponto. up·N = 1 face virada para o céu, -1 para o chão.
+  //    Mapeamos [-1,1] → [0,1] e misturamos chão→céu.
+  vec3 up = normalize(vWorldPos);
+  float hemi = dot(wN, up) * 0.5 + 0.5;
+  vec3 hemiLight = mix(uGround, uSky, hemi) * uHemi;
+
+  // 3) Rim light (aproximação de Fresnel). V = direção do ponto para a câmara.
+  //    N·V ≈ 1 quando olhamos a face de frente, ≈ 0 de raspão (silhuetas, horizonte).
+  //    (1 - N·V)^p fica perto de 0 quase sempre e sobe depressa só no rebordo.
+  vec3 toCam = cameraPosition - vWorldPos;
+  vec3 V = normalize(toCam);
+  float rim = pow(1.0 - clamp(dot(wN, V), 0.0, 1.0), uRimPower);
+  //    Fade por distância: smoothstep(a,b,x) = 0 antes de a, 1 depois de b, curva S no meio.
+  rim *= smoothstep(uRimNear, uRimFar, length(toCam));
+
+  totalEmissiveRadiance += diffuseColor.rgb * hemiLight + uRimColor * rim * uRimStrength;
+}`);
+  };
+
   return new THREE.Mesh(geo, mat);
 }
 
@@ -37,7 +137,9 @@ export function createStars(count = 1500) {
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(p, 3));
-  return new THREE.Points(g, new THREE.PointsMaterial({ color: 0xe4e4e7, size: 1.2, sizeAttenuation: false }));
+  // fog:false — as estrelas estão a 300-500 unidades e o nevoeiro termina aos 160:
+  // com fog ligado ficavam pintadas exatamente da cor do fundo (bug da v0.1).
+  return new THREE.Points(g, new THREE.PointsMaterial({ color: 0xe4e4e7, size: 1.2, sizeAttenuation: false, fog: false }));
 }
 
 // lat/lon (graus) -> direção unitária
