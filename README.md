@@ -1,0 +1,29 @@
+# Fernando OS · World Tour
+
+Portefólio 3D em tempo real para a unidade de Computação Gráfica (e-fólio B, entrega 14/12/2026).
+Um planeta noturno que se conduz: cada zona é um destino com projetos. Evolução do "Fernando OS" (terminal) para um mundo.
+
+## Como correr
+Requisitos: Node 20+ e um browser atual com WebGL2 (Chrome, Edge, Firefox).
+
+```bash
+npm install
+npm run dev        # frontend em http://localhost:5173 + API em :3001
+```
+Produção local (build + servidor único): `npm start` -> http://localhost:3001
+
+O frontend funciona também sem a API (usa `content/zones.json` como fallback).
+
+## Controlos
+WASD / setas conduzir · Shift turbo · Q alterna qualidade alta/baixa (pixel ratio).
+
+## Estrutura
+```
+apps/web   Vite + Three.js: toda a gráfica (planeta, carro, câmara, HUD)
+apps/api   Express mínimo: serve /api/zones e o build em produção
+content/   zones.json - conteúdo dos projetos (fonte única)
+docs/      PROCESS.md (diário), notas técnicas, screenshots/
+```
+
+## Estado
+Ver `docs/PROCESS.md`. Declaração de ferramentas e licenças: `docs/CREDITS.md`.

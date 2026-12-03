@@ -1,0 +1,13 @@
+{
+  "name": "fernando-os-world-tour",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Portefólio 3D em tempo real - Fernando OS: World Tour",
+  "workspaces": ["apps/*"],
+  "scripts": {
+    "dev": "concurrently -n web,api -c cyan,yellow \"npm run dev -w apps/web\" \"npm run dev -w apps/api\"",
+    "build": "npm run build -w apps/web",
+    "start": "npm run build && npm run start -w apps/api"
+  },
+  "devDependencies": { "concurrently": "^9.0.0" }
+}
