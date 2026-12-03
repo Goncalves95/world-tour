@@ -215,6 +215,13 @@ Formato: data · versão · o que mudou · decisões · becos sem saída · medi
 - Medição: GPU 2.1-2.7 ms (+~5k triângulos).
 - Screenshots: `docs/screenshots/2026-12-03-v1.5-monumentos-planicie.png`, `docs/screenshots/2026-12-03-v1.5-monumentos-floresta.png`, `docs/screenshots/2026-12-03-v1.5-monumentos-deserto.png`, `docs/screenshots/2026-12-03-v1.5-feixes-orbita.png`, `docs/screenshots/2026-12-03-v1.5-berma-dunas-antes-depois.png`
 
+## 2026-12-03 · v1.6 câmara livre (rodar e zoom) com regresso automático
+- Arrastar com o rato (botão esquerdo ou direito) roda a câmara à volta do carro (ou do Sky, na câmara C); a roda do rato faz zoom (0.3× a 2.5×). Quando o carro anda (|v| > 1 u/s) ou durante uma viagem pelo portal, a câmara volta sozinha para trás do carro, como na câmara de seguimento.
+- **Coordenadas esféricas à volta do foco:** o vetor foco→câmara `o` decompõe-se em vertical `v = o·dir` e horizontal `h = o − v·dir`; elevação `φ = atan2(v, |h|)`, rumo = direção de h, distância L = |o|. Arrastar soma a φ (limitado a [0.12, 1.45] rad, nunca por baixo nem exatamente na vertical) e roda h em torno de dir; a roda multiplica L por `exp(0.001·deltaY)`, o que torna o zoom simétrico (aproximar e afastar o mesmo número de cliques volta ao início).
+- **Regresso:** com o carro em andamento, os desvios decaem com `exp(−3·dt)` (o zoom com `exp(−2·dt)`), independentemente do framerate. O rumo é primeiro embrulhado em (−π, π] com `atan2(sin, cos)`, para voltar pelo lado mais curto e não dar uma volta inteira.
+- Proteção: a câmara nunca fica abaixo do terreno (+1.2 u). Na vista orbital (V), a roda afasta ou aproxima a órbita: `R·(1.6 + 1.4·zoom)`, que é 3R com zoom 1 e nunca entra no planeta.
+- Screenshots: `docs/screenshots/2026-12-03-v1.6-camera-rodar.png`, `docs/screenshots/2026-12-03-v1.6-camera-zoom-regresso.png`
+
 ## A fazer
 - [x] Sky (cão) com pelo em shells (destaque 3) · falta: nota técnica, medir no portátil fraco
 - [x] Portal/teletransporte em shader (destaque 2) · falta: nota técnica, medir no portátil fraco

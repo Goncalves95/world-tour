@@ -4,6 +4,7 @@ import { Car } from './car.js';
 import { loadZones, buildBeacons } from './zones.js';
 import { Sky, FUR, setFurShells } from './sky.js';
 import { createGpuTimer } from './gputimer.js';
+import { world } from './world.js';
 import { Teleport } from './portal.js';
 import { buildRoads } from './roads.js';
 import { scatterProps } from './props.js';
@@ -68,6 +69,20 @@ addEventListener('keydown', (e) => {
   if (n && beacons[+n[1] - 1]) teleport.start(car, beacons[+n[1] - 1].dir);
 });
 addEventListener('keyup', (e) => keys.delete(e.code));
+
+// --- câmara livre: arrastar com o rato roda à volta do carro, roda do rato faz zoom ---
+// Desvios em relação à câmara de seguimento; voltam a 0 quando o carro anda (ver followCamera).
+const free = { yaw: 0, pitch: 0, zoom: 1, dragging: false };
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+canvas.addEventListener('pointerdown', (e) => { free.dragging = true; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointerup', (e) => { free.dragging = false; canvas.releasePointerCapture(e.pointerId); });
+canvas.addEventListener('pointermove', (e) => {
+  if (!free.dragging) return;
+  free.yaw -= e.movementX * 0.006;                                   // 0.006 rad por píxel
+  free.pitch = THREE.MathUtils.clamp(free.pitch + e.movementY * 0.004, -0.6, 0.9);
+});
+// zoom multiplicativo: cada "clique" da roda (deltaY ≈ 100) muda a distância ~11%; exp() torna-o simétrico
+addEventListener('wheel', (e) => { free.zoom = THREE.MathUtils.clamp(free.zoom * Math.exp(e.deltaY * 0.001), 0.3, 2.5); }, { passive: true });
 const input = () => ({
   up: keys.has('KeyW') || keys.has('ArrowUp'),
   down: keys.has('KeyS') || keys.has('ArrowDown'),
@@ -118,9 +133,30 @@ function followCamera(dt, first) {
         .addScaledVector(new THREE.Vector3().crossVectors(sky.fwd, sky.dir), skyCam === 1 ? -2.6 : 2.6)
         .addScaledVector(sky.fwd, 1.4)
     : tmp.copy(car.position).addScaledVector(car.dir, CAM_UP).addScaledVector(car.fwd, -CAM_BACK);
+  const focus = skyCam ? sky : car;
+
+  // Câmara livre em COORDENADAS ESFÉRICAS à volta do foco: o vetor foco→câmara o decompõe-se
+  // numa parte vertical (segundo o "cima" local, dir) e numa horizontal → elevação φ = atan2(v, |h|),
+  // rumo (direção de h) e distância L. Arrastar soma a φ e roda h em torno de dir; a roda escala L.
+  // Quando o carro anda (ou durante uma viagem), os desvios decaem com exp(−k·dt) → volta para trás dele.
+  if (!free.dragging && (Math.abs(car.speed) > 1 || teleport.busy)) {
+    const f = Math.exp(-3 * dt);
+    free.yaw = Math.atan2(Math.sin(free.yaw), Math.cos(free.yaw)) * f;   // embrulhar em (−π, π]: volta pelo lado mais curto
+    free.pitch *= f;
+    free.zoom = 1 + (free.zoom - 1) * Math.exp(-2 * dt);
+  }
+  {
+    const o = desired.clone().sub(focus.position);
+    const v = o.dot(focus.dir);
+    const h = o.clone().addScaledVector(focus.dir, -v);
+    const hl = h.length(), L = o.length() * free.zoom;
+    const phi = THREE.MathUtils.clamp(Math.atan2(v, hl) + free.pitch, 0.12, 1.45);
+    h.normalize().applyAxisAngle(focus.dir, free.yaw);
+    desired.copy(focus.position).addScaledVector(h, Math.cos(phi) * L).addScaledVector(focus.dir, Math.sin(phi) * L);
+  }
+
   const k = first ? 1 : 1 - Math.exp(-6 * dt);       // suavização independente do framerate
   camPos.lerp(desired, k);
-  const focus = skyCam ? sky : car;
   camUp.lerp(focus.dir, k).normalize();
   const look = skyCam
     ? sky.position.clone().addScaledVector(sky.dir, 0.5)
@@ -135,11 +171,18 @@ function followCamera(dt, first) {
   // (em órbita o "cima" do ecrã tem de ser fwd: dir seria paralelo à direção do olhar → lookAt degenera)
   orbit += (orbitTarget - orbit) * (first ? 1 : 1 - Math.exp(-2.5 * dt));
   const e = orbit * orbit * (3 - 2 * orbit);
-  const orbitPos = new THREE.Vector3().copy(car.dir).addScaledVector(car.fwd, -0.5).normalize().multiplyScalar(RADIUS * 3);
+  // a roda do rato também afasta/aproxima a órbita: R·(1.6 + 1.4·zoom) → 3R com zoom 1, nunca dentro do planeta
+  const orbitPos = new THREE.Vector3().copy(car.dir).addScaledVector(car.fwd, -0.5).normalize().multiplyScalar(RADIUS * (1.6 + 1.4 * free.zoom));
   camera.position.copy(camPos).lerp(orbitPos, e);
   // choque: tremor que decai exponencialmente (amplitude ∝ velocidade do impacto)
   shake = Math.max(shake * Math.exp(-8 * dt), car.bump * 0.03); car.bump = 0;
   if (shake > 0.01) camera.position.add(new THREE.Vector3().randomDirection().multiplyScalar(shake));
+  // nunca abaixo do chão (com zoom/inclinação a câmara podia entrar no terreno ou numa duna)
+  {
+    const r = camera.position.length(), cd = camera.position.clone().divideScalar(r);
+    const minR = RADIUS + world.surfaceAt(cd) + 1.2;
+    if (r < minR) camera.position.copy(cd.multiplyScalar(minR));
+  }
   camera.up.copy(camUp).lerp(car.fwd, e).normalize();
   camera.lookAt(tmp.copy(camLook).lerp(ORIGIN, e));
   // nevoeiro afasta-se em órbita (senão o planeta inteiro ficava cinzento)
