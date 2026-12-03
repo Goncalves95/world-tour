@@ -192,6 +192,15 @@ Formato: data · versão · o que mudou · decisões · becos sem saída · medi
 - Limitação: o Sky atravessa as árvores (não tem colisão; segue um ponto atrás do carro).
 - Screenshots: `docs/screenshots/2026-12-03-v1.3-floresta-orbita.png`, `docs/screenshots/2026-12-03-v1.3-colisao-arvores.png`, `docs/screenshots/2026-12-03-v1.3-planicie.png`
 
+## 2026-12-03 · v1.4 rotundas nas zonas
+- Problema (visto pelo Fernando): as estradas eram arcos retos que terminavam todos no centro do farol. As fitas sobrepunham-se com cantos e traços cruzados.
+- Solução: **uma rotunda por zona.** Anel de asfalto entre r = 2.6 e 5.4 u, traço circular a meio (r = 4.0) e ilha central elevada 0.15 u com lancil claro. As estradas são cortadas no anel (a amostra só entra se `d·centro < cos((5.4−0.5)/R)`), por isso a ligação passa a ser feita pela curva da rotunda.
+- Geometria: um ponto a distância r e ângulo θ do centro c é `normalize(c + (e1·cos θ + e2·sin θ)·r/R)`, com e1, e2 a base do plano tangente em c (para r ≪ R o erro é desprezável). Anéis de 48 segmentos, cada vértice à altura do terreno; topo da ilha em leque a partir do centro.
+- A ilha é um obstáculo (r = 2.4): o carro contorna a rotunda e não sobe para cima do monumento. O anel tem amostras de estrada, por isso conta como asfalto (velocidade máxima).
+- A ilha fica livre para um **monumento próprio de cada projeto**, em substituição dos pilares laranja iguais (proposta em discussão).
+- Ajustes: o anel laranja passou para o rebordo da ilha; a chegada do teletransporte é 8.5 u antes do centro a 4 u/s, para parar fora da rotunda.
+- Screenshot: `docs/screenshots/2026-12-03-v1.4-rotundas-antes-depois.png`
+
 ## A fazer
 - [x] Sky (cão) com pelo em shells (destaque 3) · falta: nota técnica, medir no portátil fraco
 - [x] Portal/teletransporte em shader (destaque 2) · falta: nota técnica, medir no portátil fraco

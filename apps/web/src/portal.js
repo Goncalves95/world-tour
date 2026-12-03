@@ -221,7 +221,8 @@ function along(dir, fwd, dist) {
 }
 const easeOutBack = (t) => { const c = 1.7; return 1 + (c + 1) * (t - 1) ** 3 + c * (t - 1) ** 2; }; // abre com ligeiro "overshoot"
 
-const T_OPEN = 0.5, T_JUMP = 0.3, T_EXIT = 0.7, AHEAD = 9, EXIT_SPEED = 7;
+// chegada: 8.5 u antes do centro da zona (dentro da área sem árvores, fora da rotunda), a 4 u/s
+const T_OPEN = 0.5, T_JUMP = 0.3, T_EXIT = 0.7, AHEAD = 9, EXIT_SPEED = 4, EXIT_BACK = 8.5;
 
 export class Teleport {
   constructor(scene, renderer, { hold = false } = {}) {
@@ -290,7 +291,7 @@ export class Teleport {
         let tangent = new THREE.Vector3(0, 1, 0).addScaledVector(up, -up.y);
         if (tangent.lengthSq() < 1e-4) tangent.set(1, 0, 0).addScaledVector(up, -up.x);
         tangent.normalize();
-        const [ed, ef] = along(up, tangent, -6);
+        const [ed, ef] = along(up, tangent, -EXIT_BACK);
         car.placeAt(ed, ef, EXIT_SPEED);
         // portal de saída 1.5 u atrás do carro, de costas para ele, a fechar
         const [xd, xf] = along(ed, ef, -1.5);

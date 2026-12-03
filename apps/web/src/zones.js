@@ -21,9 +21,10 @@ export function buildBeacons(zones) {
       new THREE.CylinderGeometry(0.25, 0.25, 9, 8, 1, true),
       new THREE.MeshBasicMaterial({ color: 0xff4500, transparent: true, opacity: 0.55, side: THREE.DoubleSide }));
     pillar.position.y = 4.5;
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(3, 0.12, 8, 32),
+    // anel no rebordo da ilha da rotunda (raio 2.35, um pouco acima do lancil)
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(2.35, 0.1, 8, 40),
       new THREE.MeshBasicMaterial({ color: 0xff4500 }));
-    ring.rotation.x = Math.PI / 2; ring.position.y = 0.2;
+    ring.rotation.x = Math.PI / 2; ring.position.y = 0.32;
     // o alcance de uma luz NÃO é afetado pela escala do grupo: escalar à mão
     const light = new THREE.PointLight(0xff4500, 80, 25 * WORLD_SCALE); light.position.y = 3;
     const g = new THREE.Group(); g.add(pillar, ring, light);

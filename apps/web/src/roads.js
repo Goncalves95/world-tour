@@ -23,6 +23,9 @@ export const ROUTES = [
 ];
 const STEP = 0.5, HALF = 1.6, BRIDGE_H = 0.7, SLOPE = 0.12, LIFT = 0.1, RAIL_H = 0.35;
 const ASPHALT = new THREE.Color(0x2b2b31), DECK = new THREE.Color(0x6b5238), RAIL = new THREE.Color(0x8a6a48);
+const CURB = new THREE.Color(0x9a9aa2), ISLAND = new THREE.Color(0x4a4840);
+// Rotunda em cada zona: ilha central (onde fica o monumento do projeto) e anel de asfalto.
+export const RB_IN = 2.6, RB_MID = 4.0, RB_OUT = 5.4;
 
 function slerp(a, b, t) {
   const th = Math.acos(THREE.MathUtils.clamp(a.dot(b), -1, 1));
@@ -66,8 +69,11 @@ export function buildRoads(beacons) {
     const nearWater = water.map((_, i) => water.slice(Math.max(0, i - W), Math.min(n, i + W) + 1).some(Boolean));
 
     let prevL = -1, prevR = -1, prevRailL = -1, prevRailR = -1;
+    const trim = Math.cos((RB_OUT - 0.5) / RADIUS);
     for (let i = 0; i <= n; i++) {
       const d = dirs[i];
+      // dentro de uma rotunda: a estrada acaba no anel (sem fitas sobrepostas no centro da zona)
+      if (d.dot(a) > trim || d.dot(b) > trim) { prevL = prevR = prevRailL = prevRailR = -1; continue; }
       const bridge = nearWater[i] && deck[i] > h[i] + LIFT + 0.05;   // levantado E junto à água
       // tangente por diferenças centrais, projetada no plano tangente; lado = t × d
       const t = dirs[Math.min(n, i + 1)].clone().sub(dirs[Math.max(0, i - 1)]);
@@ -98,11 +104,54 @@ export function buildRoads(beacons) {
       } else { prevRailL = prevRailR = -1; }
       roadLen += STEP;
 
-      // traço central: 1 u pintado a cada 2.5 u
-      if (i % 5 === 0 && i + 2 <= n) dash.push({ i, dirs, deck, side, t });
+      // traço central: 1 u pintado a cada 2.5 u (sem entrar na rotunda)
+      if (i % 5 === 0 && i + 2 <= n && dirs[i + 2].dot(a) <= trim && dirs[i + 2].dot(b) <= trim) dash.push({ i, dirs, deck, side, t });
 
       world.road.push({ dir: d, deck: deck[i], bridge });
     }
+  }
+
+  // --- Rotundas: uma por zona. Anel de asfalto entre RB_IN e RB_OUT, ilha central elevada. ---
+  // Ponto à distância r e ângulo θ do centro da zona: dir + (e1·cos θ + e2·sin θ)·r/R, normalizado
+  // (e1, e2 = base do plano tangente; para r ≪ R o erro desta aproximação é desprezável).
+  const dashRing = [];
+  const at = (c, e1, e2, r, th) => c.clone().addScaledVector(e1, Math.cos(th) * r / RADIUS)
+    .addScaledVector(e2, Math.sin(th) * r / RADIUS).normalize();
+  for (const { dir: c } of beacons) {
+    const e1 = new THREE.Vector3(0, 1, 0).cross(c).normalize(), e2 = new THREE.Vector3().crossVectors(c, e1);
+    const S = 48, radii = [RB_IN - 0.25, RB_IN, RB_MID, RB_OUT];
+    const ring = [];   // ring[j][s] = índice do vértice
+    radii.forEach((r, j) => {
+      ring.push([]);
+      for (let s = 0; s <= S; s++) {
+        const d = at(c, e1, e2, r, (s / S) * Math.PI * 2);
+        const lift = j === 0 ? LIFT + 0.15 : LIFT;                       // lancil da ilha, mais alto
+        ring[j].push(vert(d.multiplyScalar(RADIUS + heightAt(d.clone().normalize()) + lift), j === 0 ? CURB : ASPHALT));
+      }
+    });
+    for (let j = 0; j < radii.length - 1; j++) {
+      for (let s = 0; s < S; s++) {
+        const a0 = ring[j][s], a1 = ring[j][s + 1], b0 = ring[j + 1][s], b1 = ring[j + 1][s + 1];
+        idx.push(a0, b0, a1, b0, b1, a1);   // j=0: face do lancil (topo da ilha → asfalto); j≥1: anel
+      }
+    }
+    // topo da ilha: leque a partir do centro
+    const ci = vert(c.clone().multiplyScalar(RADIUS + heightAt(c) + LIFT + 0.15), ISLAND);
+    const top = [];
+    for (let s = 0; s <= S; s++) {
+      const d = at(c, e1, e2, RB_IN - 0.25, (s / S) * Math.PI * 2);
+      top.push(vert(d.multiplyScalar(RADIUS + heightAt(d.clone().normalize()) + LIFT + 0.15), ISLAND));
+    }
+    for (let s = 0; s < S; s++) idx.push(ci, top[s], top[s + 1]);
+    // traço circular a meio do anel + amostras de estrada (para o carro saber que está em asfalto)
+    for (let s = 0; s < 24; s++) {
+      const t0 = (s / 24) * Math.PI * 2, t1 = t0 + Math.PI / 24;
+      dashRing.push([at(c, e1, e2, RB_MID, t0), at(c, e1, e2, RB_MID, t1), c]);
+      const d = at(c, e1, e2, RB_MID, t0);
+      world.road.push({ dir: d, deck: heightAt(d) + LIFT, bridge: false });
+    }
+    // a ilha é um obstáculo (o carro dá a volta à rotunda, não passa por cima do monumento)
+    world.obstacles.push({ dir: c.clone(), r: RB_IN - 0.2, type: 'island' });
   }
 
   const geo = new THREE.BufferGeometry();
@@ -125,6 +174,14 @@ export function buildRoads(beacons) {
     const p0 = dirs[i].clone().multiplyScalar(RADIUS + deck[i] + 0.02);
     const p1 = dirs[i + 2].clone().multiplyScalar(RADIUS + deck[i + 2] + 0.02);
     const w = side.clone().multiplyScalar(0.08);
+    dp.push(...p0.clone().add(w).toArray(), ...p0.clone().sub(w).toArray(), ...p1.clone().add(w).toArray(),
+            ...p0.clone().sub(w).toArray(), ...p1.clone().sub(w).toArray(), ...p1.clone().add(w).toArray());
+  }
+  // traços da rotunda: quadriláteros finos ao longo do círculo; largura na direção radial
+  for (const [d0, d1, c] of dashRing) {
+    const p0 = d0.clone().multiplyScalar(RADIUS + heightAt(d0) + LIFT + 0.02);
+    const p1 = d1.clone().multiplyScalar(RADIUS + heightAt(d1) + LIFT + 0.02);
+    const w = d0.clone().sub(c).addScaledVector(d0, -d0.clone().sub(c).dot(d0)).normalize().multiplyScalar(0.08);
     dp.push(...p0.clone().add(w).toArray(), ...p0.clone().sub(w).toArray(), ...p1.clone().add(w).toArray(),
             ...p0.clone().sub(w).toArray(), ...p1.clone().sub(w).toArray(), ...p1.clone().add(w).toArray());
   }
