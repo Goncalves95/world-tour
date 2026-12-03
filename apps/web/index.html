@@ -22,11 +22,32 @@
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z"/></svg></a>
     </nav>
     <button id="orbitBtn" title="Órbita livre: ver o planeta todo (tecla O)">◎ órbita livre</button>
+    <button id="passBtn" title="Passaporte: carimbos dos destinos visitados (tecla P)">▤ passaporte 0/7</button>
     <div id="radar"><canvas id="radarCanvas" width="160" height="160"></canvas></div>
-    <div id="hint">WASD / setas: conduzir · Shift: turbo · Q: qualidade · C: câmara Sky · V: órbita · O: órbita livre · 1-7: viajar · H: início · rato: rodar câmara · roda: zoom </div>
+    <div id="hint">WASD / setas: conduzir · Shift: turbo · Q: qualidade · C: câmara Sky · V: órbita · O: órbita livre · 1-7: viajar · H: início · P: passaporte · rato: rodar câmara · roda: zoom </div>
     <div id="stats"></div>
   </div>
   <div id="card" class="hidden"></div>
+  <!-- passaporte: carimbo a "bater" no ecrã, painel com os 7 espaços, ecrã final -->
+  <div id="stampPop"></div>
+  <div id="passport" class="overlay hidden">
+    <section class="sheet">
+      <header><h2>Passaporte · Fernando OS</h2><span class="count">0/7 destinos</span>
+        <button data-close aria-label="fechar">✕</button></header>
+      <div class="grid"></div>
+      <footer><span>Visita cada destino para receber o carimbo.</span> <button data-reset>recomeçar viagem</button></footer>
+    </section>
+  </div>
+  <div id="tourDone" class="overlay hidden">
+    <section class="sheet">
+      <header><h2>Volta ao mundo completa</h2><button data-close aria-label="fechar">✕</button></header>
+      <p>7/7 destinos carimbados. Obrigado pela viagem! Vamos falar?</p>
+      <div class="grid mini"></div>
+      <p class="links"><a href="https://github.com/Goncalves95" target="_blank" rel="noopener">GitHub</a> ·
+        <a href="https://www.instagram.com/iamfernandodev" target="_blank" rel="noopener">Instagram</a> ·
+        <a href="https://www.youtube.com/@iamfernandodev" target="_blank" rel="noopener">YouTube</a></p>
+    </section>
+  </div>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

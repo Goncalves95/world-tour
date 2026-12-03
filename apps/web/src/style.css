@@ -33,3 +33,40 @@ html, body { margin:0; height:100%; background:var(--bg); color:var(--fg);
   color:var(--mute); background:rgba(13,13,13,.6); border:1px solid var(--line); border-radius:4px; padding:4px 10px; }
 #orbitBtn:hover { color:var(--fg); }
 #orbitBtn.active { color:var(--accent); border-color:var(--accent); }
+#passBtn { position:absolute; top:102px; left:20px; pointer-events:auto; cursor:pointer; font:12px ui-monospace, Consolas, monospace;
+  color:var(--fg); background:rgba(13,13,13,.6); border:1px solid var(--line); border-radius:4px; padding:4px 10px; }
+#passBtn:hover { border-color:var(--accent); }
+#passBtn.bump { animation: bump .6s ease-out; }
+@keyframes bump { 0% { transform:scale(1); } 30% { transform:scale(1.25); color:var(--accent); border-color:var(--accent); } 100% { transform:scale(1); } }
+/* carimbo a cair: grande e rodado → bate no tamanho final com pequeno ressalto → desaparece */
+#stampPop { position:fixed; left:50%; top:16%; transform:translateX(-50%); z-index:7; pointer-events:none; text-align:center; opacity:0; }
+#stampPop img { width:210px; height:210px; display:block; margin:0 auto; filter: drop-shadow(0 0 12px rgba(0,0,0,.6)); }
+#stampPop p { margin:6px 0 0; font-size:13px; color:var(--fg); text-shadow:0 1px 4px #000; }
+#stampPop.show { animation: stampIn 2.6s cubic-bezier(.2,.9,.3,1) forwards; }
+@keyframes stampIn {
+  0%   { opacity:0; transform:translateX(-50%) scale(2.6) rotate(-28deg); }
+  14%  { opacity:1; transform:translateX(-50%) scale(.92) rotate(-6deg); }
+  20%  { transform:translateX(-50%) scale(1.04) rotate(-8deg); }
+  26%  { transform:translateX(-50%) scale(1) rotate(-8deg); }
+  80%  { opacity:1; transform:translateX(-50%) scale(1) rotate(-8deg); }
+  100% { opacity:0; transform:translateX(-50%) scale(.9) rotate(-8deg); }
+}
+.overlay { position:fixed; inset:0; z-index:20; display:flex; align-items:center; justify-content:center; background:rgba(5,5,6,.72); padding:16px; }
+.overlay.hidden { display:none; }
+.sheet { width:min(760px, 100%); max-height:92vh; overflow:auto; background:#141416; border:1px solid var(--accent); border-radius:8px; padding:18px 20px; }
+.sheet header { display:flex; align-items:baseline; gap:12px; }
+.sheet h2 { margin:0; font-size:18px; color:var(--accent); flex:1; }
+.sheet .count { color:var(--mute); font-size:13px; }
+.sheet button { font:12px ui-monospace, Consolas, monospace; color:var(--mute); background:none; border:1px solid var(--line); border-radius:4px; padding:3px 8px; cursor:pointer; }
+.sheet button:hover { color:var(--fg); border-color:var(--accent); }
+.sheet .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:12px; margin:16px 0; }
+.sheet .grid.mini { grid-template-columns:repeat(auto-fill, minmax(90px, 1fr)); }
+.sheet .grid.mini img { width:100%; }
+.slot { margin:0; text-align:center; }
+.slot img { width:100%; aspect-ratio:1; }
+.slot .empty { aspect-ratio:1; border:2px dashed var(--line); border-radius:50%; display:flex; align-items:center; justify-content:center; color:var(--line); font-size:42px; }
+.slot figcaption { font-size:11px; color:var(--mute); margin-top:4px; }
+.slot.on figcaption { color:var(--fg); }
+.sheet footer { display:flex; justify-content:space-between; align-items:center; gap:12px; font-size:12px; color:var(--mute); }
+.sheet p { font-size:14px; }
+.sheet .links a { color:var(--accent); }

@@ -280,6 +280,15 @@ Formato: data · versão · o que mudou · decisões · becos sem saída · medi
 - **Correu mal 2:** durante as viagens o HUD mostrava "0k tri": com o passe do portal há dois renders por frame e o reset automático das estatísticas deixava só o do passe de ecrã (2 triângulos). `renderer.info.autoReset = false` + `reset()` uma vez por frame.
 - Screenshot: `docs/screenshots/2026-12-03-v2.3-inicio-portico.png`
 
+## 2026-12-03 · v2.4 passaporte com carimbos
+- Em vez de "MISSION PASSED" (uma frase do GTA; só a mecânica é inspiração), um **passaporte**, que encaixa no conceito World Tour: cada monumento é um carimbo. Ficar ~0.8 s numa zona (< 7 u, a rotunda inteira) carimba o passaporte; passar a correr sem querer não conta.
+- **Carimbos desenhados em canvas 2D** (`apps/web/src/passport.js`): tinta e forma próprias por projeto (círculo, retângulo arredondado, octógono), moldura dupla, símbolo do monumento (gota, barras com tendência, fatura com visto, turbina, t-shirt com `</>`, balão, farol), nome, data da visita e "FERNANDO OS · WORLD TOUR". Nos circulares, o nome está em arco: cada letra é desenhada depois de `rotate(a + π/2)` à volta do centro. Cada carimbo está ligeiramente torto (ângulo derivado de um hash do id). **Borracha gasta:** 260 pequenos furos com `globalCompositeOperation = 'destination-out'` (apagam a tinta), posições de um PRNG com semente = hash do id, por isso o mesmo carimbo sai sempre igual.
+- **Animação** (CSS keyframes): o carimbo cai grande e rodado (escala 2.6, −28°) e "bate" no tamanho final com um pequeno ressalto (0.92 → 1.04 → 1), fica ~1.4 s e desaparece; o botão do passaporte pulsa.
+- **Passaporte** (botão ou tecla P): grelha com os 7 espaços (os por visitar com "?"), contador X/7 e "recomeçar viagem". **7/7** → ecrã "Volta ao mundo completa" com os 7 carimbos e os links de contacto (mostrado uma vez).
+- Progresso no `localStorage` (conveniência por visitante; dentro de try/catch, porque pode não estar disponível, por exemplo numa janela privada, e aí o jogo funciona na mesma, só não guarda).
+- Teste automático: limpar o progresso, visitar as 7 zonas com as teclas 1-7, confirmar o painel a 4/7 e o ecrã final a 7/7; sem erros na consola.
+- Screenshots: `docs/screenshots/2026-12-03-v2.4-carimbo.png`, `docs/screenshots/2026-12-03-v2.4-passaporte.png`, `docs/screenshots/2026-12-03-v2.4-volta-completa.png`
+
 ## A fazer
 - [x] Sky (cão) com pelo em shells (destaque 3) · falta: nota técnica, medir no portátil fraco
 - [x] Portal/teletransporte em shader (destaque 2) · falta: nota técnica, medir no portátil fraco

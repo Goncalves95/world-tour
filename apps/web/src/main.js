@@ -7,6 +7,7 @@ import { createGpuTimer } from './gputimer.js';
 import { world } from './world.js';
 import { Teleport } from './portal.js';
 import { buildStartGate } from './landmarks.js';
+import { Passport } from './passport.js';
 import { buildRoads } from './roads.js';
 import { scatterProps } from './props.js';
 
@@ -57,7 +58,7 @@ let atPose = null;
     atPose = { dir: d, fwd: n.multiplyScalar(Math.cos(h)).addScaledVector(e, Math.sin(h)) };
   }
 }
-let home = null, gate = null;   // Início: pórtico na estrada InkFlow ↔ Lumen (ver boot)
+let home = null, gate = null, passport = null;   // Início: pórtico na estrada InkFlow ↔ Lumen (ver boot)
 const sky = new Sky();
 scene.add(sky.mesh);
 // Portal de teletransporte (teclas 1-6). ?portal=hold mantém um portal aberto (para medir o custo).
@@ -77,6 +78,8 @@ addEventListener('keydown', (e) => {
   const n = /^Digit([1-9])$/.exec(e.code);
   if (n && beacons[+n[1] - 1]) teleport.start(car, beacons[+n[1] - 1].dir);
   if (e.code === 'KeyH' && home) teleport.start(car, home.dir, home);   // voltar ao Início
+  if (e.code === 'KeyP' && passport) passport.toggle();
+  if (e.code === 'Escape' && passport) { passport.toggle(false); document.getElementById('tourDone').classList.add('hidden'); }
 });
 addEventListener('keyup', (e) => keys.delete(e.code));
 
@@ -330,6 +333,7 @@ async function boot() {
   const lines = ['> Initializing <b>Fernando OS</b> World Tour...', '> Generating planet ✓', '> Loading destinations...'];
   for (const l of lines) { log.innerHTML += l + '\n'; await new Promise((r) => setTimeout(r, 350)); }
   const zones = await loadZones();
+  passport = new Passport(zones);
   const built = buildBeacons(zones);
   scene.add(built.group); beacons = built.beacons;
   const roads = buildRoads(beacons);
@@ -382,6 +386,7 @@ function loop(now) {
   for (const b of beacons) b.update(t, car.dir, dt);   // anima os monumentos
   snow.update(t); snowS.update(t);
   if (gate) gate.update(t);
+  if (passport) passport.update(dt, car.dir, beacons);
   updateCard(); drawRadar(t);
   renderer.info.reset();
   gpu.begin(); teleport.render(renderer, scene, camera); gpu.end();
