@@ -75,6 +75,14 @@ Formato: data · versão · o que mudou · decisões · becos sem saída · medi
 - **Correu mal: o planeta ficou "batata" visto da órbita** (`docs/screenshots/2026-12-03-v0.5-vista-orbital.png`). O relevo relativo passou de 2.45/40 = 6% para 3.675/28 = 13%; a razão entre o raio máximo e o mínimo passou de 1.13 para 1.30. Quem cria os lóbulos é o termo de baixa frequência (`sin(3.1x)·sin(2.7y)·1.4`). Do chão não se nota, mas da órbita a silhueta não é redonda. Fica por decidir (ver proposta na sessão).
 - Screenshots: `docs/screenshots/2026-12-03-v0.5-horizonte-antes-depois.png`, `docs/screenshots/2026-12-03-v0.5-vista-orbital.png`
 
+## 2026-12-03 · v0.6 radar
+- Havia dois círculos concêntricos: a `border` do `#radar` em CSS e o `arc` no canvas. A border do CSS foi removida; fica só o anel do canvas.
+- Nitidez: o canvas tinha 160 px reais esticados para 320 px físicos num ecrã com DPR 2, por isso ficava desfocado. Agora o tamanho real é `160 × devicePixelRatio` (máx. 3) e o CSS mantém 160 px; `setTransform(dpr,…)` deixa o código de desenho continuar em unidades CSS. Volta a dimensionar-se no `resize` (zoom do browser, mudança de monitor).
+- O quadrado central passou a triângulo a apontar para cima, que é a frente do carro, porque o radar roda com o carro.
+- Farol mais próximo (menor ângulo na esfera): ponto maior, anel pulsante (raio 4→13 px e alfa 1→0 a cada 0.8 s) e etiqueta com nome e distância. Distância = arco = ângulo × R, em metros (1 u = 1 m, coerente com o velocímetro).
+- Correu mal: na primeira captura de verificação o anel pulsante não aparecia. Não era um bug: o instante calhou no fim do ciclo, com alfa ≈ 0. Confirmado numa segunda captura.
+- Screenshot: `docs/screenshots/2026-12-03-v0.6-radar-antes-depois.png`
+
 ## A fazer
 - [x] Sky (cão) com pelo em shells (destaque 3) · falta: nota técnica, medir no portátil fraco
 - [ ] Portal/teletransporte em shader (destaque 2)

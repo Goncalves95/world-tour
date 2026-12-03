@@ -104,24 +104,62 @@ function followCamera(dt, first) {
 
 // --- HUD ---
 const card = document.getElementById('card');
-const radar = document.getElementById('radarCanvas').getContext('2d');
+const radarCanvas = document.getElementById('radarCanvas');
+const radar = radarCanvas.getContext('2d');
+const RADAR_PX = 160; // tamanho em píxeis CSS
+// Nitidez: o canvas tem de ter RADAR_PX × devicePixelRatio píxeis REAIS; o CSS mantém-no com
+// RADAR_PX no ecrã. setTransform(dpr) deixa-nos continuar a desenhar em unidades CSS.
+// (antes: 160 px reais esticados para 320 num ecrã DPR 2 → desfocado)
+function sizeRadar() {
+  const dpr = Math.min(devicePixelRatio || 1, 3);
+  radarCanvas.width = radarCanvas.height = Math.round(RADAR_PX * dpr);
+  radarCanvas.style.width = radarCanvas.style.height = RADAR_PX + 'px';
+  radar.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+sizeRadar();
+addEventListener('resize', sizeRadar); // inclui mudar o zoom do browser ou de monitor
 const statsEl = document.getElementById('stats');
 let beacons = [], active = null;
 
-function drawRadar() {
-  const W = 160, c = W / 2;
+function drawRadar(t) {
+  const W = RADAR_PX, c = W / 2;
   radar.clearRect(0, 0, W, W);
-  radar.strokeStyle = '#2a2a2a'; radar.beginPath(); radar.arc(c, c, c - 2, 0, 7); radar.stroke();
-  radar.fillStyle = '#e4e4e7'; radar.fillRect(c - 3, c - 3, 6, 6);
+  // um só anel (o contorno do CSS foi removido: eram dois círculos concêntricos)
+  radar.strokeStyle = '#2a2a2a'; radar.lineWidth = 1;
+  radar.beginPath(); radar.arc(c, c, c - 1.5, 0, Math.PI * 2); radar.stroke();
+
+  // eixo local do radar: "para cima" = fwd do carro, "direita" = fwd × dir
   const right = new THREE.Vector3().crossVectors(car.fwd, car.dir).normalize();
+  let nearest = null, nearestAng = Infinity;
+  for (const b of beacons) { const a = car.dir.angleTo(b.dir); if (a < nearestAng) { nearestAng = a; nearest = b; } }
+
   for (const b of beacons) {
     // ângulo na esfera entre o carro e o destino -> distância no radar
     const ang = car.dir.angleTo(b.dir);
+    // direção do destino projetada no plano tangente do carro (tira a componente segundo dir)
     const rel = tmp.copy(b.dir).addScaledVector(car.dir, -b.dir.dot(car.dir)).normalize();
     const x = rel.dot(right), y = -rel.dot(car.fwd);
-    const d = Math.min(ang / 1.2, 1) * (c - 8);
+    const d = Math.min(ang / 1.2, 1) * (c - 10);
+    const px = c + x * d, py = c + y * d;
+    if (b === nearest) {
+      // anel pulsante: raio cresce 4 → 13 px e desvanece, 1 ciclo a cada 0.8 s
+      const ph = (t / 0.8) % 1;
+      radar.strokeStyle = `rgba(255, 69, 0, ${1 - ph})`; radar.lineWidth = 1.5;
+      radar.beginPath(); radar.arc(px, py, 4 + ph * 9, 0, Math.PI * 2); radar.stroke();
+    }
     radar.fillStyle = b === active ? '#ffffff' : '#ff4500';
-    radar.beginPath(); radar.arc(c + x * d, c + y * d, 3.5, 0, 7); radar.fill();
+    radar.beginPath(); radar.arc(px, py, b === nearest ? 4 : 3, 0, Math.PI * 2); radar.fill();
+  }
+
+  // carro: triângulo a apontar para cima (= para a frente do carro)
+  radar.fillStyle = '#e4e4e7';
+  radar.beginPath(); radar.moveTo(c, c - 7); radar.lineTo(c - 5, c + 5); radar.lineTo(c + 5, c + 5); radar.closePath(); radar.fill();
+
+  if (nearest) {
+    // distância ao longo da superfície (arco) = ângulo × raio; 1 u = 1 m (o velocímetro usa ×3.6)
+    const m = Math.round(nearestAng * RADIUS);
+    radar.fillStyle = '#e4e4e7'; radar.font = '10px ui-monospace, Consolas, monospace'; radar.textAlign = 'center';
+    radar.fillText(`${nearest.zone.name.split(' ')[0]} · ${m} m`, c, W - 22);
   }
 }
 
@@ -162,7 +200,7 @@ function loop(now) {
   sky.step(dt, t, car);
   followCamera(dt, first); first = false;
   for (const b of beacons) { b.ring.rotation.z = t; b.pillar.material.opacity = 0.45 + Math.sin(t * 2) * 0.1; }
-  updateCard(); drawRadar();
+  updateCard(); drawRadar(t);
   gpu.begin(); renderer.render(scene, camera); gpu.end();
   frames++; fpsT += dt;
   if (fpsT > 0.5) { fps = Math.round(frames / fpsT); frames = 0; fpsT = 0;
