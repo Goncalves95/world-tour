@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createPlanet, createWater, createStars, RADIUS, latLonToDir } from './planet.js';
+import { createPlanet, createWater, createStars, createSnow, RADIUS, latLonToDir } from './planet.js';
 import { Car } from './car.js';
 import { loadZones, buildBeacons } from './zones.js';
 import { Sky, FUR, setFurShells } from './sky.js';
@@ -32,6 +32,8 @@ const moon = new THREE.DirectionalLight(0x9aa8ff, 1.4);
 moon.position.set(60, 80, 40);
 scene.add(moon);
 scene.add(createPlanet(), createWater(), createStars());
+const snow = createSnow();          // a nevar no polo norte (ilha do Farol dos Contactos)
+scene.add(snow.points);
 
 const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, 800);
 const car = new Car();
@@ -64,7 +66,9 @@ addEventListener('keydown', (e) => {
   keys.add(e.code);
   if (e.code === 'KeyQ') { lowQuality = !lowQuality; applyQuality(); }
   if (e.code === 'KeyC') skyCam = (skyCam + 1) % 3;
-  if (e.code === 'KeyV') orbitTarget = 1 - orbitTarget;
+  if (e.code === 'KeyV') { if (orbitFree.on) setOrbitFree(false); else orbitTarget = 1 - orbitTarget; }
+  if (e.code === 'KeyO') setOrbitFree(!orbitFree.on);
+  if (e.code === 'Escape' && orbitFree.on) setOrbitFree(false);
   const n = /^Digit([1-9])$/.exec(e.code);
   if (n && beacons[+n[1] - 1]) teleport.start(car, beacons[+n[1] - 1].dir);
 });
@@ -73,16 +77,49 @@ addEventListener('keyup', (e) => keys.delete(e.code));
 // --- câmara livre: arrastar com o rato roda à volta do carro, roda do rato faz zoom ---
 // Desvios em relação à câmara de seguimento; voltam a 0 quando o carro anda (ver followCamera).
 const free = { yaw: 0, pitch: 0, zoom: 1, dragging: false };
+
+// --- órbita livre (botão / tecla O): a câmara orbita o CENTRO do planeta, não o carro ---
+// Orientação num quaternião q: posição = q·(0,0,d), "cima" do ecrã = q·(0,1,0), olha para a origem.
+// Arrastar compõe rotações nos eixos LOCAIS da câmara (q ← q·Ry·Rx), como uma trackball:
+// chega-se a qualquer ponto do planeta, polos incluídos, sem o "gimbal lock" dos ângulos de Euler.
+const orbitFree = { on: false, wasOn: false, q: new THREE.Quaternion(), dist: RADIUS * 3 };
+const AX_X = new THREE.Vector3(1, 0, 0), AX_Y = new THREE.Vector3(0, 1, 0), AX_Z = new THREE.Vector3(0, 0, 1);
+const orbitBtn = document.getElementById('orbitBtn');
+function setOrbitFree(on) {
+  if (on) {
+    // começar na direção atual da câmara (a transição é só um afastamento, sem saltos):
+    // base z = direção centro→câmara, y = "cima" atual ortogonalizado, x = y × z
+    const z = camera.position.clone().normalize();
+    const y = camera.up.clone().addScaledVector(z, -camera.up.dot(z)).normalize();
+    const x = new THREE.Vector3().crossVectors(y, z);
+    orbitFree.q.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
+    orbitFree.dist = RADIUS * 3;
+    orbitTarget = 1;
+  } else {
+    orbitTarget = 0;
+    orbitFree.wasOn = true;   // continua a usar a pose livre enquanto a transição de volta decorre
+  }
+  orbitFree.on = on;
+  orbitBtn.classList.toggle('active', on);
+}
+orbitBtn.addEventListener('click', () => setOrbitFree(!orbitFree.on));
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 canvas.addEventListener('pointerdown', (e) => { free.dragging = true; canvas.setPointerCapture(e.pointerId); });
 canvas.addEventListener('pointerup', (e) => { free.dragging = false; canvas.releasePointerCapture(e.pointerId); });
 canvas.addEventListener('pointermove', (e) => {
   if (!free.dragging) return;
+  if (orbitFree.on) {
+    orbitFree.q.multiply(new THREE.Quaternion().setFromAxisAngle(AX_Y, -e.movementX * 0.005))
+      .multiply(new THREE.Quaternion().setFromAxisAngle(AX_X, -e.movementY * 0.005)).normalize();
+    return;
+  }
   free.yaw -= e.movementX * 0.006;                                   // 0.006 rad por píxel
   free.pitch = THREE.MathUtils.clamp(free.pitch + e.movementY * 0.004, -0.6, 0.9);
 });
 // zoom multiplicativo: cada "clique" da roda (deltaY ≈ 100) muda a distância ~11%; exp() torna-o simétrico
-addEventListener('wheel', (e) => { free.zoom = THREE.MathUtils.clamp(free.zoom * Math.exp(e.deltaY * 0.001), 0.3, 2.5); }, { passive: true });
+addEventListener('wheel', (e) => {
+  if (orbitFree.on) { orbitFree.dist = THREE.MathUtils.clamp(orbitFree.dist * Math.exp(e.deltaY * 0.001), RADIUS * 1.5, RADIUS * 6); return; }
+  free.zoom = THREE.MathUtils.clamp(free.zoom * Math.exp(e.deltaY * 0.001), 0.3, 2.5); }, { passive: true });
 const input = () => ({
   up: keys.has('KeyW') || keys.has('ArrowUp'),
   down: keys.has('KeyS') || keys.has('ArrowDown'),
@@ -172,7 +209,13 @@ function followCamera(dt, first) {
   orbit += (orbitTarget - orbit) * (first ? 1 : 1 - Math.exp(-2.5 * dt));
   const e = orbit * orbit * (3 - 2 * orbit);
   // a roda do rato também afasta/aproxima a órbita: R·(1.6 + 1.4·zoom) → 3R com zoom 1, nunca dentro do planeta
-  const orbitPos = new THREE.Vector3().copy(car.dir).addScaledVector(car.fwd, -0.5).normalize().multiplyScalar(RADIUS * (1.6 + 1.4 * free.zoom));
+  // pose de órbita: livre (quaternião) ou por cima do carro (V)
+  if (orbitFree.wasOn && orbit < 0.01) orbitFree.wasOn = false;
+  const useFree = orbitFree.on || orbitFree.wasOn;
+  const orbitPos = useFree
+    ? AX_Z.clone().applyQuaternion(orbitFree.q).multiplyScalar(orbitFree.dist)
+    : new THREE.Vector3().copy(car.dir).addScaledVector(car.fwd, -0.5).normalize().multiplyScalar(RADIUS * (1.6 + 1.4 * free.zoom));
+  const orbitUp = useFree ? AX_Y.clone().applyQuaternion(orbitFree.q) : car.fwd;
   camera.position.copy(camPos).lerp(orbitPos, e);
   // choque: tremor que decai exponencialmente (amplitude ∝ velocidade do impacto)
   shake = Math.max(shake * Math.exp(-8 * dt), car.bump * 0.03); car.bump = 0;
@@ -183,7 +226,7 @@ function followCamera(dt, first) {
     const minR = RADIUS + world.surfaceAt(cd) + 1.2;
     if (r < minR) camera.position.copy(cd.multiplyScalar(minR));
   }
-  camera.up.copy(camUp).lerp(car.fwd, e).normalize();
+  camera.up.copy(camUp).lerp(orbitUp, e).normalize();
   camera.lookAt(tmp.copy(camLook).lerp(ORIGIN, e));
   // nevoeiro afasta-se em órbita (senão o planeta inteiro ficava cinzento)
   scene.fog.near = THREE.MathUtils.lerp(FOG_GROUND[0], FOG_ORBIT[0], e);
@@ -289,7 +332,7 @@ async function boot() {
 `;
   const props = scatterProps({ zones: beacons.map((b) => b.dir), avoid: [car.dir.clone()] });
   scene.add(props.group);
-  log.innerHTML += `> Planting ${props.byType.pine + props.byType.round} trees, ${props.byType.cactus} cacti, ${props.byType.rock} rocks ✓
+  log.innerHTML += `> Planting ${props.byType.pine + props.byType.round + props.byType.snowpine} trees, ${props.byType.cactus} cacti, ${props.byType.rock} rocks ✓
 `;
   if (teleport.hold) teleport.startHold(car);
   log.innerHTML += `> ${zones.length} destinations online. Drive.\n`;
@@ -306,6 +349,7 @@ function loop(now) {
   sky.step(dt, t, car);
   followCamera(dt, first); first = false;
   for (const b of beacons) b.update(t, car.dir, dt);   // anima os monumentos
+  snow.update(t);
   updateCard(); drawRadar(t);
   gpu.begin(); teleport.render(renderer, scene, camera); gpu.end();
   frames++; fpsT += dt;

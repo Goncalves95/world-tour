@@ -65,6 +65,14 @@ const MODELS = {
       colored(new THREE.CylinderGeometry(0.09, 0.09, 0.3, 5).rotateZ(Math.PI / 2).translate(-0.16, 0.95, 0), 0x4f7a3a),
     ]),
   },
+  snowpine: {
+    r: 0.45,
+    geo: () => mergeGeometries([
+      colored(new THREE.CylinderGeometry(0.12, 0.17, 0.9, 5).translate(0, 0.45, 0), 0x4a3423),
+      colored(new THREE.ConeGeometry(0.95, 1.5, 6).translate(0, 1.45, 0), 0x2f5d44),
+      colored(new THREE.ConeGeometry(0.7, 1.2, 6).translate(0, 2.2, 0), 0xf2f6fb),    // copa nevada
+    ]),
+  },
   rock: {
     r: 0.6,
     geo: () => colored(new THREE.DodecahedronGeometry(0.65, 0).translate(0, 0.25, 0), 0x77736e),
@@ -76,13 +84,13 @@ const ODDS = {
   forest: [['pine', 0.42], ['rock', 0.03]],
   plains: [['round', 0.06], ['rock', 0.03]],
   desert: [['cactus', 0.04], ['rock', 0.08]],
-  isle: [['rock', 0.05]],
+  isle: [['snowpine', 0.3], ['rock', 0.03]],
 };
 
 export function scatterProps({ zones, avoid = [], N = 12000, seed = 7 }) {
   const rand = mulberry32(seed);
   const golden = Math.PI * (3 - Math.sqrt(5));
-  const items = { pine: [], round: [], cactus: [], rock: [] };
+  const items = { pine: [], round: [], cactus: [], rock: [], snowpine: [] };
   const zoneCos = Math.cos(9 / RADIUS), avoidCos = Math.cos(6 / RADIUS);
   const d = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
 

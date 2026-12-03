@@ -29,3 +29,7 @@ html, body { margin:0; height:100%; background:var(--bg); color:var(--fg);
 #social a { display:block; padding:4px; color:var(--mute); line-height:0; }
 #social a:hover { color:var(--accent); }
 #social svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+#orbitBtn { position:absolute; top:70px; left:20px; pointer-events:auto; cursor:pointer; font:12px ui-monospace, Consolas, monospace;
+  color:var(--mute); background:rgba(13,13,13,.6); border:1px solid var(--line); border-radius:4px; padding:4px 10px; }
+#orbitBtn:hover { color:var(--fg); }
+#orbitBtn.active { color:var(--accent); border-color:var(--accent); }

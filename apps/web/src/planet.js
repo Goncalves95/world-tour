@@ -48,7 +48,7 @@ export const CONTINENTS = [
   { id: 'forest', name: 'Floresta', lat: 25, lon: 150, r: 46 },
   { id: 'desert', name: 'Deserto', lat: 25, lon: -90, r: 46 },
   // ilha pequena no polo norte (mar entre os três continentes): o Farol dos Contactos
-  { id: 'isle', name: 'Ilha do Farol', lat: 90, lon: 0, r: 13 },
+  { id: 'isle', name: 'Ilha do Farol', lat: 90, lon: 0, r: 16 },   // > 9 u livres à volta do farol → anel de pinheiros nevados
 ].map((c) => ({ ...c, dir: latLonToDir(c.lat, c.lon), rRad: THREE.MathUtils.degToRad(c.r) }));
 
 // "Continentalidade" s de cada continente: (r − ângulo ao centro) / r → 1 no centro, 0 na costa,
@@ -108,7 +108,8 @@ const PAL = {
   plains: new THREE.Color(0x7a9a45), plainsHi: new THREE.Color(0x9bb35a),
   forest: new THREE.Color(0x2c5a2e), forestHi: new THREE.Color(0x3f7038),
   desert: new THREE.Color(0xc89a5a), desertHi: new THREE.Color(0xe0b878),
-  isle: new THREE.Color(0x5f7f4a), isleHi: new THREE.Color(0x7d9a5c),
+  // polo norte: neve (branco-azulado, mais branco nas zonas altas) e gelo na margem
+  isle: new THREE.Color(0xdfe7f0), isleHi: new THREE.Color(0xffffff), ice: new THREE.Color(0xbfd3e6),
 };
 
 function faceColor(c, col) {
@@ -116,7 +117,7 @@ function faceColor(c, col) {
   const h = c.length() - RADIUS;
   const { s, biome } = biomeAt(d);
   if (s < 0) col.lerpColors(PAL.shallow, PAL.deep, sstep(-s, 0, 0.15));
-  else if (s < 0.035) col.copy(PAL.beach);
+  else if (s < 0.035) col.copy(biome === 'isle' ? PAL.ice : PAL.beach);
   else {
     const t = sstep(h, 0.1, 0.7); // mais claro nas zonas altas (cristas das dunas, topos das colinas)
     col.lerpColors(PAL[biome], PAL[biome + 'Hi'], t);
@@ -217,4 +218,57 @@ export function createStars(count = 1500) {
   // fog:false — as estrelas estão a 300-500 unidades e o nevoeiro termina aos 160:
   // com fog ligado ficavam pintadas exatamente da cor do fundo (bug da v0.1).
   return new THREE.Points(g, new THREE.PointsMaterial({ color: 0xe4e4e7, size: 1.2, sizeAttenuation: false, fog: false }));
+}
+
+// ---------------------------------------------------------------------------
+//  Neve no polo norte: Points com shader próprio (nenhuma atualização no CPU por frame).
+//  Cada floco tem uma direção aDir (dentro de um raio angular à volta do polo), uma altura
+//  inicial aH0 e uma fase. No vertex shader:
+//     h = mod(aH0 − v·t, H)      → cai a velocidade v e, ao chegar ao chão, "reaparece" no topo
+//     p = aDir·(R + h) + t1·sin(ω·t + fase)·A      → balanço lateral (t1 = tangente)
+//  gl_PointSize ∝ 1/distância (perspetiva); no fragment, gl_PointCoord dá um disco suave.
+// ---------------------------------------------------------------------------
+export function createSnow({ center = new THREE.Vector3(0, 1, 0), radiusDeg = 16, count = 1500, H = 14 } = {}) {
+  const dirs = new Float32Array(count * 3), tans = new Float32Array(count * 3), h0 = new Float32Array(count), ph = new Float32Array(count);
+  const e1 = new THREE.Vector3(1, 0, 0).cross(center).normalize(), e2 = new THREE.Vector3().crossVectors(center, e1);
+  const maxA = THREE.MathUtils.degToRad(radiusDeg);
+  for (let i = 0; i < count; i++) {
+    // ponto uniforme numa calote: cos(ângulo) uniforme entre cos(maxA) e 1 (igual área por faixa)
+    const ca = 1 - Math.random() * (1 - Math.cos(maxA)), a = Math.acos(ca), az = Math.random() * Math.PI * 2;
+    const d = center.clone().multiplyScalar(ca).addScaledVector(e1, Math.sin(a) * Math.cos(az)).addScaledVector(e2, Math.sin(a) * Math.sin(az));
+    dirs.set([d.x, d.y, d.z], i * 3);
+    const t = new THREE.Vector3(0, 0, 1).cross(d); if (t.lengthSq() < 1e-6) t.set(1, 0, 0); t.normalize();
+    tans.set([t.x, t.y, t.z], i * 3);
+    h0[i] = Math.random() * H; ph[i] = Math.random() * Math.PI * 2;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(dirs, 3));   // (só para o bounding box; o shader usa aDir)
+  g.setAttribute('aDir', new THREE.BufferAttribute(dirs, 3));
+  g.setAttribute('aTan', new THREE.BufferAttribute(tans, 3));
+  g.setAttribute('aH0', new THREE.BufferAttribute(h0, 1));
+  g.setAttribute('aPh', new THREE.BufferAttribute(ph, 1));
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 }, uR: { value: RADIUS + 0.5 }, uH: { value: H }, uSize: { value: 70 } },
+    transparent: true, depthWrite: false,
+    vertexShader: /* glsl */ `
+      attribute vec3 aDir, aTan; attribute float aH0, aPh;
+      uniform float uTime, uR, uH, uSize;
+      void main() {
+        float h = mod(aH0 - uTime * 1.3, uH);
+        vec3 p = aDir * (uR + h) + aTan * sin(uTime * 0.9 + aPh) * 0.45;
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        gl_PointSize = uSize / -mv.z;
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: /* glsl */ `
+      void main() {
+        float r = length(gl_PointCoord - 0.5);      // 0 no centro do ponto → 0.5 na borda
+        if (r > 0.5) discard;
+        gl_FragColor = vec4(vec3(0.95, 0.97, 1.0), 0.85 * (1.0 - smoothstep(0.25, 0.5, r)));
+        #include <colorspace_fragment>
+      }`,
+  });
+  const pts = new THREE.Points(g, mat);
+  pts.frustumCulled = false;
+  return { points: pts, update(t) { mat.uniforms.uTime.value = t; } };
 }
