@@ -70,3 +70,7 @@ html, body { margin:0; height:100%; background:var(--bg); color:var(--fg);
 .sheet footer { display:flex; justify-content:space-between; align-items:center; gap:12px; font-size:12px; color:var(--mute); }
 .sheet p { font-size:14px; }
 .sheet .links a { color:var(--accent); }
+#soundBtn { position:absolute; top:134px; left:20px; pointer-events:auto; cursor:pointer; font:12px ui-monospace, Consolas, monospace;
+  color:var(--fg); background:rgba(13,13,13,.6); border:1px solid var(--line); border-radius:4px; padding:4px 10px; }
+#soundBtn:hover { border-color:var(--accent); }
+#soundBtn.off { color:var(--mute); }

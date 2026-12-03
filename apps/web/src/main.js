@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createPlanet, createWater, createStars, createSnow, RADIUS, latLonToDir } from './planet.js';
+import { createPlanet, createWater, createStars, createSnow, RADIUS, latLonToDir, biomeAt } from './planet.js';
 import { Car } from './car.js';
 import { loadZones, buildBeacons } from './zones.js';
 import { Sky, FUR, setFurShells } from './sky.js';
@@ -8,6 +8,7 @@ import { world } from './world.js';
 import { Teleport } from './portal.js';
 import { buildStartGate } from './landmarks.js';
 import { Passport } from './passport.js';
+import { SoundSystem } from './audio.js';
 import { buildRoads } from './roads.js';
 import { scatterProps } from './props.js';
 
@@ -68,6 +69,16 @@ let skyCam = 0; // tecla C: 0 = carro, 1 = Sky lado esquerdo, 2 = Sky lado direi
 
 // --- input ---
 const keys = new Set();
+
+// --- som procedural: arranca no 1.º gesto do utilizador (regra dos browsers); M ou botão silencia ---
+const sound = new SoundSystem();
+const soundBtn = document.getElementById('soundBtn');
+const paintSoundBtn = () => { soundBtn.textContent = sound.muted ? '♪ som: desligado' : '♪ som: ligado'; soundBtn.classList.toggle('off', sound.muted); };
+paintSoundBtn();
+const unlockAudio = () => sound.init();
+addEventListener('keydown', unlockAudio); addEventListener('pointerdown', unlockAudio);
+soundBtn.addEventListener('click', () => { sound.init(); sound.setMuted(!sound.muted); paintSoundBtn(); });
+let bumpCooldown = 0, biomeT = 0, here = { biome: 'plains', coast: 0 };
 addEventListener('keydown', (e) => {
   keys.add(e.code);
   if (e.code === 'KeyQ') { lowQuality = !lowQuality; applyQuality(); }
@@ -76,8 +87,9 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyO') setOrbitFree(!orbitFree.on);
   if (e.code === 'Escape' && orbitFree.on) setOrbitFree(false);
   const n = /^Digit([1-9])$/.exec(e.code);
-  if (n && beacons[+n[1] - 1]) teleport.start(car, beacons[+n[1] - 1].dir);
-  if (e.code === 'KeyH' && home) teleport.start(car, home.dir, home);   // voltar ao Início
+  if (n && beacons[+n[1] - 1] && teleport.start(car, beacons[+n[1] - 1].dir)) sound.whoosh();
+  if (e.code === 'KeyH' && home && teleport.start(car, home.dir, home)) sound.whoosh();   // voltar ao Início
+  if (e.code === 'KeyM') { sound.setMuted(!sound.muted); paintSoundBtn(); }
   if (e.code === 'KeyP' && passport) passport.toggle();
   if (e.code === 'Escape' && passport) { passport.toggle(false); document.getElementById('tourDone').classList.add('hidden'); }
 });
@@ -333,7 +345,7 @@ async function boot() {
   const lines = ['> Initializing <b>Fernando OS</b> World Tour...', '> Generating planet ✓', '> Loading destinations...'];
   for (const l of lines) { log.innerHTML += l + '\n'; await new Promise((r) => setTimeout(r, 350)); }
   const zones = await loadZones();
-  passport = new Passport(zones);
+  passport = new Passport(zones, { onStamp: () => sound.stamp() });
   const built = buildBeacons(zones);
   scene.add(built.group); beacons = built.beacons;
   const roads = buildRoads(beacons);
@@ -380,7 +392,19 @@ function loop(now) {
   const dt = Math.min((now - last) / 1000, 0.05); last = now;
   const t = now / 1000;
   car.step(dt, teleport.overrideInput(input()));
-  if (teleport.update(dt, t, car)) first = true; // depois do salto a câmara aparece logo no sítio
+  if (teleport.update(dt, t, car)) { first = true; sound.whoosh(true); } // depois do salto a câmara aparece logo no sítio
+  // som: choques (com intervalo mínimo), bioma/costa (4×/s chega) e motor/ambiente todas as frames
+  bumpCooldown -= dt;
+  if (car.bump > 2 && bumpCooldown <= 0) { sound.bump(car.bump); bumpCooldown = 0.3; }
+  biomeT -= dt;
+  if (biomeT <= 0) {
+    const { s, biome } = biomeAt(car.dir);
+    // perto da costa (ou em cima de uma ponte, s < 0) ouvem-se as ondas
+    here = { biome, coast: s < 0 ? 1 : 1 - THREE.MathUtils.smoothstep(s, 0, 0.12) };
+    biomeT = 0.25;
+  }
+  { const inp = teleport.overrideInput(input());
+    sound.update(dt, { speed: car.speed, throttle: inp.up ? 1 : 0, boost: !!inp.boost, biome: here.biome, coast: here.coast, t }); }
   sky.step(dt, t, car);
   followCamera(dt, first); first = false;
   for (const b of beacons) b.update(t, car.dir, dt);   // anima os monumentos

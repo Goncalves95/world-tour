@@ -10,6 +10,6 @@
 | Playwright (playwright-core) | só como ferramenta de desenvolvimento, fora do repositório: screenshots e medições automáticas em Chrome | Apache-2.0 |
 | Claude (Anthropic), via Claude Code | assistente de IA: planeamento, scaffolding e implementação de partes do código (incluindo os shaders de iluminação do terreno e do pelo, a partir da v0.2), sob a direção e revisão do autor. O autor percebe e sabe explicar todo o código entregue; as notas técnicas são escritas pelo autor | n/a |
 
-Modelos 3D, texturas e sons: nenhum até agora (tudo procedural). O texto das placas e os carimbos do passaporte são desenhados em canvas 2D com a fonte monoespaçada do sistema (nenhum ficheiro de fonte incluído).
+Modelos 3D, texturas e sons: nenhum (tudo procedural; o som é sintetizado em tempo real com a Web Audio API). O texto das placas e os carimbos do passaporte são desenhados em canvas 2D com a fonte monoespaçada do sistema (nenhum ficheiro de fonte incluído).
 
 Redes sociais (GitHub, Instagram, YouTube): só ligações em texto e símbolos genéricos desenhados por mim (`</>`, câmara, ▶ em canvas/SVG); nenhum logótipo oficial incluído.

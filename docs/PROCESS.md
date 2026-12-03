@@ -289,6 +289,18 @@ Formato: data · versão · o que mudou · decisões · becos sem saída · medi
 - Teste automático: limpar o progresso, visitar as 7 zonas com as teclas 1-7, confirmar o painel a 4/7 e o ecrã final a 7/7; sem erros na consola.
 - Screenshots: `docs/screenshots/2026-12-03-v2.4-carimbo.png`, `docs/screenshots/2026-12-03-v2.4-passaporte.png`, `docs/screenshots/2026-12-03-v2.4-volta-completa.png`
 
+## 2026-12-03 · v2.5 som procedural (Web Audio)
+- `apps/web/src/audio.js`: **todo o som é sintetizado** com a Web Audio API, sem ficheiros de áudio (nada a licenciar). Grafo: fontes (osciladores, ruído branco em buffer de 2 s em ciclo) → filtros biquad → ganhos → master. Os parâmetros mudam com `setTargetAtTime(alvo, agora, τ)`, uma aproximação exponencial ao alvo; saltos bruscos de amplitude ouvem-se como estalidos.
+- **Motor:** dente de serra + quadrado uma oitava abaixo → passa-baixo (Q=4). Frequência `f = (38 + 6.5·|v|)·(1.12 com turbo)` Hz; o corte do filtro abre com a velocidade e o acelerador; o volume sobe com ambos.
+- **Ambiente por bioma** (bioma e distância à costa amostrados 4×/s com `biomeAt`):
+  - vento = ruído num passa-banda (~450 Hz, frequência e nível a oscilar lentamente), forte nos polos e no deserto;
+  - ondas = ruído num passa-baixo de 520 Hz com ondulação `sin²(0.78t)` (período ~8 s), nível ∝ proximidade da costa (ou máximo numa ponte);
+  - grilos na planície (3 pulsos a ~4.6 kHz) e pássaros na floresta e nas ilhas tropicais (varrimentos rápidos 2-4 kHz para cima, às vezes duplos), agendados a intervalos aleatórios.
+- **Efeitos:** choque (ruído grave + "thump" de 90 → 40 Hz, intensidade ∝ velocidade do impacto, intervalo mínimo de 0.3 s); portal (ruído num passa-banda a varrer 200 → 3000 Hz ao partir e 3000 → 200 ao chegar); carimbo ("thunk" 170 → 55 Hz + estalido agudo). Cada efeito tem um envelope: rampa linear de subida e descida exponencial até 0.0001 (uma exponencial não pode chegar a 0).
+- **Regras do browser:** o `AudioContext` só pode tocar depois de um gesto do utilizador, por isso arranca na primeira tecla ou clique. Pausa quando o separador fica escondido (`visibilitychange`). Botão "♪ som" e tecla **M** para silenciar (preferência guardada).
+- **Verificação objetiva** (não é possível ouvir num teste automático): um analisador (`AnalyserNode`) ligado ao destino mede o nível RMS. Parado 0.020, a acelerar 0.034, silenciado 0.000, portal 0.034, floresta 0.018. O timbre e a mistura ainda têm de ser afinados de ouvido pelo Fernando.
+- Screenshot: `docs/screenshots/2026-12-03-v2.5-hud-som.png`
+
 ## A fazer
 - [x] Sky (cão) com pelo em shells (destaque 3) · falta: nota técnica, medir no portátil fraco
 - [x] Portal/teletransporte em shader (destaque 2) · falta: nota técnica, medir no portátil fraco
