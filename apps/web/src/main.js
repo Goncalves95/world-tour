@@ -94,7 +94,8 @@ function updateCard() {
   const z = near.zone;
   card.innerHTML = `<h2>${z.name}</h2><p>${z.tagline}</p>
     <p class="meta">papel: ${z.role} · ${z.date}</p>
-    ${z.stack.map((s) => `<span class="tag">${s}</span>`).join('')}`;
+    ${z.stack.map((s) => `<span class="tag">${s}</span>`).join('')}
+    ${z.url ? `<p><a href="${z.url}" target="_blank" rel="noopener">${z.url.replace(/^https?:\/\//, '')} ↗</a></p>` : ''}`;
   card.classList.remove('hidden');
 }
 

@@ -23,3 +23,5 @@ html, body { margin:0; height:100%; background:var(--bg); color:var(--fg);
 #card p { margin:4px 0; font-size:13px; color:var(--fg); }
 #card .meta { color:var(--mute); font-size:12px; }
 #card .tag { display:inline-block; margin:6px 6px 0 0; padding:2px 8px; border:1px solid var(--line); border-radius:3px; font-size:11px; }
+#card a { color:var(--accent); font-size:12px; text-decoration:none; }
+#card a:hover { text-decoration:underline; }
