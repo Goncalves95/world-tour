@@ -1,7 +1,7 @@
 [
   { "id": "inkflow", "name": "InkFlow CRM", "tagline": "SaaS CRM para estúdios de tatuagem", "lat": 35, "lon": 20,
     "stack": ["React", "TypeScript", "Node.js", "MongoDB Atlas"],
-    "role": "cocriador com o Rai (Raigon Lab) · full stack", "date": "A CONFIRMAR",
+    "role": "cocriador com o Rai (Raigon Lab) · full stack", "date": "~03/2026",
     "url": "https://inkflow-frontend-upmd.onrender.com/" },
   { "id": "lumen", "name": "Lumen Finance", "tagline": "Plataforma fintech de decisão", "lat": -10, "lon": 85,
     "stack": ["Java 21", "Spring Boot", "Next.js", "React Native"],
