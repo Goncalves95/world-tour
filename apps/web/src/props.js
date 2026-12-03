@@ -76,6 +76,7 @@ const ODDS = {
   forest: [['pine', 0.42], ['rock', 0.03]],
   plains: [['round', 0.06], ['rock', 0.03]],
   desert: [['cactus', 0.04], ['rock', 0.08]],
+  isle: [['rock', 0.05]],
 };
 
 export function scatterProps({ zones, avoid = [], N = 12000, seed = 7 }) {

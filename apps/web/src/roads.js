@@ -20,6 +20,7 @@ import { world } from './world.js';
 export const ROUTES = [
   ['inkflow', 'lumen'], ['elite', 'energy'], ['onlydevs', 'future'],     // dentro de cada continente
   ['lumen', 'elite'], ['energy', 'onlydevs'], ['future', 'inkflow'],     // entre continentes (pontes)
+  ['inkflow', 'contacts'],                                               // ponte para a ilha do farol (polo norte)
 ];
 const STEP = 0.5, HALF = 1.6, BRIDGE_H = 0.7, SLOPE = 0.12, LIFT = 0.1, RAIL_H = 0.35;
 const ASPHALT = new THREE.Color(0x2b2b31), DECK = new THREE.Color(0x6b5238), RAIL = new THREE.Color(0x8a6a48);
@@ -125,7 +126,9 @@ export function buildRoads(beacons) {
   const at = (c, e1, e2, r, th) => c.clone().addScaledVector(e1, Math.cos(th) * r / RADIUS)
     .addScaledVector(e2, Math.sin(th) * r / RADIUS).normalize();
   for (const { dir: c } of beacons) {
-    const e1 = new THREE.Vector3(0, 1, 0).cross(c).normalize(), e2 = new THREE.Vector3().crossVectors(c, e1);
+    // base do plano tangente; no polo, (0,1,0)×c ≈ 0 → usar outro eixo de referência
+    const ref = Math.abs(c.y) > 0.99 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
+    const e1 = ref.cross(c).normalize(), e2 = new THREE.Vector3().crossVectors(c, e1);
     const S = 48, radii = [RB_IN - 0.25, RB_IN, RB_MID, RB_OUT];
     const ring = [];   // ring[j][s] = índice do vértice
     radii.forEach((r, j) => {

@@ -299,7 +299,104 @@ function future() {
   };
 }
 
-const BUILDERS = { inkflow, lumen, elite, energy, onlydevs, future };
+// ---------------------------------------------------------------------------
+// Farol dos Contactos — farol às riscas com dois fachos a rodar + 3 painéis (GitHub, Instagram, YouTube)
+// Os painéis usam SÍMBOLOS GENÉRICOS desenhados em canvas (</>, câmara, ▶) nas cores de cada rede,
+// não os logótipos oficiais (regra de autoria: nada de marcas de terceiros como asset).
+// ---------------------------------------------------------------------------
+function socialTexture(kind, label, handle) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 320;
+  const x = c.getContext('2d');
+  const bg = { github: '#24292f', instagram: '#c13584', youtube: '#cc1f1f' }[kind];
+  x.fillStyle = '#111114'; x.fillRect(0, 0, 256, 320);
+  x.fillStyle = bg; x.beginPath(); x.roundRect(14, 14, 228, 228, 28); x.fill();
+  x.strokeStyle = '#ffffff'; x.fillStyle = '#ffffff'; x.lineWidth = 12; x.lineCap = 'round'; x.lineJoin = 'round';
+  if (kind === 'github') {                       // </>
+    x.beginPath(); x.moveTo(92, 80); x.lineTo(52, 128); x.lineTo(92, 176); x.stroke();
+    x.beginPath(); x.moveTo(164, 80); x.lineTo(204, 128); x.lineTo(164, 176); x.stroke();
+    x.beginPath(); x.moveTo(142, 70); x.lineTo(114, 186); x.stroke();
+  } else if (kind === 'instagram') {             // câmara fotográfica clássica: corpo, lente, flash
+    x.beginPath(); x.roundRect(48, 88, 160, 104, 14); x.stroke();
+    x.beginPath(); x.roundRect(82, 66, 52, 24, 6); x.stroke();
+    x.beginPath(); x.arc(128, 140, 32, 0, Math.PI * 2); x.stroke();
+    x.beginPath(); x.arc(184, 108, 6, 0, Math.PI * 2); x.fill();
+  } else {                                       // ▶ dentro de um círculo
+    x.beginPath(); x.arc(128, 128, 72, 0, Math.PI * 2); x.stroke();
+    x.beginPath(); x.moveTo(110, 92); x.lineTo(166, 128); x.lineTo(110, 164); x.closePath(); x.fill();
+  }
+  x.fillStyle = '#e4e4e7'; x.textAlign = 'center';
+  x.font = 'bold 30px ui-monospace, Consolas, monospace'; x.fillText(label, 128, 276);
+  x.fillStyle = '#ff4500'; x.font = '20px ui-monospace, Consolas, monospace'; x.fillText(handle, 128, 304);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return t;
+}
+
+function contacts() {
+  const g = new THREE.Group();
+  // torre: tronco de cone com riscas horizontais (cor por vértice consoante a altura)
+  const H = 4.2;
+  const towerGeo = new THREE.CylinderGeometry(0.4, 0.6, H, 12, 12).translate(0, H / 2, 0).toNonIndexed();
+  const tp = towerGeo.attributes.position, tc = new Float32Array(tp.count * 3);
+  const cA = new THREE.Color(ORANGE), cB = new THREE.Color(0xf1e6d2);
+  for (let f = 0; f < tp.count; f += 3) {
+    const y = (tp.getY(f) + tp.getY(f + 1) + tp.getY(f + 2)) / 3;     // altura do centro da face
+    const c = Math.floor(y / (H / 6)) % 2 ? cA : cB;                     // 6 riscas
+    for (let k = 0; k < 3; k++) tc.set([c.r, c.g, c.b], (f + k) * 3);
+  }
+  towerGeo.setAttribute('color', new THREE.BufferAttribute(tc, 3));
+  g.add(mesh(towerGeo, lit(0xffffff, { vertexColors: true, roughness: 0.6 })));
+  // varanda, lanterna (vidro aceso), cúpula
+  g.add(mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.1, 14), lit(0x2b2b31), 0, H + 0.05, 0));
+  g.add(mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.6, 10), glow(0xffe7a3), 0, H + 0.4, 0));
+  g.add(mesh(new THREE.ConeGeometry(0.46, 0.5, 10), lit(0x2b2b31), 0, H + 0.95, 0));
+  // dois fachos opostos: cones longos com o bico na lanterna; alfa desvanece ao longo do comprimento
+  const L = 22;
+  const beamMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    vertexShader: /* glsl */ `
+      varying float vT; varying vec3 vW;
+      void main() {
+        vT = uv.y;
+        vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz;
+        gl_Position = projectionMatrix * viewMatrix * w;
+      }`,
+    // uv.y do ConeGeometry: 1 no bico (lanterna) → 0 na base (ponta do facho)
+    // (as diretivas #include têm de estar numa linha própria: são do pré-processador do GLSL)
+    fragmentShader: /* glsl */ `
+      varying float vT; varying vec3 vW;
+      void main() {
+        // desvanece ao longo do facho e PERTO DA CÂMARA (quando o facho passa pela câmara,
+        // ofuscava o ecrã inteiro — v2.0a)
+        float a = pow(vT, 1.6) * 0.28 * smoothstep(4.0, 14.0, distance(cameraPosition, vW));
+        gl_FragColor = vec4(vec3(1.0, 0.86, 0.55) * a, 1.0);
+        #include <colorspace_fragment>
+      }`,
+  });
+  // translate(0, −L/2): bico na origem, base em y = −L; rotateZ(π/2): (x, y) → (−y, x), aponta para +x
+  const beamGeo = new THREE.ConeGeometry(1.6, L, 16, 1, true).translate(0, -L / 2, 0).rotateZ(Math.PI / 2);
+  const beams = new THREE.Group(); beams.position.y = H + 0.4;
+  const b1 = mesh(beamGeo, beamMat); const b2 = mesh(beamGeo, beamMat); b2.rotation.y = Math.PI;
+  beams.add(b1, b2); g.add(beams);
+  // painéis das redes, à volta da base, virados para fora
+  [['github', 'GitHub', 'Goncalves95'], ['instagram', 'Instagram', '@iamfernandodev'], ['youtube', 'YouTube', '@iamfernandodev']]
+    .forEach(([kind, label, handle], i) => {
+      const a = (i / 3) * Math.PI * 2 + Math.PI / 6;
+      const p = new THREE.Group();
+      p.position.set(Math.cos(a) * 1.45, 0, Math.sin(a) * 1.45);
+      p.rotation.y = -a + Math.PI / 2;                                     // face (+z local) para fora
+      p.add(mesh(new THREE.BoxGeometry(0.08, 0.9, 0.08), lit(0x3a3a40), 0, 0.45, -0.03));
+      const tex = socialTexture(kind, label, handle);
+      const m = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.6, roughness: 0.7 });
+      p.add(mesh(new THREE.BoxGeometry(0.8, 1.0, 0.05), m, 0, 1.4, 0));
+      g.add(p);
+    });
+  return {
+    group: g,
+    update(t) { beams.rotation.y = t * 0.8; },       // ~7.9 s por volta
+  };
+}
+
+const BUILDERS = { inkflow, lumen, elite, energy, onlydevs, future, contacts };
 
 // Monumento para uma zona (ou um simples obelisco se o id não tiver monumento próprio).
 export function buildLandmark(zoneId) {

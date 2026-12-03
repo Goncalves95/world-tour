@@ -244,6 +244,17 @@ Formato: data · versão · o que mudou · decisões · becos sem saída · medi
 - Mesmo fade exponencial das luzes de marcha-atrás (~0.1 s); as duas foram juntas numa só função, `_animateLights`.
 - Screenshot: `docs/screenshots/2026-12-03-v1.9-luzes-travao.png`
 
+## 2026-12-03 · v2.0 Farol dos Contactos (redes sociais)
+- Pergunta do Fernando: onde pôr as redes sociais (GitHub, Instagram, YouTube) de forma natural? Proposta aprovada: um **farol numa ilha no polo norte**. O polo era mar, entre os três continentes, e vê-se bem da órbita. A metáfora encaixa: as zonas são "faróis" de projetos e este é o farol para falar comigo.
+- Ilha = 4.º "continente" pequeno (r = 13°) com o mesmo sistema de continentalidade; ponte a partir da InkFlow (Planície). Os contactos vivem em `content/zones.json` como mais uma zona com uma lista `links` (fonte única: API e fallback); a tecla **7** viaja até lá.
+- **Farol:** tronco de cone com 6 riscas laranja/creme (cor por face consoante a altura do centro da face), varanda, lanterna emissiva e cúpula. **Dois fachos** a rodar (~7.9 s por volta): cones abertos com o bico na lanterna (`translate(0, −L/2)` + `rotateZ(π/2)`), em mistura aditiva; o alfa desvanece ao longo do facho (`uv.y` do cone: 1 no bico, 0 na base) e perto da câmara.
+- **Painéis:** três placas à volta da base, com símbolos **genéricos** desenhados em canvas 2D nas cores de cada rede (`</>`, câmara fotográfica clássica, ▶ num círculo), nome e utilizador. **Não usei os logótipos oficiais** (regra de autoria). O cartão da zona lista os três links clicáveis.
+- **HUD:** três ícones SVG (os mesmos símbolos genéricos), sempre clicáveis por baixo do título. Quem avalia chega às redes sem conduzir até ao polo.
+- **Correu mal 1:** o shader do facho não compilava. Escrevi `#include <colorspace_fragment>` na mesma linha que o resto do código, e as diretivas do pré-processador do GLSL têm de estar numa linha própria.
+- **Correu mal 2:** quando passava pela câmara, o facho ofuscava o ecrã inteiro. Baixei a intensidade, estreitei o cone (raio 2.2 → 1.6) e acrescentei `smoothstep(4, 14, distância à câmara)`.
+- **Correu mal 3:** o cartão das zonas já não abria ao chegar pelo portal. Desde as rotundas (v1.4), o carro para a ~6.8 u do centro e o limite era 5 u. Passou para 7 u, o que cobre toda a rotunda.
+- Screenshots: `docs/screenshots/2026-12-03-v2.0-farol-contactos.png`, `docs/screenshots/2026-12-03-v2.0-ilha-polo-orbita.png`
+
 ## A fazer
 - [x] Sky (cão) com pelo em shells (destaque 3) · falta: nota técnica, medir no portátil fraco
 - [x] Portal/teletransporte em shader (destaque 2) · falta: nota técnica, medir no portátil fraco

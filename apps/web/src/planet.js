@@ -47,6 +47,8 @@ export const CONTINENTS = [
   { id: 'plains', name: 'Planície', lat: 25, lon: 30, r: 46 },
   { id: 'forest', name: 'Floresta', lat: 25, lon: 150, r: 46 },
   { id: 'desert', name: 'Deserto', lat: 25, lon: -90, r: 46 },
+  // ilha pequena no polo norte (mar entre os três continentes): o Farol dos Contactos
+  { id: 'isle', name: 'Ilha do Farol', lat: 90, lon: 0, r: 13 },
 ].map((c) => ({ ...c, dir: latLonToDir(c.lat, c.lon), rRad: THREE.MathUtils.degToRad(c.r) }));
 
 // "Continentalidade" s de cada continente: (r − ângulo ao centro) / r → 1 no centro, 0 na costa,
@@ -73,6 +75,7 @@ export function heightAt(d) {
   let h = 0.12 + 0.35 * sstep(s, 0, 0.5);                         // o terreno sobe para o interior
   if (biome === 'plains') h += (fbm3(d.x * 14, d.y * 14, d.z * 14) - 0.47) * 0.25 * inland;
   else if (biome === 'forest') h += (fbm3(d.x * 10 + 5, d.y * 10, d.z * 10) - 0.47) * 0.7 * inland;
+  else if (biome === 'isle') h += (fbm3(d.x * 18, d.y * 18, d.z * 18) - 0.47) * 0.2 * inland;
   else {
     // dunas: cristas paralelas |sin|² (comprimento de onda 2πR/40 ≈ 6.3 u), torcidas pelo ruído
     const w = fbm3(d.x * 6, d.y * 6, d.z * 6 + 9);
@@ -105,6 +108,7 @@ const PAL = {
   plains: new THREE.Color(0x7a9a45), plainsHi: new THREE.Color(0x9bb35a),
   forest: new THREE.Color(0x2c5a2e), forestHi: new THREE.Color(0x3f7038),
   desert: new THREE.Color(0xc89a5a), desertHi: new THREE.Color(0xe0b878),
+  isle: new THREE.Color(0x5f7f4a), isleHi: new THREE.Color(0x7d9a5c),
 };
 
 function faceColor(c, col) {

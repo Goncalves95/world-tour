@@ -11,3 +11,5 @@
 | Claude (Anthropic), via Claude Code | assistente de IA: planeamento, scaffolding e implementação de partes do código (incluindo os shaders de iluminação do terreno e do pelo, a partir da v0.2), sob a direção e revisão do autor. O autor percebe e sabe explicar todo o código entregue; as notas técnicas são escritas pelo autor | n/a |
 
 Modelos 3D, texturas e sons: nenhum até agora (tudo procedural). O texto das placas é desenhado em canvas 2D com a fonte monoespaçada do sistema (nenhum ficheiro de fonte incluído).
+
+Redes sociais (GitHub, Instagram, YouTube): só ligações em texto e símbolos genéricos desenhados por mim (`</>`, câmara, ▶ em canvas/SVG); nenhum logótipo oficial incluído.

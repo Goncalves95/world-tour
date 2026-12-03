@@ -20,5 +20,12 @@
     "role": "autor único · loja e marca", "date": "07/2025–em curso",
     "url": "https://onlydevs.shop" },
   { "id": "future", "name": "Destino por visitar", "tagline": "Mestrado, Brasil, o resto do mundo...", "lat": 5, "lon": -75,
-    "stack": [], "role": "placeholder", "date": "2027+", "url": "" }
+    "stack": [], "role": "placeholder", "date": "2027+", "url": "" },
+  { "id": "contacts", "name": "Farol dos Contactos", "tagline": "Onde me encontrar fora deste planeta", "lat": 90, "lon": 0,
+    "stack": [], "role": "", "date": "", "url": "",
+    "links": [
+      { "label": "GitHub", "handle": "Goncalves95", "url": "https://github.com/Goncalves95" },
+      { "label": "Instagram", "handle": "@iamfernandodev", "url": "https://www.instagram.com/iamfernandodev" },
+      { "label": "YouTube", "handle": "@iamfernandodev", "url": "https://www.youtube.com/@iamfernandodev" }
+    ] }
 ]

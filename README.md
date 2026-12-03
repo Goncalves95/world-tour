@@ -16,7 +16,7 @@ O frontend funciona também sem a API (usa `content/zones.json` como fallback).
 
 ## Controlos
 WASD / setas conduzir · Shift turbo · Q alterna qualidade alta/baixa (pixel ratio e nº de cascas do pelo) ·
-C câmara do Sky (esquerda/direita) · V vista orbital · 1-6 viajar para uma zona (portal) · rato: arrastar roda a câmara, roda faz zoom (volta para trás do carro ao arrancar).
+C câmara do Sky (esquerda/direita) · V vista orbital · 1-7 viajar para uma zona (portal; 7 = Farol dos Contactos) · rato: arrastar roda a câmara, roda faz zoom (volta para trás do carro ao arrancar).
 
 Medição: o HUD mostra FPS e o tempo de GPU por frame (timer queries); `?shells=N` força o nº de cascas do pelo; `?portal=hold` mantém um portal aberto; `?cam=altura,distância,olharÀFrente` muda a câmara.
 

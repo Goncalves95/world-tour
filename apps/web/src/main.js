@@ -254,12 +254,20 @@ function drawRadar(t) {
 function updateCard() {
   let near = null;
   for (const b of beacons) {
-    if (car.dir.angleTo(b.dir) * RADIUS < 5) near = b;
+    // < 7 u: o cartão abre ao entrar na rotunda (anel exterior a 5.4 u; o teletransporte para a ~6.8 u)
+    if (car.dir.angleTo(b.dir) * RADIUS < 7) near = b;
   }
   if (near === active) return;
   active = near;
   if (!near) { card.classList.add('hidden'); return; }
   const z = near.zone;
+  if (z.links) {
+    // zona de contactos: em vez de papel/stack, a lista de redes (links clicáveis)
+    card.innerHTML = `<h2>${z.name}</h2><p>${z.tagline}</p>
+      ${z.links.map((l) => `<p><a href="${l.url}" target="_blank" rel="noopener">${l.label} · ${l.handle} ↗</a></p>`).join('')}`;
+    card.classList.remove('hidden');
+    return;
+  }
   card.innerHTML = `<h2>${z.name}</h2><p>${z.tagline}</p>
     <p class="meta">papel: ${z.role} · ${z.date}</p>
     ${z.stack.map((s) => `<span class="tag">${s}</span>`).join('')}
