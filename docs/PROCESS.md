@@ -39,9 +39,22 @@ Formato: data · versão · o que mudou · decisões · becos sem saída · medi
 - Limitações conhecidas: os "degraus" entre cascas veem-se de raspão; há algum cintilar dos pelos ao longe (células de ~1-2 px); o pelo não recebe a luz dos faróis do carro nem das luzes pontuais (o ShaderMaterial só usa lua e hemisférica).
 - Screenshots: `docs/screenshots/2026-12-03-v0.3-sky-pelo.png`, `docs/screenshots/2026-12-03-v0.3-sky-movimento.png`
 
+## 2026-12-03 · v0.4 Sky como husky siberiana (aparência real)
+- Conteúdo: data do InkFlow ~03/2026 (aproximada).
+- Manto de husky com cores por vértice (preto, cinza, branco): sela preta no dorso, flancos cinza, barriga, patas e peito brancos; boné escuro, máscara branca e risca na testa; cauda escura por cima com ponta branca, enrolada sobre o dorso. As fronteiras usam `smoothstep` em vez de cortes secos, para não ficarem serrilhadas ao nível dos vértices.
+- **Olhos com heterocromia, como o Sky verdadeiro**: esquerdo azul; direito castanho com um setor azul de 15% da íris. É um shader próprio: para cada fragmento na esfera do olho, θ = ângulo ao eixo do olhar (pupila, íris, anel do limbo, contorno escuro) e φ = `atan(y,x)` à volta do eixo. O setor azul é `fract((φ+π)/2π + rotação) < 0.15`. Estrias radiais com hash em φ e brilho (catchlight) fixo.
+- Comprimento do pelo por vértice (o `furScale` passou a aceitar uma função): pelo curto na cara (0.3) para não tapar os olhos.
+- Tecla C passou a ter 3 estados: carro, Sky pelo lado esquerdo, Sky pelo lado direito (para mostrar os dois olhos no vídeo).
+- **Correu mal 1:** com os olhos a olhar para -Z, de lado via-se só o contorno escuro (`docs/screenshots/2026-12-03-v0.4a-olhos-de-frente.png`). Rodei cada olho 0.5 rad para fora, como num cão real, e aumentei a íris (θ até 0.8).
+- **Correu mal 2:** de perto, com espessura 1.7, os pelos vizinhos fundiam-se e pareciam escamas de pinha. Passei para espessura 1.1 e densidade 26: fios mais separados.
+- **Correu mal 3:** o brilho estava deslocado para -X no espaço do olho; no olho direito (rodado para o outro lado) ficava escondido. Centrei-o em cima.
+- **Correu mal 4:** o rim laranja no pelo preto ficava avermelhado ("sangue"). Baixei-o de 0.18 para 0.1.
+- Medição: GPU 2.3-2.9 ms por frame na câmara C (32 cascas, 1280×720), na mesma ordem da v0.3.
+- Screenshots: `docs/screenshots/2026-12-03-v0.4-sky-husky.png`, `docs/screenshots/2026-12-03-v0.4-sky-olhos-heterocromia.png`, `docs/screenshots/2026-12-03-v0.4-sky-husky-corrida.png`
+
 ## A fazer
-- [x] Sky (cão) com pelo em shells (destaque 3) · falta: cores reais do Sky, nota técnica, medir no portátil fraco
+- [x] Sky (cão) com pelo em shells (destaque 3) · falta: nota técnica, medir no portátil fraco
 - [ ] Portal/teletransporte em shader (destaque 2)
 - [ ] Zona-cozinha, som, ecrã de carregamento final
-- [x] Papéis e datas reais em content/zones.json (falta: data do InkFlow; confirmar datas com ~)
+- [x] Papéis e datas reais em content/zones.json (confirmar datas com ~)
 - [ ] Notas técnicas dos destaques em docs/

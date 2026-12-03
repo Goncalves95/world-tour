@@ -34,14 +34,14 @@ const car = new Car();
 scene.add(car.mesh);
 const sky = new Sky();
 scene.add(sky.mesh);
-let skyCam = false; // tecla C: câmara de perto no Sky (para ver o pelo)
+let skyCam = 0; // tecla C: 0 = carro, 1 = Sky lado esquerdo, 2 = Sky lado direito (ver pelo e olhos)
 
 // --- input ---
 const keys = new Set();
 addEventListener('keydown', (e) => {
   keys.add(e.code);
   if (e.code === 'KeyQ') { lowQuality = !lowQuality; applyQuality(); }
-  if (e.code === 'KeyC') skyCam = !skyCam;
+  if (e.code === 'KeyC') skyCam = (skyCam + 1) % 3;
 });
 addEventListener('keyup', (e) => keys.delete(e.code));
 const input = () => ({
@@ -64,7 +64,7 @@ function followCamera(dt, first) {
   const desired = skyCam
     // de perto, ao lado do Sky e ligeiramente à frente, para se ver a silhueta do pelo
     ? tmp.copy(sky.position).addScaledVector(sky.dir, 1.1)
-        .addScaledVector(new THREE.Vector3().crossVectors(sky.fwd, sky.dir), -2.6)
+        .addScaledVector(new THREE.Vector3().crossVectors(sky.fwd, sky.dir), skyCam === 1 ? -2.6 : 2.6)
         .addScaledVector(sky.fwd, 1.4)
     : tmp.copy(car.position).addScaledVector(car.dir, 5.5).addScaledVector(car.fwd, -11);
   const k = first ? 1 : 1 - Math.exp(-6 * dt);       // suavização independente do framerate

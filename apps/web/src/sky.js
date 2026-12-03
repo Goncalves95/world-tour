@@ -25,14 +25,18 @@ export const FUR = {
   shellsHigh: 32,
   shellsLow: 12,
   length: 0.09,     // comprimento do pelo em unidades do MUNDO (é somado depois da modelMatrix)
-  density: 20,      // pelos por unidade do modelo, em cada eixo de UV (cão escalado 0.6 → célula ≈ 0.03 u)
-  thickness: 1.7,   // raio do pelo na raiz, em "meias células" (>1 = pelos sobrepõem-se = denso)
+  density: 26,      // pelos por unidade do modelo, em cada eixo de UV (cão escalado 0.6 → célula ≈ 0.03 u)
+  thickness: 1.1,   // raio do pelo na raiz, em "meias células" (1.7 fundia pelos vizinhos em "escamas")
 };
 
-// Cores (placeholder até o Fernando descrever o Sky): manto cinza-azulado, peito/focinho creme.
-const COAT = new THREE.Color(0x6b6e78);
-const LIGHT = new THREE.Color(0xe8e2d6);
-const DARK = new THREE.Color(0x2b2c31);
+// Sky é uma husky siberiana: manto branco, cinza e preto.
+// Padrão típico: dorso/"sela" preto, flancos cinza, barriga/patas/peito brancos,
+// boné escuro na cabeça com máscara branca e uma risca escura na testa.
+const BLACK = new THREE.Color(0x1f2024);
+const GREY = new THREE.Color(0x7c7f87);
+const WHITE = new THREE.Color(0xeeeeea);
+// Mistura suave entre duas cores numa faixa [a,b] (evita fronteiras serrilhadas entre vértices).
+const band = (c1, c2, x, a, b) => c1.clone().lerp(c2, THREE.MathUtils.smoothstep(x, a, b));
 
 const furVertex = /* glsl */ `
 attribute vec3 furColor;
@@ -106,7 +110,7 @@ void main() {
   vec3 col = vCol * tip * (mix(uGround, uSky, hemi) + uMoon * diff) * ao;
 
   vec3 V = normalize(cameraPosition - vWP);
-  col += uRimColor * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 4.0) * 0.18 * vH;
+  col += uRimColor * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 4.0) * 0.1 * vH;
 
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
@@ -140,6 +144,61 @@ const furMaterial = new THREE.ShaderMaterial({
 // merge() clona; queremos os NOSSOS objetos partilhados, por isso juntamos por referência.
 Object.assign(furMaterial.uniforms, furUniforms);
 
+// ---------------------------------------------------------------------------
+//  Olho procedural: tudo calculado a partir da posição na esfera do olho.
+//  O olho olha para -Z. Para cada fragmento p (unitário, espaço do olho):
+//    θ = ângulo entre p e o eixo do olhar  → pupila (θ pequeno), íris, contorno
+//    φ = atan(p.y, p.x), ângulo À VOLTA do eixo → permite um SETOR da íris
+//  Heterocromia setorial = parte da íris (fração uSector de 2π) com outra cor.
+// ---------------------------------------------------------------------------
+const IRIS_BLUE = new THREE.Color(0x7cc4f0);
+const IRIS_BROWN = new THREE.Color(0x6a3c1c);
+function eyeMaterial(baseIsBrown, sector) {
+  return new THREE.ShaderMaterial({
+    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
+      uBase: { value: baseIsBrown ? IRIS_BROWN : IRIS_BLUE },
+      uOther: { value: baseIsBrown ? IRIS_BLUE : IRIS_BROWN },
+      uSector: { value: baseIsBrown ? sector : 0.0 },   // fração da íris com a "outra" cor
+    }]),
+    fog: true,
+    vertexShader: /* glsl */ `
+      varying vec3 vP;
+      #include <fog_pars_vertex>
+      void main() {
+        vP = normalize(position);
+        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uBase, uOther;
+      uniform float uSector;
+      varying vec3 vP;
+      #include <common>
+      #include <fog_pars_fragment>
+      float hash11(float x) { return fract(sin(x * 91.3458) * 47453.5453); }
+      void main() {
+        float theta = acos(clamp(-vP.z, -1.0, 1.0));     // 0 no centro do olhar
+        float phi = atan(vP.y, vP.x);                     // [-π, π]
+        float u = fract((phi + PI) / (2.0 * PI) + 0.62);  // [0,1) à volta; +0.62 roda o setor para cima/fora
+        vec3 iris = (u < uSector) ? uOther : uBase;
+        // estrias radiais: variação ao longo de φ (como as fibras da íris)
+        iris *= 0.75 + 0.35 * hash11(floor(phi * 18.0));
+        // anel escuro no limite da íris (limbo) e pupila preta
+        iris *= 1.0 - smoothstep(0.6, 0.8, theta) * 0.7;
+        vec3 col = mix(vec3(0.0), iris, smoothstep(0.2, 0.25, theta));
+        col = mix(col, vec3(0.01), smoothstep(0.8, 0.86, theta)); // contorno escuro (huskies têm "eyeliner")
+        // brilho (catchlight): ponto branco fixo no espaço do olho, centrado em cima (serve aos dois olhos)
+        float glint = smoothstep(0.985, 0.995, dot(vP, normalize(vec3(0.0, 0.45, -1.0))));
+        col += vec3(glint);
+        gl_FragColor = vec4(col, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+        #include <fog_fragment>
+      }`,
+  });
+}
+
 // Constrói uma peça com pelo a partir de uma geometria-base.
 //  uvScale: converte UV [0,1] em "unidades de superfície" (perímetro × comprimento),
 //  para a densidade de pelos ser parecida em peças de tamanhos diferentes.
@@ -154,7 +213,9 @@ function furPiece(baseGeo, color, uvScale, furScale = 1) {
     cols.set([c.r, c.g, c.b], i * 3);
   }
   baseGeo.setAttribute('furColor', new THREE.BufferAttribute(cols, 3));
-  baseGeo.setAttribute('furScale', new THREE.BufferAttribute(new Float32Array(n).fill(furScale), 1));
+  const fs = new Float32Array(n);
+  for (let i = 0; i < n; i++) fs[i] = typeof furScale === 'function' ? furScale(baseGeo.attributes.position, i) : furScale;
+  baseGeo.setAttribute('furScale', new THREE.BufferAttribute(fs, 1));
   const geo = new THREE.InstancedBufferGeometry().copy(baseGeo);
   geo.instanceCount = furUniforms.uShells.value;
   // o pelo sai fora da bounding sphere da malha-base: alargar para o frustum culling não cortar
@@ -196,36 +257,50 @@ export class Sky {
     const bodyGeo = new THREE.SphereGeometry(0.5, 28, 18).scale(0.55 / 0.5, 0.5 / 0.5, 0.95 / 0.5);
     const body = furPiece(bodyGeo, (p, i) => {
       const y = p.getY(i), z = p.getZ(i);
-      return (y < -0.15 || (z < -0.55 && y < 0.2)) ? LIGHT : COAT;
+      if (z < -0.6 && y < 0.25) return WHITE;               // peito
+      // de baixo para cima: branco (barriga) → cinza (flancos) → preto (dorso)
+      return y < 0.15 ? band(WHITE, GREY, y, -0.25, -0.05) : band(GREY, BLACK, y, 0.2, 0.38);
     }, [2 * PI * 0.6, PI * 0.8]);
     body.position.set(0, 0.95, 0);
 
     const head = new THREE.Group();
     head.position.set(0, 1.35, -0.85);
-    const skull = furPiece(new THREE.SphereGeometry(0.32, 22, 16), (p, i) =>
-      (p.getY(i) < -0.05 && p.getZ(i) < 0) ? LIGHT : COAT, [2 * PI * 0.32, PI * 0.32], 0.7);
+    const skull = furPiece(new THREE.SphereGeometry(0.32, 28, 20), (p, i) => {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      if (z > 0.05 || y > 0.1) return z > 0.15 ? BLACK : band(GREY, BLACK, y, 0.1, 0.18); // boné/nuca
+      if (z < 0 && Math.abs(x) < 0.05 && y > 0.04) return GREY;  // risca na testa entre os olhos
+      return WHITE;                                              // máscara
+    }, [2 * PI * 0.32, PI * 0.32],
+    // pelo curto na cara para não tapar os olhos; mais comprido no resto da cabeça
+    (p, i) => (p.getZ(i) < -0.12 ? 0.3 : 0.7));
     const snoutGeo = new THREE.SphereGeometry(0.17, 16, 12).scale(1, 0.85, 1.6);
-    const snout = furPiece(snoutGeo, LIGHT, [2 * PI * 0.17, PI * 0.2], 0.4);
+    const snout = furPiece(snoutGeo, (p, i) => (p.getY(i) > 0.1 && p.getZ(i) > -0.1 ? GREY : WHITE), [2 * PI * 0.17, PI * 0.2], 0.4);
     snout.position.set(0, -0.1, -0.3);
     const earGeo = new THREE.ConeGeometry(0.12, 0.32, 10, 3);
-    const earL = furPiece(earGeo.clone(), DARK, [2 * PI * 0.12, 0.32], 0.35);
-    const earR = furPiece(earGeo, DARK, [2 * PI * 0.12, 0.32], 0.35);
+    const earL = furPiece(earGeo.clone(), BLACK, [2 * PI * 0.12, 0.32], 0.35);
+    const earR = furPiece(earGeo, BLACK, [2 * PI * 0.12, 0.32], 0.35);
     earL.position.set(-0.17, 0.3, 0.02); earL.rotation.z = 0.25;
     earR.position.set(0.17, 0.3, 0.02); earR.rotation.z = -0.25;
     // olhos e nariz: sem pelo, material normal
     const black = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.25 });
     const nose = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 8), black);
     nose.position.set(0, -0.08, -0.58);
-    const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), black);
-    const eyeR = eyeL.clone();
-    eyeL.position.set(-0.13, 0.06, -0.27); eyeR.position.set(0.13, 0.06, -0.27);
+    // Heterocromia do Sky: um olho azul; o outro castanho com um setor azul (15% da íris).
+    const eyeGeo = new THREE.SphereGeometry(0.06, 20, 14);
+    const eyeL = new THREE.Mesh(eyeGeo, eyeMaterial(0.0, 1.0));   // olho esquerdo do Sky: azul
+    const eyeR = new THREE.Mesh(eyeGeo, eyeMaterial(1.0, 0.15));  // direito: castanho + 15% azul
+    // colocados um pouco FORA do crânio (raio 0.32), na direção do olhar, para o pelo não os tapar
+    eyeL.position.set(-0.13, 0.07, -0.27).normalize().multiplyScalar(0.33);
+    eyeR.position.set(0.13, 0.07, -0.27).normalize().multiplyScalar(0.33);
+    // rodar ~30° para fora: Ry(θ)·(0,0,-1) = (-sin θ, 0, -cos θ) → θ>0 vira o olhar para -X
+    eyeL.rotation.y = 0.5; eyeR.rotation.y = -0.5;
     head.add(skull, snout, earL, earR, nose, eyeL, eyeR);
 
     // Patas: geometria deslocada para o pivô ficar no topo (roda na "anca").
     const legs = [];
     for (const [x, z, phase] of [[-0.25, -0.5, 0], [0.25, -0.5, PI], [-0.25, 0.5, PI], [0.25, 0.5, 0]]) {
       const legGeo = new THREE.CylinderGeometry(0.1, 0.085, 0.65, 12, 4).translate(0, -0.325, 0);
-      const leg = furPiece(legGeo, (p, i) => (p.getY(i) < -0.45 ? LIGHT : COAT), [2 * PI * 0.1, 0.65], 0.6);
+      const leg = furPiece(legGeo, (p, i) => band(WHITE, GREY, p.getY(i), -0.25, -0.05), [2 * PI * 0.1, 0.65], 0.6);
       leg.position.set(x, 0.72, z);
       leg.userData.phase = phase; // trote: pares diagonais em fase
       legs.push(leg);
@@ -233,9 +308,13 @@ export class Sky {
 
     // Cauda: cone com pivô na base, inclinada para cima e para trás.
     const tailGeo = new THREE.ConeGeometry(0.09, 0.6, 10, 4).translate(0, 0.3, 0);
-    const tail = furPiece(tailGeo, (p, i) => (p.getY(i) > 0.45 ? LIGHT : COAT), [2 * PI * 0.09, 0.6], 1.4);
+    const tail = furPiece(tailGeo, (p, i) => {
+      const y = p.getY(i), z = p.getZ(i);
+      if (y > 0.48) return WHITE;                      // ponta branca
+      return z > 0 ? band(GREY, BLACK, y, 0.0, 0.3) : WHITE; // por cima escura, por baixo branca
+    }, [2 * PI * 0.09, 0.6], 1.4);
     tail.position.set(0, 1.15, 0.85);
-    tail.rotation.x = 0.9;
+    tail.rotation.x = 0.4; // cauda de husky: enrolada para cima, sobre o dorso
 
     g.add(body, head, tail, ...legs);
     this.parts = { body, head, tail, legs };
@@ -310,7 +389,7 @@ export class Sky {
     head.rotation.x = Math.sin(this.gait * 2) * 0.05 * run + (1 - run) * Math.sin(t * 1.3) * 0.08;
     // parado: abana a cauda depressa (contente); a correr: cauda mais baixa e calma
     tail.rotation.y = Math.sin(t * (run > 0.5 ? 4 : 13)) * (run > 0.5 ? 0.2 : 0.6);
-    tail.rotation.x = 0.9 - run * 0.5;
+    tail.rotation.x = 0.4 + run * 0.6;
   }
 
   _updateFurForces(t) {
