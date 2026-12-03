@@ -232,6 +232,12 @@ Formato: data · versão · o que mudou · decisões · becos sem saída · medi
 - **Correu mal 2:** de frente, a entrada de ar do capô juntava-se às duas riscas e formava um "H". Tirei a entrada de ar.
 - Screenshots: `docs/screenshots/2026-12-03-v1.7-carro-antes-depois.png`, `docs/screenshots/2026-12-03-v1.7-carro-frente.png`, `docs/screenshots/2026-12-03-v1.7-carro-janela-larga.png`
 
+## 2026-12-03 · v1.8 luzes de marcha-atrás
+- Duas luzes brancas no painel traseiro e um `SpotLight` virado para trás (alcance 10 u), que ilumina o chão atrás do carro.
+- Acendem quando o carro anda para trás (`v < −0.1`) **ou** quando se carrega em S com o carro (quase) parado (`v ≤ 0.1`), que é o momento em que se "mete a marcha-atrás" (antes de começar a recuar). Ao travar em andamento para a frente não acendem.
+- Fade exponencial (`rev += (alvo − rev)·(1 − e^(−20·dt))`, ~0.1 s): a cor do material é interpolada entre cinzento-apagado e branco, e a intensidade do foco vai de 0 a 30.
+- Screenshot: `docs/screenshots/2026-12-03-v1.8-luzes-marcha-atras.png`
+
 ## A fazer
 - [x] Sky (cão) com pelo em shells (destaque 3) · falta: nota técnica, medir no portátil fraco
 - [x] Portal/teletransporte em shader (destaque 2) · falta: nota técnica, medir no portátil fraco

@@ -5,6 +5,7 @@ import { world } from './world.js';
 // v1.1: R=40 (volta = 2π·40 ≈ 251 u). Na estrada MAX=13 (volta em ~19 s); fora de estrada só 70%
 // (terra/areia/relva): a estrada passa a valer a pena.
 const ACCEL = 15, BRAKE = 25, MAX = 13, TURBO = 1.8, TURN = 1.9, DRAG = 0.6, OFFROAD = 0.7;
+const REV_OFF = new THREE.Color(0x2a2a2e), REV_ON = new THREE.Color(0xffffff);
 const CAR_R = 1.25;  // raio de colisão (carro novo com ~3.1 × 1.6 u; meia diagonal ≈ 1.7, um pouco menos é mais justo)
 
 // Estado do carro numa esfera:
@@ -84,6 +85,17 @@ export class Car {
       g.add(box(0.42, 0.07, 0.03, tail, x, 0.6, 1.585));
     }
 
+    // luzes de marcha-atrás: no painel traseiro, apagadas (cinzento) até se recuar;
+    // a cor do material é interpolada entre "apagada" e "acesa" (ver _animateReverse)
+    this.reverseMat = new THREE.MeshBasicMaterial({ color: 0x2a2a2e });
+    for (const x of [-0.3, 0.3]) g.add(box(0.2, 0.08, 0.03, this.reverseMat, x, 0.43, 1.605));
+    // foco branco para trás: ilumina o chão atrás do carro enquanto se recua
+    this.reverseLight = new THREE.SpotLight(0xf4f6ff, 0, 10, 0.8, 0.7);
+    this.reverseLight.position.set(0, 0.5, 1.6);
+    this.reverseLight.target.position.set(0, 0, 6);
+    g.add(this.reverseLight, this.reverseLight.target);
+    this.rev = 0;
+
     // rodas: pneu + jante cinzenta + cubo; as da frente estão num pivô para virarem com a direção
     const tireGeo = new THREE.CylinderGeometry(0.37, 0.37, 0.3, 16).rotateZ(Math.PI / 2);
     const rimGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.32, 10).rotateZ(Math.PI / 2);
@@ -107,6 +119,15 @@ export class Car {
     head.target.position.set(0, 0, -8 * WORLD_SCALE);
     g.add(head, head.target);
     return g;
+  }
+
+  // Marcha-atrás: acende quando o carro anda para trás, ou quando se carrega em "trás" com o carro
+  // (quase) parado — é o momento em que se "mete a marcha-atrás". Fade exponencial (~0.1 s).
+  _animateReverse(dt, input) {
+    const on = this.speed < -0.1 || (input.down && this.speed <= 0.1) ? 1 : 0;
+    this.rev += (on - this.rev) * (1 - Math.exp(-20 * dt));
+    this.reverseMat.color.lerpColors(REV_OFF, REV_ON, this.rev);
+    this.reverseLight.intensity = 30 * this.rev;
   }
 
   // Rodas: giram pelo ângulo = distância / raio do pneu; as da frente viram até ±0.4 rad.
@@ -177,6 +198,7 @@ export class Car {
     }
     this.touching = !!(hit || water);
     this._animateWheels(dt, steer);
+    this._animateReverse(dt, input);
     // re-ortogonalizar fwd (evita deriva numérica)
     this.fwd.addScaledVector(this.dir, -this.fwd.dot(this.dir)).normalize();
     this._update(dt);
