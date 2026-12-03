@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { RADIUS, SEA, heightAt } from './planet.js';
+import { RADIUS, SEA, heightAt, latLonToDir } from './planet.js';
 import { world } from './world.js';
 
 // ============================================================================
@@ -17,10 +17,19 @@ import { world } from './world.js';
 // ============================================================================
 
 // Pares de zonas ligadas: uma estrada dentro de cada continente + um anel entre continentes.
+// Pontos de passagem sem farol (ilhas): também têm rotunda. Ver CONTINENTS em planet.js.
+export const WAYPOINTS = [
+  { id: 'isl-e', lat: 15, lon: 90 }, { id: 'isl-s', lat: 15, lon: 210 }, { id: 'isl-w', lat: 15, lon: 330 },
+  { id: 'antarctica', lat: -90, lon: 0 },
+];
 export const ROUTES = [
   ['inkflow', 'lumen'], ['elite', 'energy'], ['onlydevs', 'future'],     // dentro de cada continente
-  ['lumen', 'elite'], ['energy', 'onlydevs'], ['future', 'inkflow'],     // entre continentes (pontes)
-  ['inkflow', 'contacts'],                                               // ponte para a ilha do farol (polo norte)
+  // anel entre continentes, agora a passar pelas ilhas tropicais (ponte de cada lado)
+  ['lumen', 'isl-e'], ['isl-e', 'elite'], ['energy', 'isl-s'], ['isl-s', 'onlydevs'], ['future', 'isl-w'], ['isl-w', 'inkflow'],
+  // Antártida: pontes a partir das três zonas do sul
+  ['lumen', 'antarctica'], ['energy', 'antarctica'], ['future', 'antarctica'],
+  // três pontes longas para o Ártico (polo norte), uma a partir de cada continente
+  ['inkflow', 'contacts'], ['elite', 'contacts'], ['onlydevs', 'contacts'],
 ];
 const STEP = 0.5, HALF = 1.6, BRIDGE_H = 0.7, SLOPE = 0.12, LIFT = 0.1, RAIL_H = 0.35;
 const ASPHALT = new THREE.Color(0x2b2b31), DECK = new THREE.Color(0x6b5238), RAIL = new THREE.Color(0x8a6a48);
@@ -36,7 +45,8 @@ function slerp(a, b, t) {
 }
 
 export function buildRoads(beacons) {
-  const dirOf = new Map(beacons.map((b) => [b.zone.id, b.dir]));
+  const wps = WAYPOINTS.map((w) => ({ id: w.id, dir: latLonToDir(w.lat, w.lon) }));
+  const dirOf = new Map([...beacons.map((b) => [b.zone.id, b.dir]), ...wps.map((w) => [w.id, w.dir])]);
   const pos = [], col = [], idx = [];
   const dash = [];
   const pillars = [];
@@ -75,6 +85,16 @@ export function buildRoads(beacons) {
     // ficava cheio de "pontes" de 1-2 m com guardas de madeira (v1.2a).
     const water = h.map((v) => v < SEA + 0.05);
     const nearWater = water.map((_, i) => water.slice(Math.max(0, i - W), Math.min(n, i + W) + 1).some(Boolean));
+    // Flags "é ponte" limpas com morfologia matemática 1D (v2.2): junto à costa, pequenas cavas
+    // levantavam a rampa e criavam fragmentos de ponte de 0.5-2 m, com guardas soltas.
+    //  - FECHO: preencher buracos < 8 amostras (4 u) entre troços de ponte (sem ponte-estrada-ponte);
+    //  - ABERTURA: apagar troços de ponte < 6 amostras (3 u) → passam a estrada normal, sem guardas.
+    let isBridge = h.map((_, i) => nearWater[i] && deck[i] > h[i] + LIFT + 0.05);
+    const runs = (arr, val) => { const out = []; let st = -1;
+      for (let i = 0; i <= arr.length; i++) { const v = i < arr.length && arr[i] === val;
+        if (v && st < 0) st = i; if (!v && st >= 0) { out.push([st, i - 1]); st = -1; } } return out; };
+    for (const [a0, a1] of runs(isBridge, false)) if (a0 > 0 && a1 < n && a1 - a0 + 1 < 8) for (let i = a0; i <= a1; i++) isBridge[i] = true;
+    for (const [a0, a1] of runs(isBridge, true)) if (a1 - a0 + 1 < 6) for (let i = a0; i <= a1; i++) isBridge[i] = false;
 
     let prevL = -1, prevR = -1, prevRailL = -1, prevRailR = -1;
     const trim = Math.cos((RB_OUT - 0.5) / RADIUS);
@@ -82,7 +102,7 @@ export function buildRoads(beacons) {
       const d = dirs[i];
       // dentro de uma rotunda: a estrada acaba no anel (sem fitas sobrepostas no centro da zona)
       if (d.dot(a) > trim || d.dot(b) > trim) { prevL = prevR = prevRailL = prevRailR = -1; continue; }
-      const bridge = nearWater[i] && deck[i] > h[i] + LIFT + 0.05;   // levantado E junto à água
+      const bridge = isBridge[i];   // levantado, junto à água, e depois de limpo (fecho + abertura)
       // tangente por diferenças centrais, projetada no plano tangente; lado = t × d
       const t = dirs[Math.min(n, i + 1)].clone().sub(dirs[Math.max(0, i - 1)]);
       t.addScaledVector(d, -t.dot(d)).normalize();
@@ -125,7 +145,7 @@ export function buildRoads(beacons) {
   const dashRing = [];
   const at = (c, e1, e2, r, th) => c.clone().addScaledVector(e1, Math.cos(th) * r / RADIUS)
     .addScaledVector(e2, Math.sin(th) * r / RADIUS).normalize();
-  for (const { dir: c } of beacons) {
+  for (const { dir: c } of [...beacons, ...wps]) {
     // base do plano tangente; no polo, (0,1,0)×c ≈ 0 → usar outro eixo de referência
     const ref = Math.abs(c.y) > 0.99 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
     const e1 = ref.cross(c).normalize(), e2 = new THREE.Vector3().crossVectors(c, e1);
@@ -215,5 +235,5 @@ export function buildRoads(beacons) {
     });
     group.add(pm);
   }
-  return { group, roadLen, bridgeLen, samples: world.road.length };
+  return { group, roadLen, bridgeLen, samples: world.road.length, waypoints: wps.map((w) => w.dir) };
 }

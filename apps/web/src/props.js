@@ -73,6 +73,24 @@ const MODELS = {
       colored(new THREE.ConeGeometry(0.7, 1.2, 6).translate(0, 2.2, 0), 0xf2f6fb),    // copa nevada
     ]),
   },
+  palm: {
+    r: 0.35,
+    // tronco inclinado em 3 segmentos (cada vez mais torto) + 6 folhas a cair à volta do topo
+    geo: () => {
+      const parts = [];
+      let x = 0, y = 0;
+      for (let k = 0; k < 3; k++) {
+        const seg = new THREE.CylinderGeometry(0.1 - k * 0.015, 0.13 - k * 0.015, 0.8, 6).rotateZ(-0.12 * (k + 1)).translate(x + 0.05 * (k + 1), y + 0.4, 0);
+        parts.push(colored(seg, 0x8a6a45));
+        x += 0.1 * (k + 1); y += 0.78;
+      }
+      for (let k = 0; k < 6; k++) {
+        const leaf = new THREE.BoxGeometry(1.1, 0.04, 0.26).translate(0.55, 0, 0).rotateZ(-0.45).rotateY((k / 6) * Math.PI * 2).translate(x, y + 0.05, 0);
+        parts.push(colored(leaf, k % 2 ? 0x3f8a3a : 0x4fa045));
+      }
+      return mergeGeometries(parts);
+    },
+  },
   rock: {
     r: 0.6,
     geo: () => colored(new THREE.DodecahedronGeometry(0.65, 0).translate(0, 0.25, 0), 0x77736e),
@@ -84,13 +102,14 @@ const ODDS = {
   forest: [['pine', 0.42], ['rock', 0.03]],
   plains: [['round', 0.06], ['rock', 0.03]],
   desert: [['cactus', 0.04], ['rock', 0.08]],
-  isle: [['snowpine', 0.3], ['rock', 0.03]],
+  isle: [['snowpine', 0.15], ['rock', 0.03]],
+  tropic: [['palm', 0.16], ['rock', 0.02]],
 };
 
 export function scatterProps({ zones, avoid = [], N = 12000, seed = 7 }) {
   const rand = mulberry32(seed);
   const golden = Math.PI * (3 - Math.sqrt(5));
-  const items = { pine: [], round: [], cactus: [], rock: [], snowpine: [] };
+  const items = { pine: [], round: [], cactus: [], rock: [], snowpine: [], palm: [] };
   const zoneCos = Math.cos(9 / RADIUS), avoidCos = Math.cos(6 / RADIUS);
   const d = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
 

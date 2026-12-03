@@ -263,6 +263,15 @@ Formato: data · versão · o que mudou · decisões · becos sem saída · medi
 - Medição: GPU 2.9-3.2 ms com a neve e o farol em vista.
 - Screenshots: `docs/screenshots/2026-12-03-v2.1-polo-nevado.png`, `docs/screenshots/2026-12-03-v2.1-orbita-livre.png`
 
+## 2026-12-03 · v2.2 terra espalhada pelo globo (tetraedro + dual)
+- Problema (visto pelo Fernando na órbita livre): os três continentes estavam todos a 25°N e um lado inteiro do globo, o hemisfério sul, era só mar.
+- **Passo 1, tetraedro:** os 4 pontos mais afastados possível numa esfera são os vértices de um tetraedro regular inscrito, a 109.47° uns dos outros (`acos(−1/3)`). Um vértice no polo norte (o **Ártico** nevado, r = 35°, com o farol) e três à latitude −15° (Planície, Floresta, Deserto, r = 50°, a 120° de longitude). Distância entre os do sul: `acos(sin²15° + cos²15°·cos120°)` = 113.5° (~9 u de mar).
+- **Passo 2, tetraedro dual:** a volta de 360° mostrou 4 grandes triângulos de oceano. Os "buracos" de um arranjo tetraédrico ficam nos **antípodas dos 4 vértices** (os vértices do tetraedro dual): o polo sul e (15°N, lon + 180°) de cada continente do sul. Cada antípoda fica a 180° − 109.47° = 70.5° dos outros três vértices. Lá entraram **três ilhas tropicais** (areia na costa, verde no interior, palmeiras novas: tronco em 3 segmentos inclinados e 6 folhas) e a **Antártida** (nevada, com neve a cair, outro `createSnow` com centro (0,−1,0)).
+- **Estradas** (15 troços, 492 m, 11 pontes): o anel entre continentes passa agora pelas ilhas tropicais (Planície → ilha → Floresta, etc.), com uma ponte de cada lado; o Ártico liga-se a InkFlow, Elite e OnlyDevs (pontes de 20-24 m); a Antártida a Lumen, Energy e Destino (9-15 m). As ilhas são "pontos de passagem" (`WAYPOINTS`) com rotunda própria, sem farol. As zonas mudaram de lat/lon para dentro dos novos continentes (o conteúdo não mudou).
+- **Correu mal:** com a costa mais recortada, apareciam fragmentos de ponte de 0.5-2 m colados às pontes principais (pequenas cavas junto à costa levantavam a rampa). Limpei as flags "é ponte" ao longo de cada estrada com **morfologia matemática 1D**: *fecho* (preencher buracos < 4 u entre troços de ponte) seguido de *abertura* (apagar troços de ponte < 3 u). Ficaram só as 11 pontes reais.
+- Objetos: 539 pinheiros, 85 árvores, 131 pinheiros nevados, 49 palmeiras, 48 cactos, 226 rochas. Medição: GPU 2.4-2.9 ms, ~238k triângulos.
+- Screenshots: `docs/screenshots/2026-12-03-v2.2-globo-antes-depois.png`, `docs/screenshots/2026-12-03-v2.2-globo-0-90.png`, `docs/screenshots/2026-12-03-v2.2-globo-180-270.png`
+
 ## A fazer
 - [x] Sky (cão) com pelo em shells (destaque 3) · falta: nota técnica, medir no portátil fraco
 - [x] Portal/teletransporte em shader (destaque 2) · falta: nota técnica, medir no portátil fraco

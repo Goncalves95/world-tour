@@ -41,14 +41,24 @@ export function latLonToDir(lat, lon) {
 // ---------------------------------------------------------------------------
 //  Continentes e biomas
 // ---------------------------------------------------------------------------
-// Três continentes à latitude 25°, a 120° de longitude uns dos outros. Distância angular entre
-// centros: acos(sin²25° + cos²25°·cos120°) = 103.4°. Com raio 46° sobram ~11.4° (~8 u) de mar.
+// v2.2: continentes nos VÉRTICES DE UM TETRAEDRO (4 pontos o mais afastados possível numa esfera):
+// um no polo norte (Ártico nevado, com o Farol dos Contactos) e três à latitude −15°, a 120° de
+// longitude uns dos outros. Antes estavam todos a 25°N e o hemisfério sul era só mar.
+//   entre os do sul: acos(sin²15° + cos²15°·cos120°) = 113.5° de centro a centro → ~13.5° (≈9 u) de mar
+//   Ártico ↔ cada um: 105° → com raios 35° e 50°, ~20° (≈14 u) de mar → pontes maiores
+//   polo sul: a 75° dos centros do sul → sobra uma calote de oceano de ~25°
 export const CONTINENTS = [
-  { id: 'plains', name: 'Planície', lat: 25, lon: 30, r: 46 },
-  { id: 'forest', name: 'Floresta', lat: 25, lon: 150, r: 46 },
-  { id: 'desert', name: 'Deserto', lat: 25, lon: -90, r: 46 },
-  // ilha pequena no polo norte (mar entre os três continentes): o Farol dos Contactos
-  { id: 'isle', name: 'Ilha do Farol', lat: 90, lon: 0, r: 16 },   // > 9 u livres à volta do farol → anel de pinheiros nevados
+  { id: 'plains', name: 'Planície', lat: -15, lon: 30, r: 50 },
+  { id: 'forest', name: 'Floresta', lat: -15, lon: 150, r: 50 },
+  { id: 'desert', name: 'Deserto', lat: -15, lon: -90, r: 50 },
+  { id: 'isle', name: 'Ártico', lat: 90, lon: 0, r: 35 },
+  // Os "buracos" de um arranjo tetraédrico ficam nos ANTÍPODAS dos 4 vértices (o tetraedro dual):
+  // polo sul e (15°, lon + 180°) de cada continente do sul. Cada antípoda está a 180° − 109.5° = 70.5°
+  // dos outros três vértices. Lá ficam ilhas: três tropicais e a Antártida (nevada, como o Ártico).
+  { id: 'tropic', name: 'Ilha Tropical Este', lat: 15, lon: 90, r: 16 },
+  { id: 'tropic', name: 'Ilha Tropical Sul', lat: 15, lon: 210, r: 16 },
+  { id: 'tropic', name: 'Ilha Tropical Oeste', lat: 15, lon: 330, r: 16 },
+  { id: 'isle', name: 'Antártida', lat: -90, lon: 0, r: 18 },
 ].map((c) => ({ ...c, dir: latLonToDir(c.lat, c.lon), rRad: THREE.MathUtils.degToRad(c.r) }));
 
 // "Continentalidade" s de cada continente: (r − ângulo ao centro) / r → 1 no centro, 0 na costa,
@@ -76,6 +86,7 @@ export function heightAt(d) {
   if (biome === 'plains') h += (fbm3(d.x * 14, d.y * 14, d.z * 14) - 0.47) * 0.25 * inland;
   else if (biome === 'forest') h += (fbm3(d.x * 10 + 5, d.y * 10, d.z * 10) - 0.47) * 0.7 * inland;
   else if (biome === 'isle') h += (fbm3(d.x * 18, d.y * 18, d.z * 18) - 0.47) * 0.2 * inland;
+  else if (biome === 'tropic') h += (fbm3(d.x * 16 + 2, d.y * 16, d.z * 16) - 0.47) * 0.35 * inland;
   else {
     // dunas: cristas paralelas |sin|² (comprimento de onda 2πR/40 ≈ 6.3 u), torcidas pelo ruído
     const w = fbm3(d.x * 6, d.y * 6, d.z * 6 + 9);
@@ -110,6 +121,8 @@ const PAL = {
   desert: new THREE.Color(0xc89a5a), desertHi: new THREE.Color(0xe0b878),
   // polo norte: neve (branco-azulado, mais branco nas zonas altas) e gelo na margem
   isle: new THREE.Color(0xdfe7f0), isleHi: new THREE.Color(0xffffff), ice: new THREE.Color(0xbfd3e6),
+  // ilhas tropicais: areia clara nas zonas baixas → verde vivo no interior mais alto
+  tropic: new THREE.Color(0xdcc994), tropicHi: new THREE.Color(0x4f9a52),
 };
 
 function faceColor(c, col) {
@@ -228,7 +241,7 @@ export function createStars(count = 1500) {
 //     p = aDir·(R + h) + t1·sin(ω·t + fase)·A      → balanço lateral (t1 = tangente)
 //  gl_PointSize ∝ 1/distância (perspetiva); no fragment, gl_PointCoord dá um disco suave.
 // ---------------------------------------------------------------------------
-export function createSnow({ center = new THREE.Vector3(0, 1, 0), radiusDeg = 16, count = 1500, H = 14 } = {}) {
+export function createSnow({ center = new THREE.Vector3(0, 1, 0), radiusDeg = 24, count = 2200, H = 14 } = {}) {
   const dirs = new Float32Array(count * 3), tans = new Float32Array(count * 3), h0 = new Float32Array(count), ph = new Float32Array(count);
   const e1 = new THREE.Vector3(1, 0, 0).cross(center).normalize(), e2 = new THREE.Vector3().crossVectors(center, e1);
   const maxA = THREE.MathUtils.degToRad(radiusDeg);

@@ -32,15 +32,16 @@ const moon = new THREE.DirectionalLight(0x9aa8ff, 1.4);
 moon.position.set(60, 80, 40);
 scene.add(moon);
 scene.add(createPlanet(), createWater(), createStars());
-const snow = createSnow();          // a nevar no polo norte (ilha do Farol dos Contactos)
-scene.add(snow.points);
+const snow = createSnow();          // a nevar no polo norte (Ártico, Farol dos Contactos)
+const snowS = createSnow({ center: new THREE.Vector3(0, -1, 0), radiusDeg: 16, count: 1200 });   // e na Antártida
+scene.add(snow.points, snowS.points);
 
 const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, 800);
 const car = new Car();
 scene.add(car.mesh);
-// começa em terra, no centro da Planície, virado para leste (o polo norte agora é mar)
+// começa em terra, no centro da Planície, virado para leste
 {
-  const start = latLonToDir(22, 32);
+  const start = latLonToDir(-12, 30);   // centro da Planície, na estrada InkFlow ↔ Lumen
   const east = new THREE.Vector3(0, 1, 0).cross(start).normalize().negate();
   car.placeAt(start, east, 0);
   // ?at=lat,lon,rumo (graus; 0 = norte, 90 = leste): começar noutro sítio (screenshots/medições)
@@ -330,9 +331,9 @@ async function boot() {
   scene.add(roads.group);
   log.innerHTML += `> Paving ${roads.roadLen.toFixed(0)} m of road (${roads.bridgeLen.toFixed(0)} m of bridges) ✓
 `;
-  const props = scatterProps({ zones: beacons.map((b) => b.dir), avoid: [car.dir.clone()] });
+  const props = scatterProps({ zones: [...beacons.map((b) => b.dir), ...roads.waypoints], avoid: [car.dir.clone()] });
   scene.add(props.group);
-  log.innerHTML += `> Planting ${props.byType.pine + props.byType.round + props.byType.snowpine} trees, ${props.byType.cactus} cacti, ${props.byType.rock} rocks ✓
+  log.innerHTML += `> Planting ${props.byType.pine + props.byType.round + props.byType.snowpine + props.byType.palm} trees, ${props.byType.cactus} cacti, ${props.byType.rock} rocks ✓
 `;
   if (teleport.hold) teleport.startHold(car);
   log.innerHTML += `> ${zones.length} destinations online. Drive.\n`;
@@ -349,7 +350,7 @@ function loop(now) {
   sky.step(dt, t, car);
   followCamera(dt, first); first = false;
   for (const b of beacons) b.update(t, car.dir, dt);   // anima os monumentos
-  snow.update(t);
+  snow.update(t); snowS.update(t);
   updateCard(); drawRadar(t);
   gpu.begin(); teleport.render(renderer, scene, camera); gpu.end();
   frames++; fpsT += dt;
