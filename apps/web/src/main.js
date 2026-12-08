@@ -322,14 +322,17 @@ let beacons = [], active = null;
 // Minimapa (minimap.js): mapa do mundo pré-pintado no arranque + projeção azimutal à volta do carro.
 // Por cima: destinos (pontos; o mais próximo pulsa), carro (triângulo), norte (N) e distância.
 let minimap = null;
-// GPS (nav.js): caminho até ao próximo destino por visitar, recalculado 4×/s (não precisa de mais)
+// GPS (nav.js): caminho até ao próximo destino da volta, recalculado 4×/s (não precisa de mais)
 let gps = null, navRoute = null, navT = 0;   // (não "navigator": esconderia window.navigator)
 const navEl = document.getElementById('nav');
 function updateNav(dt) {
   if (!gps || !passport) return;
   navT -= dt; if (navT > 0) return; navT = 0.25;
-  const todo = beacons.filter((b) => !passport.state.visited[b.zone.id]).map((b) => b.zone.id);
-  navRoute = todo.length ? gps.route(car.dir, todo) : null;
+  // v4.1: o alvo é o PRIMEIRO destino por visitar NA ORDEM DA VOLTA (zones.json está pela ordem do
+  // circuito), não o mais perto: assim o GPS nunca puxa para trás se se saltar um destino ou se entrar
+  // na volta pelo outro lado. A linha segue a estrada (caminho mais curto até esse destino).
+  const next = beacons.find((b) => !passport.state.visited[b.zone.id]);
+  navRoute = next ? gps.route(car.dir, [next.zone.id]) : null;
   if (!navRoute) { navEl.classList.add('hidden'); return; }
   const k = beacons.findIndex((b) => b.zone.id === navRoute.id), z = beacons[k].zone;
   const here = active && active.zone.id === z.id;
