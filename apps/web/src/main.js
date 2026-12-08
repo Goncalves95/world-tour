@@ -98,6 +98,9 @@ addEventListener('keydown', unlockAudio); addEventListener('pointerdown', unlock
 soundBtn.addEventListener('click', () => { sound.init(); sound.setMuted(!sound.muted); paintSoundBtn(); });
 let bumpCooldown = 0, biomeT = 0, here = { biome: 'plains', coast: 0 };
 addEventListener('keydown', (e) => {
+  // cartão do projeto aberto: Enter/Esc fecham e as outras teclas não chegam ao jogo
+  if (projectOpen()) { if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Escape') closeProject(); return; }
+  if ((e.code === 'Enter' || e.code === 'NumpadEnter') && active && !e.repeat && window.__started) { openProject(active); return; }
   keys.add(e.code);
   // Q: próximo nível (alta → baixa → mínima → alta) e passa a manual
   if (e.code === 'KeyQ') { quality = LEVELS[(LEVELS.indexOf(quality) + 1) % LEVELS.length]; autoQ.enabled = false; applyQuality(); }
@@ -354,38 +357,74 @@ function drawRadar(t) {
   }
 }
 
+// --- destinos: faixa ao chegar + cartão completo com Enter ---
+// Ao entrar na rotunda (< 7 u) aparece só uma faixa pequena (nome, frase, "Enter · ver projeto"),
+// para não tapar o monumento; sai quando o carro sai. Enter abre o cartão completo (descrição,
+// papel, data, tecnologias, links); o carro fica parado enquanto se lê. O carimbo do passaporte
+// sai ao ABRIR o cartão: "visitar" = ver mesmo o projeto, não só passar perto.
+const projectEl = document.getElementById('project'), projectSheet = projectEl.querySelector('.sheet');
+const projectOpen = () => !projectEl.classList.contains('hidden');
+const linkLabel = (u) => u.replace(/^https?:\/\//, '').replace(/\/$/, '');
 function updateCard() {
   let near = null;
   for (const b of beacons) {
-    // < 7 u: o cartão abre ao entrar na rotunda (anel exterior a 5.4 u; o teletransporte para a ~6.8 u)
+    // < 7 u: a faixa abre ao entrar na rotunda (anel exterior a 5.4 u; o teletransporte para a ~6.8 u)
     if (car.dir.angleTo(b.dir) * RADIUS < 7) near = b;
   }
   if (near === active) return;
   active = near;
-  if (!near) { card.classList.add('hidden'); return; }
+  if (!near) { card.classList.add('hidden'); closeProject(); return; }
   const z = near.zone;
-  if (z.recipe) {
-    // Cozinha do Chef: em vez da stack, uma receita com as tecnologias como ingredientes
-    card.innerHTML = `<h2>${z.name}</h2><p>${z.tagline}</p>
-      <p class="meta">${z.role}</p>
-      <p class="recipe-title">Receita: ${z.recipe.title}</p>
-      ${z.recipe.groups.map((g) => `<p class="recipe"><span>${g.label}</span> ${g.items.map((s) => `<span class="tag">${s}</span>`).join('')}</p>`).join('')}`;
-    card.classList.remove('hidden');
-    return;
-  }
-  if (z.links) {
-    // zona de contactos: em vez de papel/stack, a lista de redes (links clicáveis)
-    card.innerHTML = `<h2>${z.name}</h2><p>${z.tagline}</p>
-      ${z.links.map((l) => `<p><a href="${l.url}" target="_blank" rel="noopener">${l.label} · ${l.handle} ↗</a></p>`).join('')}`;
-    card.classList.remove('hidden');
-    return;
-  }
+  const what = z.links ? 'ver contactos' : z.recipe ? 'ver a receita' : 'ver projeto';
   card.innerHTML = `<h2>${z.name}</h2><p>${z.tagline}</p>
-    <p class="meta">papel: ${z.role} · ${z.date}</p>
-    ${z.stack.map((s) => `<span class="tag">${s}</span>`).join('')}
-    ${z.url ? `<p><a href="${z.url}" target="_blank" rel="noopener">${z.url.replace(/^https?:\/\//, '')} ↗</a></p>` : ''}`;
+    <div class="tip-row"><kbd>Enter</kbd><span>${what}</span></div>`;
   card.classList.remove('hidden');
 }
+function projectHTML(z) {
+  const rows = [];
+  if (z.role) rows.push(`<dt>papel</dt><dd>${z.role}</dd>`);
+  if (z.date) rows.push(`<dt>data</dt><dd>${z.date}</dd>`);
+  let body = '';
+  if (z.recipe) {
+    // Cozinha do Chef: em vez da stack, uma receita com as tecnologias como ingredientes
+    body = `<p class="kicker">receita · ${z.recipe.title}</p>` + z.recipe.groups.map((g) =>
+      `<p class="recipe"><span>${g.label}</span> ${g.items.map((s) => `<span class="tag">${s}</span>`).join('')}</p>`).join('');
+  } else if (z.stack && z.stack.length) {
+    body = `<div class="tags">${z.stack.map((s) => `<span class="tag">${s}</span>`).join('')}</div>`;
+  }
+  // botões: site (principal) e GitHub, cada um só se existir; contactos = lista de redes
+  const btn = (url, text, cls = '') => `<a class="${cls}" href="${url}" target="_blank" rel="noopener">${text} ↗</a>`;
+  let actions = '';
+  if (z.links) actions = z.links.map((l, i) => btn(l.url, `${l.label} · ${l.handle}`, i ? '' : 'primary')).join('');
+  else {
+    if (z.url) actions += btn(z.url, `ver online · ${linkLabel(z.url)}`, 'primary');
+    if (z.github) actions += btn(z.github, 'código no GitHub', z.url ? '' : 'primary');
+  }
+  const isProject = !z.links && !z.recipe && z.id !== 'future';
+  const none = isProject && !z.url && !z.github ? '<p class="private">Sem demo pública nem código aberto (projeto privado).</p>' : '';
+  return `<header><div style="flex:1"><p class="kicker">destino ${beacons.findIndex((b) => b.zone === z) + 1} de ${beacons.length}</p>
+      <h2 id="projectTitle">${z.name}</h2></div><button data-close aria-label="fechar">✕</button></header>
+    <p class="tagline">${z.tagline}</p>
+    ${z.about ? `<p class="about">${z.about}</p>` : ''}
+    ${rows.length ? `<dl>${rows.join('')}</dl>` : ''}
+    ${body}
+    ${actions ? `<div class="actions">${actions}</div>` : none}
+    <footer><span><kbd>Esc</kbd> / <kbd>Enter</kbd> voltar à estrada</span></footer>`;
+}
+function openProject(b) {
+  projectSheet.innerHTML = projectHTML(b.zone);
+  projectEl.classList.remove('hidden');
+  card.classList.add('hidden');
+  keys.clear();                       // larga as teclas: o carro não continua a acelerar por baixo
+  if (passport) passport.visit(b.zone);
+}
+function closeProject() {
+  if (!projectOpen()) return;
+  projectEl.classList.add('hidden');
+  if (active) card.classList.remove('hidden');
+}
+card.addEventListener('click', () => { if (active) openProject(active); });   // ecrãs táteis: tocar na faixa
+projectEl.addEventListener('click', (e) => { if (e.target === projectEl || e.target.closest('[data-close]')) closeProject(); });
 
 // --- arranque ---
 // --- arranque: passos REAIS com o tempo de cada um, barra de progresso e "entrar" ---
@@ -546,7 +585,6 @@ function loop(now) {
   for (const b of beacons) b.update(t, car.dir, dt);   // anima os monumentos
   snow.update(t); snowS.update(t);
   if (gate) gate.update(t);
-  if (passport) passport.update(dt, car.dir, beacons);
   updateCard(); drawRadar(t);
   renderer.info.reset();
   gpu.begin(); teleport.render(renderer, scene, camera); gpu.end();

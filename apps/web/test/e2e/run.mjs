@@ -2,7 +2,7 @@
 //  Teste end-to-end + benchmark (npm run test:e2e)
 //  1) build de produção já feito pelo script npm; aqui arranca o "vite preview"
 //  2) abre o Chrome/Edge do sistema (playwright-core não descarrega browsers)
-//  3) GPU: arranque sem erros, 7 destinos → passaporte 7/7, Q, órbita livre, fps
+//  3) GPU: arranque sem erros, destinos → cartão (Enter) → passaporte N/N, Q, órbita livre, fps
 //  4) SwiftShader (render por CPU = pior caso): a qualidade automática tem de descer; fps
 //  5) relatório em docs/perf/e2e-report.json; código de saída ≠ 0 se alguma verificação falhar
 // ============================================================================
@@ -65,7 +65,19 @@ try {
     check('fps em qualidade alta ≥ 30', fps >= 30, `${fps.toFixed(1)} fps`);
     // volta ao mundo: uma tecla por destino (1..N), ~4.3 s cada (abrir portal, salto, chegar, ficar 0.8 s)
     const N = await p.$$eval('#passport .slot', (els) => els.length);   // nº de destinos (espaços no passaporte)
-    for (let k = 1; k <= N; k++) { await p.keyboard.press(`Digit${k}`); await p.waitForTimeout(4300); }
+    // em cada destino: faixa "Enter · ver projeto" → Enter abre o cartão (e carimba) → Esc fecha
+    let cards = 0, energyGit = false;
+    for (let k = 1; k <= N; k++) {
+      await p.keyboard.press(`Digit${k}`); await p.waitForTimeout(3500);
+      const tip = await p.$eval('#card', (e) => !e.classList.contains('hidden') && e.textContent.includes('Enter'));
+      await p.keyboard.press('Enter'); await p.waitForTimeout(300);
+      const open = await p.$eval('#project', (e) => !e.classList.contains('hidden'));
+      if (tip && open) cards++;
+      if (k === 4) energyGit = await p.$$eval('#project .actions a', (as) => as.some((a) => a.href.includes('github.com')));
+      await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+    }
+    check(`cartão do projeto abre com Enter nos ${N} destinos`, cards === N, `${cards}/${N}`);
+    check('cartão mostra o botão do GitHub quando há repositório (Energy)', energyGit);
     const pass = await p.textContent('#passBtn');
     check(`passaporte ${N}/${N} depois de visitar os ${N} destinos`, pass.includes(`${N}/${N}`), pass.trim());
     await p.waitForTimeout(2600);

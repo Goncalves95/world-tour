@@ -22,7 +22,7 @@
         <dl class="keys">
           <div><dt>WASD / setas</dt><dd>conduzir</dd></div><div><dt>Shift</dt><dd>turbo</dd></div>
           <div><dt>1 – 8</dt><dd>viajar pelo portal</dd></div><div><dt>H</dt><dd>voltar ao início</dd></div>
-          <div><dt>P</dt><dd>passaporte</dd></div><div><dt>V / O</dt><dd>órbita / órbita livre</dd></div>
+          <div><dt>Enter</dt><dd>abrir o projeto (no destino)</dd></div><div><dt>P</dt><dd>passaporte</dd></div><div><dt>V / O</dt><dd>órbita / órbita livre</dd></div>
           <div><dt>C</dt><dd>câmara do Sky</dd></div><div><dt>rato</dt><dd>rodar câmara, zoom</dd></div>
           <div><dt>Q</dt><dd>qualidade</dd></div><div><dt>M</dt><dd>som</dd></div>
         </dl>
@@ -46,10 +46,14 @@
     <button id="passBtn" title="Passaporte: carimbos dos destinos visitados (tecla P)">▤ passaporte 0/7</button>
     <button id="soundBtn" title="Som (tecla M)">♪ som: ligado</button>
     <div id="radar"><canvas id="radarCanvas" width="160" height="160"></canvas></div>
-    <div id="hint">WASD conduzir · Shift turbo · 1-8 viajar · H início · P passaporte · V/O órbita · C Sky · Q qualidade · M som · rato: câmara</div>
+    <div id="hint">WASD conduzir · Shift turbo · Enter projeto · 1-8 viajar · H início · P passaporte · V/O órbita · C Sky · Q qualidade · M som · rato: câmara</div>
     <div id="stats"></div>
   </div>
+  <!-- ao chegar a um destino: faixa pequena (nome + "Enter · ver projeto"); Enter abre o cartão completo -->
   <div id="card" class="hidden"></div>
+  <div id="project" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="projectTitle">
+    <section class="sheet project"></section>
+  </div>
   <!-- passaporte: carimbo a "bater" no ecrã, painel com os 7 espaços, ecrã final -->
   <div id="stampPop"></div>
   <div id="passport" class="overlay hidden">
@@ -57,7 +61,7 @@
       <header><h2>Passaporte · Fernando OS</h2><span class="count">0/7 destinos</span>
         <button data-close aria-label="fechar">✕</button></header>
       <div class="grid"></div>
-      <footer><span>Visita cada destino para receber o carimbo.</span> <button data-reset>recomeçar viagem</button></footer>
+      <footer><span>Abre o cartão de cada destino (Enter) para receber o carimbo.</span> <button data-reset>recomeçar viagem</button></footer>
     </section>
   </div>
   <div id="tourDone" class="overlay hidden">

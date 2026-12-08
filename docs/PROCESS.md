@@ -364,6 +364,15 @@ Formato: data · versão · o que mudou · decisões · becos sem saída · medi
 - Testes: `npm test` 20/20, `npm run test:e2e` 10/10; teste manual automatizado: W a direito sai do parque pela estrada até 47 km/h; H volta à garagem.
 - Screenshots: `docs/screenshots/2026-12-08-v3.0-inicio-parque.png`, `docs/screenshots/2026-12-08-v3.0-inicio-vista-de-cima.png`
 
+## 2026-12-08 · v3.1 cartão do projeto com Enter
+- Pedido do Fernando: ao chegar a um monumento, poder abrir um cartão mais completo, com o link online e o do GitHub quando existem. Antes, o cartão aparecia sozinho ao passar e desaparecia ao sair; tinha pouco espaço e, ao lado do monumento, não convidava a ler.
+- **Duas fases:** ao entrar na rotunda (< 7 u) aparece uma **faixa pequena** (nome, frase, `Enter · ver projeto`, com a tecla a pulsar) que sai com o carro, como antes. **Enter** (ou tocar na faixa, em ecrãs táteis) abre o **cartão completo** por cima do jogo: "destino N de 8", descrição, papel, data, tecnologias e botões **ver online** e **código no GitHub**, cada um só se existir. Sem nenhum dos dois aparece "projeto privado". Contactos e Cozinha usam o mesmo cartão (redes sociais / receita). Esc ou Enter fecham; o carro fica parado (as teclas são largadas ao abrir e ignoradas com o cartão aberto).
+- **Carimbo ao abrir o cartão** (antes: 0.8 s dentro da rotunda). "Visitar" passa a ser ver mesmo o projeto, não só passar perto. O carimbo "bate" por cima do cartão, como num documento.
+- Conteúdo: `content/zones.json` ganhou `github` (separado de `url`; o Zürich Energy tinha o GitHub no `url`) e `about` (descrição). **As descrições são rascunhos** feitos só a partir da frase, da stack e do papel já existentes (sem inventar funcionalidades), para o Fernando rever. Faltam os links dos repositórios públicos.
+- **Correu mal:** a animação do carimbo ficou primeiro **por baixo** do cartão (z-index 7 contra 20 da camada do cartão), por isso o carimbo saía mas não se via. Subiu para cima de tudo; a legenda "· carimbado" fica escondida com o cartão aberto, porque caía por cima do texto.
+- Testes: `npm test` 20/20; `npm run test:e2e` 12/12 (novos: o cartão abre com Enter nos 8 destinos; o Energy mostra o botão do GitHub). O teste da volta ao mundo passou a carregar em Enter em cada destino.
+- Screenshots: `docs/screenshots/2026-12-08-v3.1-destino-faixa.png`, `docs/screenshots/2026-12-08-v3.1-cartao-projeto.png`
+
 ## A fazer
 - [x] Sky (cão) com pelo em shells (destaque 3) · falta: nota técnica, medir no portátil fraco
 - [x] Portal/teletransporte em shader (destaque 2) · falta: nota técnica, medir no portátil fraco

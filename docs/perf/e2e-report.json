@@ -1,24 +1,24 @@
 {
-  "date": "2026-12-08T17:36:01.938Z",
+  "date": "2026-12-08T18:46:33.599Z",
   "runs": {
     "gpu": {
       "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Ti (0x00002D04) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "fps": 120.2,
+      "fps": 120.1,
       "perf": {
-        "planetMs": 157.80000001192093,
-        "roadsMs": 16.30000001192093,
-        "propsMs": 41.19999998807907,
-        "compileMs": 16.200000017881393,
-        "bootMs": 831.4000000059605
+        "planetMs": 218.5,
+        "roadsMs": 16.69999998807907,
+        "propsMs": 41.5,
+        "compileMs": 19.599999994039536,
+        "bootMs": 914.1999999880791
       }
     },
     "swiftshader": {
-      "fps": 21.8,
+      "fps": 23.4,
       "changes": [
         "[qualidade] automática → baixa (9 fps)",
         "[qualidade] automática → mínima (15 fps)"
       ],
-      "stats": "21 fps (47.6 ms) · qualidade mínima (auto) · pelo 4 · 142k tri · GPU 35.02 ms"
+      "stats": "23 fps (43.5 ms) · qualidade mínima (auto) · pelo 4 · 142k tri · GPU 32.30 ms"
     }
   },
   "results": [
@@ -30,12 +30,22 @@
     {
       "name": "arranque completo",
       "ok": true,
-      "extra": "831 ms"
+      "extra": "914 ms"
     },
     {
       "name": "fps em qualidade alta ≥ 30",
       "ok": true,
-      "extra": "120.2 fps"
+      "extra": "120.1 fps"
+    },
+    {
+      "name": "cartão do projeto abre com Enter nos 8 destinos",
+      "ok": true,
+      "extra": "8/8"
+    },
+    {
+      "name": "cartão mostra o botão do GitHub quando há repositório (Energy)",
+      "ok": true,
+      "extra": ""
     },
     {
       "name": "passaporte 8/8 depois de visitar os 8 destinos",
@@ -70,7 +80,7 @@
     {
       "name": "SwiftShader: fps ≥ 12 depois do ajuste",
       "ok": true,
-      "extra": "21.8 fps · qualidade mínima (auto) · pelo 4 · 142k tri · GPU 35.02 ms"
+      "extra": "23.4 fps · qualidade mínima (auto) · pelo 4 · 142k tri · GPU 32.30 ms"
     }
   ]
 }

@@ -4,7 +4,6 @@
 //  Os carimbos são desenhados em canvas 2D (símbolo de cada monumento, sem assets de terceiros).
 //  O progresso fica no localStorage (conveniência por visitante; se falhar, funciona na mesma).
 // ============================================================================
-import { RADIUS } from './planet.js';
 
 const STORE = 'fernando-os.passport.v1';
 const INK = {
@@ -123,14 +122,8 @@ export class Passport {
 
   save() { try { localStorage.setItem(STORE, JSON.stringify(this.state)); } catch { /* ignorar */ } }
 
-  // chamada todas as frames: conta o tempo dentro de cada zona (< 7 u, a rotunda inteira)
-  update(dt, carDir, beacons) {
-    let near = null;
-    for (const b of beacons) if (carDir.angleTo(b.dir) * RADIUS < 7) near = b.zone;
-    if (!near || near !== this.dwellZone) { this.dwellZone = near; this.dwell = 0; return; }
-    this.dwell += dt;
-    if (this.dwell > 0.8 && !this.state.visited[near.id]) this.stamp(near);
-  }
+  // chamada ao abrir o cartão de um destino (Enter): carimba na 1.ª visita
+  visit(zone) { if (!this.state.visited[zone.id]) this.stamp(zone); }
 
   stamp(zone) {
     this.state.visited[zone.id] = today();
