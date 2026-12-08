@@ -83,6 +83,10 @@ try {
     await p.waitForTimeout(2600);
     check('ecrã "volta ao mundo completa" visível', await p.$eval('#tourDone', (e) => !e.classList.contains('hidden')));
     await p.keyboard.press('Escape');
+    await p.keyboard.press('KeyI'); await p.waitForTimeout(500);
+    const aboutOk = await p.$eval('#intro', (e) => e.classList.contains('about') && e.textContent.includes('Gonçalves') && e.querySelectorAll('.links a').length >= 4);
+    await p.keyboard.press('Escape'); await p.waitForTimeout(1100);
+    check('I abre "sobre mim" (nome, bio, links) e Esc fecha', aboutOk && await p.$eval('#intro', (e) => e.classList.contains('hidden')));
     await p.keyboard.press('KeyQ'); await p.waitForTimeout(700);
     check('Q muda para qualidade baixa', (await p.textContent('#stats')).includes('qualidade baixa'));
     await p.click('#orbitBtn'); await p.waitForTimeout(300);

@@ -125,3 +125,72 @@ kbd { font:11px ui-monospace, Consolas, monospace; color:var(--fg); border:1px s
 .project footer { margin-top:14px; }
 /* com o cartão aberto o carimbo "bate" em cima dele; a legenda sairia por cima do texto */
 body:has(#project:not(.hidden)) #stampPop p { display:none; }
+/* --- abertura: cartaz de apresentação ---------------------------------------------------------
+   Inspiração: cartaz de cinema ao pôr do sol (barras pretas em cima/baixo, nome enorme com gradiente
+   laranja → magenta → roxo). Tipografia condensada do SISTEMA (Impact/Arial Narrow), sem fontes nem
+   logótipos de terceiros. O cartaz não bloqueia o jogo: pointer-events só nos links. */
+#scene { touch-action:none; }                  /* arrastar com o dedo roda a câmara em vez de fazer scroll */
+#intro { position:fixed; inset:0; z-index:15; pointer-events:none; }
+#intro.hidden { display:none; }
+#intro .bars i { position:absolute; left:0; right:0; height:11vh; background:#000; transition:transform .9s cubic-bezier(.7,0,.2,1); }
+#intro .bars i:first-child { top:0; } #intro .bars i:last-child { bottom:0; }
+#intro.closing .bars i:first-child { transform:translateY(-100%); }
+#intro.closing .bars i:last-child { transform:translateY(100%); }
+#intro::before { content:""; position:absolute; inset:0;
+  background:linear-gradient(90deg, rgba(8,4,12,.86) 0%, rgba(8,4,12,.55) 38%, rgba(8,4,12,0) 70%); }
+#intro .poster { position:absolute; left:clamp(16px, 6vw, 96px); top:50%; transform:translateY(-50%); max-width:min(640px, 90vw); }
+#intro .eyebrow { margin:0 0 10px; font-size:13px; color:var(--mute); letter-spacing:.06em; }
+#intro .eyebrow span { color:var(--accent); }
+#intro .big { margin:0; display:flex; flex-direction:column; line-height:.86; text-transform:uppercase;
+  font-family:Impact, Haettenschweiler, "Arial Narrow Bold", "Arial Narrow", sans-serif; font-weight:900; font-stretch:condensed;
+  font-size:clamp(40px, min(11.5vh, 15.5vw), 150px); letter-spacing:.005em;
+  /* o gradiente (background-clip:text) só pinta DENTRO da caixa: sem este espaço em baixo a cedilha do Ç ficava transparente */
+  padding-bottom:.16em; margin-bottom:-.16em;
+  background:linear-gradient(180deg, #ffd27a 0%, #ff7a2f 30%, #ff4500 48%, #e0245e 72%, #7b2fbf 100%);
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+  filter:drop-shadow(0 4px 18px rgba(255,69,0,.35)); }
+/* o recorte deixa margem vertical (−25%): sem ela a cedilha do Ç, que desce abaixo da caixa da letra, ficava cortada */
+#intro .big span { display:block; clip-path:inset(-25% 100% -25% 0); animation:wipe .9s cubic-bezier(.7,0,.2,1) forwards; }
+#intro .big span:nth-child(2) { animation-delay:.18s; }
+@keyframes wipe { to { clip-path:inset(-25% 0 -25% 0); } }
+#intro .role { margin:14px 0 4px; font-size:clamp(14px, 2.2vh, 18px); color:var(--fg); letter-spacing:.04em; }
+#intro .role b { color:var(--accent); font-weight:normal; }
+#intro .headline { margin:0; font-size:13px; color:#b9b9c0; }
+#intro .role, #intro .headline, #intro .more, #intro .skip, #intro .eyebrow { opacity:0; animation:fadeUp .6s ease-out forwards; }
+#intro .eyebrow { animation-delay:.1s; } #intro .role { animation-delay:.7s; } #intro .headline { animation-delay:.9s; }
+#intro .more { animation-delay:1.05s; } #intro .skip { animation-delay:1.6s; }
+@keyframes fadeUp { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+#intro .more { display:none; }
+#intro.about .more { display:block; }
+#intro .bio { margin:16px 0 10px; font-size:13px; line-height:1.6; color:#d4d4d8; max-width:520px; }
+#intro .tags .tag { display:inline-block; margin:4px 6px 0 0; padding:2px 8px; border:1px solid rgba(255,255,255,.18); border-radius:3px; font-size:11px; color:var(--fg); }
+#intro .links { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+#intro .links a { pointer-events:auto; font-size:12px; color:var(--fg); text-decoration:none; border:1px solid rgba(255,255,255,.22);
+  border-radius:4px; padding:5px 10px; background:rgba(13,13,13,.5); }
+#intro .links a:hover { border-color:var(--accent); color:var(--accent); }
+#intro .links a.primary { background:var(--accent); border-color:var(--accent); color:var(--bg); }
+#intro .skip { margin:18px 0 0; font-size:12px; color:var(--mute); }
+#intro.about { pointer-events:auto; }
+#intro.closing .poster, #intro.closing::before { opacity:0; transition:opacity .6s; }
+#aboutBtn { position:absolute; top:166px; left:20px; pointer-events:auto; cursor:pointer; font:12px ui-monospace, Consolas, monospace;
+  color:var(--fg); background:rgba(13,13,13,.6); border:1px solid var(--line); border-radius:4px; padding:4px 10px; }
+#aboutBtn:hover { border-color:var(--accent); }
+/* --- arranque em ecrãs táteis --- */
+#bootmobile.hidden { display:none; }
+#bootmobile .mob-title { color:var(--accent); font-size:15px; margin:0 0 6px; }
+#bootmobile .mob-text { color:var(--fg); font-size:13px; line-height:1.6; margin:0 0 16px; }
+#bootmobile .mob-primary { display:inline-block; font:14px ui-monospace, Consolas, monospace; color:var(--bg); background:var(--accent);
+  border-radius:4px; padding:10px 18px; text-decoration:none; margin:0 8px 8px 0; }
+#bootmobile .mob-secondary { font:13px ui-monospace, Consolas, monospace; color:var(--fg); background:none; border:1px solid var(--line);
+  border-radius:4px; padding:9px 14px; cursor:pointer; }
+/* modo órbita em ecrã tátil: sem atalhos de teclado no HUD */
+body.touch #hint { display:none; }
+/* ecrãs estreitos: as estatísticas (fps, GPU) sobrepunham-se ao título; ficam escondidas */
+@media (max-width: 640px) { #stats { display:none; } }
+/* com o cartaz aberto o HUD sai de cena (fica só o planeta, como num plano de cinema) */
+#hud { transition:opacity .5s; }
+body.intro-on #hud, body.intro-on #card { opacity:0; }
+/* "sobre mim" tem mais texto: nome mais pequeno, barras mais finas e scroll se a janela for baixa */
+#intro.about .bars i { height:5vh; }
+#intro.about .big { font-size:clamp(34px, min(8.5vh, 13vw), 110px); }
+#intro.about .poster { max-height:88vh; overflow:auto; scrollbar-width:none; }

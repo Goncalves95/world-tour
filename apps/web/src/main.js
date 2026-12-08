@@ -9,6 +9,7 @@ import { world } from './world.js';
 import { Teleport } from './portal.js';
 import { buildStartBase } from './landmarks.js';
 import { Passport } from './passport.js';
+import about from '../../../content/about.json';
 import { SoundSystem } from './audio.js';
 import { Minimap, buildWorldMap } from './minimap.js';
 import { buildRoads } from './roads.js';
@@ -100,6 +101,10 @@ let bumpCooldown = 0, biomeT = 0, here = { biome: 'plains', coast: 0 };
 addEventListener('keydown', (e) => {
   // cartão do projeto aberto: Enter/Esc fecham e as outras teclas não chegam ao jogo
   if (projectOpen()) { if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Escape') closeProject(); return; }
+  // cartaz de abertura / "sobre mim": I abre e fecha; qualquer outra tecla fecha-o e segue para o jogo
+  if (e.code === 'KeyI' && !e.repeat && window.__started) { toggleIntro('about'); return; }
+  // (os primeiros 400 ms são ignorados: a tecla que "entra" no jogo também chega aqui e fechava o cartaz logo)
+  if (introMode && performance.now() - introAt > 400) { closeIntro(); if (e.code === 'Escape') return; }
   if ((e.code === 'Enter' || e.code === 'NumpadEnter') && active && !e.repeat && window.__started) { openProject(active); return; }
   keys.add(e.code);
   // Q: próximo nível (alta → baixa → mínima → alta) e passa a manual
@@ -426,6 +431,49 @@ function closeProject() {
 card.addEventListener('click', () => { if (active) openProject(active); });   // ecrãs táteis: tocar na faixa
 projectEl.addEventListener('click', (e) => { if (e.target === projectEl || e.target.closest('[data-close]')) closeProject(); });
 
+// --- cartaz de apresentação ("quem sou eu") ---
+// Ao entrar: barras de cinema + nome em grande com gradiente de pôr do sol, durante ~6.5 s ou até
+// carregar numa tecla. Tecla I / botão "sobre mim": o mesmo cartaz com a bio, a stack e os links, até fechar.
+// O texto vem de content/about.json (tirado de iamfernando.dev): uma fonte única para os dois sites.
+const introEl = document.getElementById('intro');
+const TOUCH_ONLY = new URLSearchParams(location.search).get('touch') === '1' ||
+  (matchMedia('(any-pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches);
+let introMode = null, introTimer = 0, introAt = 0;
+{
+  const q = (sel) => introEl.querySelector(sel);
+  q('.role').innerHTML = `${about.role} · <b>${about.location}</b>`;
+  q('.headline').textContent = about.headline;
+  q('.bio').textContent = `${about.bio} ${about.open}`;
+  q('.tags').innerHTML = about.stack.map((t) => `<span class="tag">${t}</span>`).join('');
+  const a = (url, text, cls = '') => `<a class="${cls}" href="${url}" target="_blank" rel="noopener">${text} ↗</a>`;
+  q('.links').innerHTML = a(about.site, 'iamfernando.dev', 'primary') + a(about.cv, 'CV (PDF)') +
+    about.links.map((l) => a(l.url, l.label)).join('');
+}
+function showIntro(mode) {
+  clearTimeout(introTimer);
+  introMode = mode; introAt = performance.now();
+  introEl.className = mode === 'about' ? 'about' : '';
+  document.body.classList.add('intro-on');
+  // reiniciar as animações CSS (wipe do nome, fade das linhas) de cada vez que abre
+  introEl.querySelectorAll('.big span, .role, .headline, .more, .skip, .eyebrow').forEach((n) => {
+    n.style.animation = 'none'; void n.offsetWidth; n.style.animation = ''; });
+  introEl.querySelector('.skip').textContent = mode === 'about'
+    ? (TOUCH_ONLY ? 'toca fora para fechar' : 'Esc ou I para fechar')
+    : (TOUCH_ONLY ? 'toca para continuar' : 'carrega numa tecla para conduzir');
+  if (mode === 'intro') introTimer = setTimeout(closeIntro, 6500);
+}
+function closeIntro() {
+  if (!introMode) return;
+  introMode = null; clearTimeout(introTimer);
+  introEl.classList.add('closing');
+  document.body.classList.remove('intro-on');
+  introTimer = setTimeout(() => { introEl.className = 'hidden'; }, 900);
+}
+const toggleIntro = (mode) => (introMode ? closeIntro() : showIntro(mode));
+document.getElementById('aboutBtn').addEventListener('click', (e) => { e.stopPropagation(); toggleIntro('about'); });
+introEl.addEventListener('click', (e) => { if (!e.target.closest('a')) closeIntro(); });
+addEventListener('pointerdown', (e) => { if (introMode === 'intro' && performance.now() - introAt > 400 && !e.target.closest('a')) closeIntro(); });
+
 // --- arranque ---
 // --- arranque: passos REAIS com o tempo de cada um, barra de progresso e "entrar" ---
 // Entre passos espera-se por uma frame, para o browser pintar o texto antes do trabalho pesado seguinte.
@@ -529,7 +577,13 @@ async function boot() {
 
   // --- "entrar": botão ou qualquer tecla. Este gesto também desbloqueia o áudio (regra dos browsers). ---
   const bootEl = document.getElementById('boot'), startEl = document.getElementById('bootstart');
-  if (!AUTOSTART) {
+  if (!AUTOSTART && TOUCH_ONLY) {
+    // ecrã tátil: sem teclado não há condução. Site clássico como opção principal; o planeta fica em órbita livre.
+    document.getElementById('bootmobile').classList.remove('hidden');
+    await new Promise((resolve) => document.getElementById('orbitOnlyBtn').addEventListener('click', resolve, { once: true }));
+    document.body.classList.add('touch');
+    sound.init(); sound.start();
+  } else if (!AUTOSTART) {
     startEl.classList.remove('hidden');
     document.getElementById('enterBtn').focus();
     await new Promise((resolve) => {
@@ -541,6 +595,9 @@ async function boot() {
   }
   bootEl.classList.add('done');
   window.__started = true;
+  if (TOUCH_ONLY && !AUTOSTART) setOrbitFree(true);
+  // cartaz de abertura (não nos testes automáticos, a não ser com ?intro=1)
+  if (!AUTOSTART || new URLSearchParams(location.search).get('intro') === '1') showIntro('intro');
 }
 
 // Diagnóstico de desempenho: ?off=lights,fur,water,props desliga partes da cena para medir o custo

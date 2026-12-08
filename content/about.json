@@ -1,0 +1,17 @@
+{
+  "name": "Fernando Gonçalves",
+  "role": "Full Stack Software Engineer",
+  "headline": "Java, Spring Boot e Angular de dia, Python e ML por gosto.",
+  "location": "Zürich, Suíça",
+  "bio": "Engenheiro full stack que constrói produtos completos, não só funcionalidades: back-ends que não caem, sistemas financeiros que precisam mesmo de ser seguros e interfaces que dá gosto usar. Antes do código, fui chef de cozinha.",
+  "open": "Disponível para posições a tempo inteiro, freelance e uma ou outra ideia estranha.",
+  "stack": ["Java", "Spring Boot", "Angular", "React", "Next.js", "TypeScript", "Python", "MLflow", "Docker", "PostgreSQL"],
+  "site": "https://iamfernando.dev",
+  "cv": "https://iamfernando.dev/cv/Fernando_Goncalves_2026_foto_CV_Zurich.pdf",
+  "links": [
+    { "label": "GitHub", "url": "https://github.com/Goncalves95" },
+    { "label": "LinkedIn", "url": "https://www.linkedin.com/in/fernandojcgoncalves/" },
+    { "label": "YouTube", "url": "https://www.youtube.com/@iamfernandodev" },
+    { "label": "Instagram", "url": "https://www.instagram.com/iamfernandodev" }
+  ]
+}

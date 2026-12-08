@@ -24,10 +24,18 @@
           <div><dt>1 – 8</dt><dd>viajar pelo portal</dd></div><div><dt>H</dt><dd>voltar ao início</dd></div>
           <div><dt>Enter</dt><dd>abrir o projeto (no destino)</dd></div><div><dt>P</dt><dd>passaporte</dd></div><div><dt>V / O</dt><dd>órbita / órbita livre</dd></div>
           <div><dt>C</dt><dd>câmara do Sky</dd></div><div><dt>rato</dt><dd>rodar câmara, zoom</dd></div>
-          <div><dt>Q</dt><dd>qualidade</dd></div><div><dt>M</dt><dd>som</dd></div>
+          <div><dt>I</dt><dd>sobre mim</dd></div><div><dt>Q</dt><dd>qualidade</dd></div><div><dt>M</dt><dd>som</dd></div>
         </dl>
         <button id="enterBtn">▶ entrar no Fernando OS</button>
         <p class="boot-hint">ou carrega em qualquer tecla<span class="cursor">▌</span></p>
+      </div>
+      <!-- telemóveis e tablets (sem teclado): o site clássico é a versão principal; o planeta fica em modo órbita -->
+      <div id="bootmobile" class="hidden">
+        <p class="mob-title">Estás num ecrã tátil.</p>
+        <p class="mob-text">O World Tour conduz-se com teclado. Num telemóvel ou tablet, a versão completa do meu portefólio
+          é o site clássico; também podes espreitar o planeta em modo órbita (arrastar com o dedo).</p>
+        <a id="classicBtn" class="mob-primary" href="https://iamfernando.dev">abrir iamfernando.dev ↗</a>
+        <button id="orbitOnlyBtn" class="mob-secondary">◎ espreitar o planeta</button>
       </div>
     </div>
   </div>
@@ -45,12 +53,29 @@
     <button id="orbitBtn" title="Órbita livre: ver o planeta todo (tecla O)">◎ órbita livre</button>
     <button id="passBtn" title="Passaporte: carimbos dos destinos visitados (tecla P)">▤ passaporte 0/7</button>
     <button id="soundBtn" title="Som (tecla M)">♪ som: ligado</button>
+    <button id="aboutBtn" title="Quem sou eu (tecla I)">◉ sobre mim</button>
     <div id="radar"><canvas id="radarCanvas" width="160" height="160"></canvas></div>
-    <div id="hint">WASD conduzir · Shift turbo · Enter projeto · 1-8 viajar · H início · P passaporte · V/O órbita · C Sky · Q qualidade · M som · rato: câmara</div>
+    <div id="hint">WASD conduzir · Shift turbo · Enter projeto · 1-8 viajar · H início · P passaporte · I sobre mim · V/O órbita · C Sky · Q qualidade · M som · rato: câmara</div>
     <div id="stats"></div>
   </div>
   <!-- ao chegar a um destino: faixa pequena (nome + "Enter · ver projeto"); Enter abre o cartão completo -->
   <div id="card" class="hidden"></div>
+  <!-- abertura: cartaz de apresentação ao entrar (barras de cinema + nome em grande); I ou "sobre mim" reabrem -->
+  <div id="intro" class="hidden" aria-live="polite">
+    <div class="bars"><i></i><i></i></div>
+    <section class="poster">
+      <p class="eyebrow">fernando@os <span>~/world-tour</span></p>
+      <h1 class="big"><span>Fernando</span><span>Gonçalves</span></h1>
+      <p class="role"></p>
+      <p class="headline"></p>
+      <div class="more">
+        <p class="bio"></p>
+        <div class="tags"></div>
+        <div class="links"></div>
+      </div>
+      <p class="skip"></p>
+    </section>
+  </div>
   <div id="project" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="projectTitle">
     <section class="sheet project"></section>
   </div>
