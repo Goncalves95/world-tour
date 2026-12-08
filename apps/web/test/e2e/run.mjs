@@ -65,6 +65,8 @@ try {
     check('arranque completo', !!perf, `${perf?.bootMs.toFixed(0)} ms`);
     await p.waitForTimeout(2000);
     const renderer = await p.evaluate(() => { const g = document.createElement('canvas').getContext('webgl2'); const e = g?.getExtension('WEBGL_debug_renderer_info'); return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : 'n/a'; });
+    const navTxt = await p.$eval('#nav', (e) => (e.classList.contains('hidden') ? '' : e.textContent));
+    check('GPS mostra o próximo destino por visitar', /next stop/i.test(navTxt), navTxt.trim());
     const fps = await fpsOver(p, 4000);
     check('fps em qualidade alta ≥ 30', fps >= 30, `${fps.toFixed(1)} fps`);
     // volta ao mundo: uma tecla por destino (1..N), ~4.3 s cada (abrir portal, salto, chegar, ficar 0.8 s)

@@ -15,6 +15,7 @@ const about = localize(aboutRaw);
 const tr = t;   // no ciclo de animação "t" é o tempo em segundos (variável local): lá usa-se tr() para traduzir
 applyDom();
 import { buildSigns } from './signs.js';
+import { Navigator } from './nav.js';
 import { SoundSystem } from './audio.js';
 import { Minimap, buildWorldMap } from './minimap.js';
 import { buildRoads } from './roads.js';
@@ -321,6 +322,36 @@ let beacons = [], active = null;
 // Minimapa (minimap.js): mapa do mundo pré-pintado no arranque + projeção azimutal à volta do carro.
 // Por cima: destinos (pontos; o mais próximo pulsa), carro (triângulo), norte (N) e distância.
 let minimap = null;
+// GPS (nav.js): caminho até ao próximo destino por visitar, recalculado 4×/s (não precisa de mais)
+let gps = null, navRoute = null, navT = 0;   // (não "navigator": esconderia window.navigator)
+const navEl = document.getElementById('nav');
+function updateNav(dt) {
+  if (!gps || !passport) return;
+  navT -= dt; if (navT > 0) return; navT = 0.25;
+  const todo = beacons.filter((b) => !passport.state.visited[b.zone.id]).map((b) => b.zone.id);
+  navRoute = todo.length ? gps.route(car.dir, todo) : null;
+  if (!navRoute) { navEl.classList.add('hidden'); return; }
+  const k = beacons.findIndex((b) => b.zone.id === navRoute.id), z = beacons[k].zone;
+  const here = active && active.zone.id === z.id;
+  navEl.innerHTML = here
+    ? `<span class="lbl">${t('nav.here')}</span> <b>${z.name}</b> · <kbd>Enter</kbd>`
+    : `<span class="lbl">${t('nav.next')}</span> <kbd>${k + 1}</kbd> <b>${z.short || z.name}</b> · ${Math.round(navRoute.dist)} m`;
+  navEl.classList.remove('hidden');
+}
+function drawRoute() {
+  if (!navRoute || !minimap) return;
+  // polilinha do caminho; para no 1.º ponto fora do alcance (esse fica na borda, a indicar a direção)
+  const c = RADAR_PX / 2;
+  radar.beginPath();
+  for (let i = 0; i < navRoute.pts.length; i += 2) {
+    const p = minimap.project(car, navRoute.pts[i], 4);
+    if (i === 0) radar.moveTo(c + p.x, c + p.y); else radar.lineTo(c + p.x, c + p.y);
+    if (!p.inside) break;
+  }
+  radar.lineJoin = 'round'; radar.lineCap = 'round';
+  radar.strokeStyle = 'rgba(13,13,13,0.85)'; radar.lineWidth = 5; radar.stroke();
+  radar.strokeStyle = '#ff4500'; radar.lineWidth = 2.5; radar.stroke();
+}
 function drawRadar(t) {
   const W = RADAR_PX, c = W / 2;
   radar.clearRect(0, 0, W, W);
@@ -348,8 +379,11 @@ function drawRadar(t) {
     }
   }
 
+  drawRoute();
+  // o destino em destaque (anel a pulsar) é o do GPS; sem GPS (tudo visitado), o mais próximo
   let nearest = null, nearestAng = Infinity;
   for (const b of beacons) { const a = car.dir.angleTo(b.dir); if (a < nearestAng) { nearestAng = a; nearest = b; } }
+  if (navRoute) nearest = beacons.find((b) => b.zone.id === navRoute.id) || nearest;
   for (const b of beacons) {
     const p = minimap ? minimap.project(car, b.dir) : { x: 0, y: 0, inside: false };
     const px = c + p.x, py = c + p.y;
@@ -371,7 +405,8 @@ function drawRadar(t) {
 
   if (nearest) {
     // distância ao longo da superfície (arco) = ângulo × raio; 1 u = 1 m (o velocímetro usa ×3.6)
-    const m = Math.round(nearestAng * RADIUS);
+    // destino do GPS: distância pela estrada (a mesma do HUD); senão, em linha reta
+    const m = Math.round(navRoute && navRoute.id === nearest.zone.id ? navRoute.dist : car.dir.angleTo(nearest.dir) * RADIUS);
     const label = `${(nearest.zone.short || nearest.zone.name)} · ${m} m`;
     radar.font = '10px ui-monospace, Consolas, monospace'; radar.textAlign = 'center'; radar.textBaseline = 'alphabetic';
     const w = radar.measureText(label).width + 10;
@@ -563,6 +598,7 @@ async function boot() {
     const labels = new Map(beacons.map((b, i) => [b.zone.id, { name: b.zone.short || b.zone.name, key: String(i + 1) }]));
     labels.set('inicio', { name: t('sign.start'), key: 'H' });
     const signs = buildSigns(roads.graph, labels);
+    gps = new Navigator(roads.graph);
     // chegada do portal pela estrada (antes: 8.5 u a norte do centro, fora de estrada; com as placas, em
     // duas zonas o carro batia num poste antes de entrar na rotunda). Ponto: d = normalize(c + t·8.5/R),
     // t = tangente para o outro extremo da estrada; frente = direção para o centro, no plano tangente de d.
@@ -719,7 +755,7 @@ function loop(now) {
   for (const b of beacons) b.update(t, car.dir, dt);   // anima os monumentos
   snow.update(t); snowS.update(t);
   if (gate) gate.update(t);
-  updateCard(); drawRadar(t);
+  updateCard(); updateNav(dt); drawRadar(t);
   // ecrã de entrada: o planeta desloca-se para a direita para o cartaz caber à esquerda. setViewOffset muda só
   // a "janela" da projeção (como recortar uma imagem maior), não a câmara: sem distorção. Volta a 0 suavemente
   // (aproximação exponencial, k = 1 − e^(−3·dt)) enquanto a câmara desce até ao carro.

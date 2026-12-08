@@ -57,6 +57,7 @@ export function buildRoads(beacons) {
   const dash = [];
   const pillars = [];
   let bridgeLen = 0, roadLen = 0;
+  const routeDirs = new Map();   // 'a|b' → pontos do traçado (de a para b), para o GPS desenhar o caminho
 
   const vert = (p, c) => { pos.push(p.x, p.y, p.z); col.push(c.r, c.g, c.b); return pos.length / 3 - 1; };
 
@@ -78,6 +79,7 @@ export function buildRoads(beacons) {
       const top = Math.max(h[i], heightAt(edge(d, 1)), heightAt(edge(d, -1)));
       raw.push(h[i] < SEA + 0.05 ? BRIDGE_H : top + LIFT);
     }
+    routeDirs.set(`${ia}|${ib}`, dirs);
     // dilatação max-plus (janela = distância a que a rampa já não importa)
     const W = Math.ceil(BRIDGE_H / (SLOPE * STEP)) + 1;
     const deck = raw.map((_, i) => {
@@ -148,7 +150,8 @@ export function buildRoads(beacons) {
       // traço central: 1 u pintado a cada 2.5 u (sem entrar na rotunda)
       if (i % 5 === 0 && i + 2 <= n && dirs[i + 2].dot(a) <= trimA && dirs[i + 2].dot(b) <= trimB) dash.push({ i, dirs, deck, side, t });
 
-      world.road.push({ dir: d, deck: deck[i], bridge });
+      // edge/i/n: em que estrada está a amostra e onde (o GPS mede a distância até cada ponta)
+      world.road.push({ dir: d, deck: deck[i], bridge, edge: `${ia}|${ib}`, i, n });
     }
   }
 
@@ -179,12 +182,12 @@ export function buildRoads(beacons) {
     for (let x = -PLAZA_R; x <= PLAZA_R; x += 1.5) for (let y = -PLAZA_R; y <= PLAZA_R; y += 1.5) {
       if (x * x + y * y > PLAZA_R * PLAZA_R) continue;
       const d = c.clone().addScaledVector(e1, x / RADIUS).addScaledVector(e2, y / RADIUS).normalize();
-      world.road.push({ dir: d, deck: heightAt(d) + LIFT, bridge: false });
+      world.road.push({ dir: d, deck: heightAt(d) + LIFT, bridge: false, node: w.id });
     }
     plazas.push({ id: w.id, dir: c.clone(), roads: plazaRoads[w.id] || [] });
   }
 
-  for (const { dir: c } of [...beacons, ...wps.filter((x) => !x.plaza)]) {
+  for (const { dir: c, id: nodeId } of [...beacons.map((b) => ({ dir: b.dir, id: b.zone.id })), ...wps.filter((x) => !x.plaza)]) {
     // base do plano tangente; no polo, (0,1,0)×c ≈ 0 → usar outro eixo de referência
     const ref = Math.abs(c.y) > 0.99 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
     const e1 = ref.cross(c).normalize(), e2 = new THREE.Vector3().crossVectors(c, e1);
@@ -217,7 +220,7 @@ export function buildRoads(beacons) {
       const t0 = (s / 24) * Math.PI * 2, t1 = t0 + Math.PI / 24;
       dashRing.push([at(c, e1, e2, RB_MID, t0), at(c, e1, e2, RB_MID, t1), c]);
       const d = at(c, e1, e2, RB_MID, t0);
-      world.road.push({ dir: d, deck: heightAt(d) + LIFT, bridge: false });
+      world.road.push({ dir: d, deck: heightAt(d) + LIFT, bridge: false, node: nodeId });   // amostra do anel: está no nó
     }
     // a ilha é um obstáculo (o carro dá a volta à rotunda, não passa por cima do monumento)
     world.obstacles.push({ dir: c.clone(), r: RB_IN - 0.2, type: 'island' });
@@ -277,7 +280,8 @@ export function buildRoads(beacons) {
   // grafo da rede (para as placas de direção): nós = zonas + pontos de passagem; arestas = estradas,
   // com o comprimento do arco entre os centros (θ·R)
   const edges = ROUTES.filter(([a, b]) => dirOf.has(a) && dirOf.has(b))
-    .map(([a, b]) => ({ a, b, len: Math.acos(THREE.MathUtils.clamp(dirOf.get(a).dot(dirOf.get(b)), -1, 1)) * RADIUS }));
+    .map(([a, b]) => ({ a, b, key: `${a}|${b}`, pts: routeDirs.get(`${a}|${b}`),
+      len: Math.acos(THREE.MathUtils.clamp(dirOf.get(a).dot(dirOf.get(b)), -1, 1)) * RADIUS }));
   const graph = { nodes: dirOf, edges, plazaIds };
   return { group, roadLen, bridgeLen, samples: world.road.length, waypoints: wps.map((w) => w.dir), plazas, graph };
 }

@@ -61,6 +61,7 @@ const D = {
     'pass.stamped': '{name} · stamped', 'pass.stampAlt': 'stamp {name}',
     'done.title': 'Round the world, complete', 'done.msg': '{n}/{total} destinations stamped. Thanks for the trip! Shall we talk?',
     // placas e monumentos
+    'nav.next': 'next stop', 'nav.here': 'you are at',
     'sign.start': 'Start', 'future.master': "Master's", 'future.brazil': 'Brazil',
   },
   pt: {
@@ -99,6 +100,7 @@ const D = {
     'pass.help': 'Abre o cartão de cada destino (Enter) para receber o carimbo.', 'pass.reset': 'recomeçar viagem',
     'pass.stamped': '{name} · carimbado', 'pass.stampAlt': 'carimbo {name}',
     'done.title': 'Volta ao mundo completa', 'done.msg': '{n}/{total} destinos carimbados. Obrigado pela viagem! Vamos falar?',
+    'nav.next': 'próximo destino', 'nav.here': 'chegaste a',
     'sign.start': 'Início', 'future.master': 'Mestrado', 'future.brazil': 'Brasil',
   },
 };

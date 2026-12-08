@@ -445,6 +445,18 @@ Formato: data · versão · o que mudou · decisões · becos sem saída · medi
 - **Notas técnicas:** cabeçalho e `docs/CREDITS.md` atualizados. O conteúdo é do autor (diário); a redação, a formatação e a formalização tiveram o apoio do Claude, com revisão do autor.
 - Testes: `npm test` 23/23; `npm run test:e2e` 13/13.
 
+## 2026-12-08 · v4.0 GPS para o próximo destino (feedback de um utilizador)
+- **Feedback de quem experimentou:** "falta um caminho para seguir; passa-se várias vezes pelo mesmo monumento, porque há muitas estradas a ligar ao mesmo". Com 15 estradas e 11 nós, sem um objetivo à vista, anda-se em círculos.
+- **GPS** (`nav.js`): escolhe o destino **ainda sem carimbo** mais perto **pela estrada** e mostra-o no HUD, por cima do minimapa (`NEXT STOP [2] Lumen · 32 m`; ao chegar, `YOU ARE AT InkFlow CRM · Enter`). O caminho é desenhado a laranja no minimapa, com contorno escuro, até sair do alcance (o último ponto fica na borda, a indicar a direção). O anel a pulsar passa a marcar o destino do GPS. Depois do carimbo (Enter), o GPS passa sozinho para o seguinte; com os 8 carimbados, desaparece.
+- **Como:**
+  - **Distâncias entre nós:** Floyd-Warshall no grafo das estradas (o das placas), uma vez no arranque: 11³ ≈ 1 300 passos, com `next[i][j]` (1.º nó do caminho) para reconstruir o percurso.
+  - **Onde está o carro:** cada amostra de estrada passou a saber onde está. Uma amostra de rotunda ou parque guarda o **nó**; uma amostra de estrada a→b guarda o **índice i de n**, e daí faltam `(i/n)·len` até a e `(1 − i/n)·len` até b. Custo = `min(até a + D[a][alvo], até b + D[b][alvo])`, mais a distância até à estrada se o carro estiver fora dela.
+  - **Ritmo:** recalcula 4×/s (é barato, mas não precisa de mais).
+- **Porquê Floyd-Warshall aqui e Dijkstra nas placas?** O GPS consulta distâncias entre muitos pares a cada atualização: a tabela de todos os pares (O(V³), uma vez) responde em O(1). As placas só precisam de "a partir deste nó" uma vez por nó. Os testes confirmam que os dois dão as mesmas distâncias.
+- **Correu mal (pequeno):** a etiqueta do minimapa passou a mostrar o nome do destino do GPS, mas ainda com a distância em linha reta ao destino **mais próximo** ("Lumen · 5 m" com o carro na InkFlow). Passou a usar a mesma distância pela estrada do HUD. Também quase chamei à variável `navigator`, o que esconderia o `window.navigator` usado no arranque (`navigator.webdriver`).
+- Testes: `npm test` 26/26 (novos em `nav.test.js`: distâncias iguais às do Dijkstra das placas; escolhe o candidato mais perto e o caminho acaba nele; a meio de uma estrada, as distâncias às duas pontas somam o comprimento da estrada); `npm run test:e2e` 14/14 (novo: o GPS aparece no início).
+- Screenshot: `docs/screenshots/2026-12-08-v4.0-gps-proximo-destino.png`
+
 ## A fazer
 - [x] Sky (cão) com pelo em shells (destaque 3) · falta: nota técnica, medir no portátil fraco
 - [x] Portal/teletransporte em shader (destaque 2) · falta: nota técnica, medir no portátil fraco
