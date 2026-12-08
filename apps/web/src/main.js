@@ -486,20 +486,44 @@ const AUTOSTART = autostartParam === '1' || (navigator.webdriver && autostartPar
 async function boot() {
   const log = document.getElementById('bootlog');
   const bar = document.querySelector('#bootbar span');
-  const TOTAL = 8; let doneSteps = 0;
-  const say = (html) => { log.innerHTML += html + '\n'; };
+  const TOTAL = 12; let doneSteps = 0;
+  const say = (html) => log.insertAdjacentHTML('beforeend', html + '\n');
+  // --- ritmo de terminal (só apresentação) ---
+  // O trabalho real demora < 1 s; para dar o ambiente de uma linha de comandos a arrancar, os rótulos são
+  // "escritos" letra a letra e há uma pausa curta entre passos. Os ms mostrados são SEMPRE os do trabalho real
+  // (as pausas ficam fora da medição) e o tempo de espera é descontado em __perf.bootMs.
+  // Qualquer tecla/toque salta a animação; os testes automáticos (AUTOSTART) não esperam.
+  let hurry = AUTOSTART, paceMs = 0;
+  const rush = () => { hurry = true; };
+  addEventListener('keydown', rush); addEventListener('pointerdown', rush);
+  const wait = async (ms) => { if (hurry) return; const t = performance.now(); await new Promise((r) => setTimeout(r, ms)); paceMs += performance.now() - t; };
+  async function type(text, cps = 120) {           // cps = caracteres por segundo
+    for (const ch of text) { log.insertAdjacentText('beforeend', ch); if (!hurry && ch !== ' ') await wait(1000 / cps); }
+  }
   // um passo: escreve o rótulo, deixa pintar, corre o trabalho e acrescenta ✓ + tempo medido
   async function step(label, fn, ms) {
-    log.innerHTML += `> ${label} `;
+    await type(`> ${label} `);
     await nextFrame();
     const t0 = performance.now();
     const extra = fn ? (await fn()) || '' : '';
     const took = ms ?? performance.now() - t0;
-    const time = fn || ms ? ` <span class="ms">${took.toFixed(0)} ms</span>` : '';   // passos sem trabalho: só o ✓
+    // passos sem trabalho mensurável (< 0.5 ms) mostram só o ✓: um "0 ms" parecia falso
+    const time = (fn || ms) && took >= 0.5 ? ` <span class="ms">${took.toFixed(0)} ms</span>` : '';
     say(`<span class="ok">✓</span>${time}${extra ? ` <span class="ms">· ${extra}</span>` : ''}`);
     bar.style.width = `${(++doneSteps / TOTAL) * 100}%`;
+    await wait(80 + Math.random() * 120);
   }
-  say('<b>fernando-os</b> world-tour · arranque');
+  // nome curto da GPU real (ex.: "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Ti (0x…) Direct3D11…)" → "NVIDIA GeForce RTX 5060 Ti")
+  const gpuName = () => {
+    const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info');
+    const raw = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : '';
+    const m = /ANGLE \([^,]+, ([^,(]+?)\s*(\(|Direct3D|OpenGL|Vulkan|Metal|,|\))/.exec(raw);
+    return (m ? m[1] : raw || 'WebGL 2').trim().slice(0, 48);
+  };
+  say('<b>fernando-os</b> 3.3 · kernel webgl2 · tty1');
+  await wait(350);
+  await step('a detetar a GPU', () => gpuName());
+  await step('a montar /home/fernando', () => '8 projetos, 1 cão, 0 bugs conhecidos');
   await step('a gerar o planeta', () => '48 020 triângulos, oceano, estrelas', PLANET_MS);   // feito ao carregar o módulo
   let zones, roads, props, roadsMs = 0, propsMs = 0;
   await step('a carregar destinos', async () => {
@@ -572,8 +596,16 @@ async function boot() {
   });
   if (teleport.hold) teleport.startHold(car);
   await step(`${zones.length} destinos online`, null, 0);
-  // tempos de arranque (lidos pelo teste e2e e registados no PROCESS.md)
-  window.__perf = { planetMs: PLANET_MS, roadsMs, propsMs, compileMs, bootMs: performance.now() - T0 };
+  await step('a iniciar serviços', () => 'som · passaporte · minimapa · portal');
+  await step('login: visitante', null, 0);
+  // tempos de arranque (lidos pelo teste e2e e registados no PROCESS.md): sem as pausas de apresentação
+  window.__perf = { planetMs: PLANET_MS, roadsMs, propsMs, compileMs, bootMs: performance.now() - T0 - paceMs };
+  // o comando final, escrito devagar, e uma pausa antes de o ecrã de arranque dar lugar ao cartaz
+  log.insertAdjacentHTML('beforeend', '<b>visitante@fernando-os</b>:~$ ');
+  await type('./world-tour --modo=conduzir', 32);
+  log.insertAdjacentHTML('beforeend', '<span class="cursor">▌</span>');
+  await wait(500);
+  removeEventListener('keydown', rush); removeEventListener('pointerdown', rush);
   console.info('[perf]', window.__perf);
 
   // --- entrada: o cartaz de apresentação SOBRE o planeta em órbita (a rodar devagar) É o ecrã de entrada.

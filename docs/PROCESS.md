@@ -393,6 +393,15 @@ Formato: data · versão · o que mudou · decisões · becos sem saída · medi
 - Testes: `npm test` 20/20; `npm run test:e2e` 13/13 (o teste do arranque passou a verificar: passos → cartaz com a órbita ativa → Enter → condução, cartaz fechado e órbita desligada). Teste à parte: arrastar no ecrã de entrada não entra; W entra e o carro sai a 47 km/h.
 - Screenshot: `docs/screenshots/2026-12-08-v3.3-entrada-cartaz-orbita.png`
 
+## 2026-12-08 · v3.4 arranque com ritmo de terminal
+- Pedido do Fernando: mesmo que o arranque seja rápido (~0.8 s de trabalho real), deixar alguns segundos com o ambiente de uma linha de comandos a iniciar programas.
+- Os rótulos dos passos são **escritos letra a letra** (120 caracteres/s) e há uma pausa curta e irregular entre passos (80-200 ms). Linhas novas: a **GPU real** do visitante (lida de `WEBGL_debug_renderer_info` e encurtada, ex.: "NVIDIA GeForce RTX 5060 Ti"), "a montar /home/fernando", "a iniciar serviços", "login: visitante" e, no fim, o comando `./world-tour --modo=conduzir` escrito mais devagar, com cursor a piscar, antes de o cartaz entrar. Total: ~5.5 s de terminal (~6.6 s desde abrir a página).
+- **Honestidade das medições:** os ms de cada passo continuam a ser os do trabalho real (as pausas ficam fora da medição) e `__perf.bootMs` desconta o tempo das pausas (continua ~0.8 s). Passos sem trabalho mensurável mostram só o ✓ (um "0 ms" parecia falso). **Qualquer tecla ou toque salta a animação** (o cartaz aparece em ~1.7 s); os testes automáticos não esperam.
+- **Correu mal:** na 1.ª versão o arranque nem começava. O script Python que editou o `main.js` transformou o `
+` de uma string JavaScript numa quebra de linha real, e o Vite devolvia 500 (erro de sintaxe). A primeira afinação também era lenta demais: ~9.3 s, porque cada letra espera por um temporizador e os browsers arredondam esses tempos para cima. Os valores foram baixados até ~5.5 s.
+- Testes: `npm test` 20/20; `npm run test:e2e` 13/13 (o arranque tem agora 12 passos).
+- Screenshot: `docs/screenshots/2026-12-08-v3.4-arranque-terminal.png`
+
 ## A fazer
 - [x] Sky (cão) com pelo em shells (destaque 3) · falta: nota técnica, medir no portátil fraco
 - [x] Portal/teletransporte em shader (destaque 2) · falta: nota técnica, medir no portátil fraco

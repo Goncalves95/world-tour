@@ -1,41 +1,41 @@
 {
-  "date": "2026-12-08T19:01:29.056Z",
+  "date": "2026-12-08T19:06:33.168Z",
   "runs": {
     "gpu": {
       "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Ti (0x00002D04) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "fps": 120.1,
+      "fps": 120,
       "perf": {
-        "planetMs": 178.5,
-        "roadsMs": 18.399999976158142,
-        "propsMs": 39,
-        "compileMs": 15.199999988079071,
-        "bootMs": 869.3000000119209
+        "planetMs": 171.2999999821186,
+        "roadsMs": 13.300000011920929,
+        "propsMs": 35.599999994039536,
+        "compileMs": 14.5,
+        "bootMs": 840.9000000059605
       }
     },
     "swiftshader": {
-      "fps": 22.3,
+      "fps": 21.2,
       "changes": [
-        "[qualidade] automática → baixa (9 fps)",
-        "[qualidade] automática → mínima (15 fps)"
+        "[qualidade] automática → baixa (8 fps)",
+        "[qualidade] automática → mínima (13 fps)"
       ],
-      "stats": "22 fps (45.5 ms) · qualidade mínima (auto) · pelo 4 · 142k tri · GPU 34.17 ms"
+      "stats": "21 fps (47.6 ms) · qualidade mínima (auto) · pelo 4 · 142k tri · GPU 36.13 ms"
     }
   },
   "results": [
     {
       "name": "arranque: passos concluídos → cartaz em órbita → tecla começa a condução",
       "ok": true,
-      "extra": "8 passos"
+      "extra": "12 passos"
     },
     {
       "name": "arranque completo",
       "ok": true,
-      "extra": "869 ms"
+      "extra": "841 ms"
     },
     {
       "name": "fps em qualidade alta ≥ 30",
       "ok": true,
-      "extra": "120.1 fps"
+      "extra": "120.0 fps"
     },
     {
       "name": "cartão do projeto abre com Enter nos 8 destinos",
@@ -80,12 +80,12 @@
     {
       "name": "SwiftShader: qualidade automática desceu",
       "ok": true,
-      "extra": "[qualidade] automática → baixa (9 fps) · [qualidade] automática → mínima (15 fps)"
+      "extra": "[qualidade] automática → baixa (8 fps) · [qualidade] automática → mínima (13 fps)"
     },
     {
       "name": "SwiftShader: fps ≥ 12 depois do ajuste",
       "ok": true,
-      "extra": "22.3 fps · qualidade mínima (auto) · pelo 4 · 142k tri · GPU 34.17 ms"
+      "extra": "21.2 fps · qualidade mínima (auto) · pelo 4 · 142k tri · GPU 36.13 ms"
     }
   ]
 }
