@@ -7,6 +7,10 @@ O carro não guarda uma posição (x, y, z): guarda **dois vetores unitários**,
 
 - **Avançar** uma distância `s = v·dt` é andar num **círculo máximo**: rodar `dir` e `fwd` em torno do eixo `a = dir × fwd` pelo ângulo `θ = s / R` (arco = raio × ângulo). Como os dois rodam juntos, `fwd` continua tangente.
 - **Virar** é rodar `fwd` em torno de `dir` (o eixo vertical local) por `TURN · grip · dt`.
+![Um passo do carro na esfera](img/esfera-passo.svg)
+
+*Figura 1. Um passo: dir e fwd rodam juntos em torno de a = dir × fwd pelo ângulo θ = s/R; P passa a P'.*
+
 - **Re-ortogonalizar** em cada frame (Gram-Schmidt): `fwd ← normalize(fwd − (fwd·dir)·dir)`. Sem isto, os erros de arredondamento acumulam e `fwd` deixa de ser tangente.
 - **Altura:** `h(dir)` é a **mesma função** que gera a malha do terreno (`heightAt`, em `planet.js`). Sobre estradas e pontes usa-se a altura do tabuleiro (`world.surfaceAt`). A altura do carro segue o alvo com suavização exponencial, `h += (alvo − h)·(1 − e^(−14·dt))`, independente do framerate.
 - **Colisões:** calcula-se a posição **candidata** e só se aceita se for válida. Contra água ou de frente contra um obstáculo, o carro ressalta (v ← −0.3·v). De raspão, desliza: ao deslocamento `m` tira-se a componente segundo a normal do contacto `n`, `m' = m − (m·n)·n`.
@@ -26,6 +30,10 @@ Código: `apps/web/src/car.js` (`step`, `_update`), `apps/web/src/world.js`.
 - **v0.5-v0.8: o planeta parecia um monte.** A câmara baixa (8/14 a olhar à frente) dava 47.5° + 46.5° = 94°, ou seja, uma **hipérbole**, com os lados quase retos. Na janela larga do autor (2.3:1), o FOV horizontal de 112° piorava tudo. Correção: câmara mais alta e FOV horizontal limitado a 90°.
 - **Relevo ×1.5 ao reduzir R:** o relevo relativo subiu de 6% para 13% do raio e da órbita o planeta parecia uma batata. Lição: o que conta é o relevo **relativo ao raio**; ficou em ±2.5%.
 - **Encostado a uma árvore não virava:** a direção dependia só da velocidade (≈ 0). A primeira versão do deslizar multiplicava a velocidade por 0.55 **em cada frame**, e o carro rastejava a 0.5 km/h. Era um erro de dependência do framerate; ficou `e^(−3·dt·|fwd·n|)`.
+
+![Antes e depois da câmara](../screenshots/2026-12-03-v0.9-janela-larga-antes-depois.png)
+
+*Figura 2. Esquerda: câmara 8/14, silhueta em hipérbole ("monte"). Direita: câmara 14/16, silhueta em elipse (bola).*
 
 ## Medições
 - **Teste automático** (`npm test`): depois de 3000 passos com curvas, `|dir| = |fwd| = 1` e `|dir·fwd| < 10⁻⁹`; o carro nunca atravessa uma árvore nem entra na água fora das pontes.

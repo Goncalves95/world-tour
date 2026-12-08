@@ -13,6 +13,10 @@ Em vez de modelar milhares de pelos, desenha-se a **mesma malha N vezes** ("casc
 
 **Uma draw call por peça do cão:** `InstancedBufferGeometry` com `instanceCount = N`, e o shader sabe a casca pelo `gl_InstanceID`. Não há cópias de geometria em memória.
 
+![O mesmo plano com 4, 12 e 32 cascas](img/pelo-4-12-32-cascas.png)
+
+*Figura 1. O mesmo plano com 4, 12 e 32 cascas: com poucas cascas vêem-se os "degraus" (pontos soltos no anel da cauda); com 32 o pelo fica cheio. É o compromisso que os níveis de qualidade exploram.*
+
 Código: `apps/web/src/sky.js` (`furVertex`, `furFragment`, `furPiece`).
 
 ## Parâmetros e porquê
@@ -25,6 +29,9 @@ Código: `apps/web/src/sky.js` (`furVertex`, `furFragment`, `furPiece`).
 
 ## O que falhou
 - **Orelhas como mancha espetada:** com o mesmo comprimento em todas as peças, os cones pequenos das orelhas ficavam um borrão. Daí o comprimento por peça e, depois, por vértice.
+  ![Orelhas como mancha espetada](../screenshots/2026-12-03-v0.3a-orelhas.png)
+
+  *Figura 2. A falha das orelhas (v0.3): o mesmo comprimento de pelo em todas as peças.*
 - **"Escamas de pinha" de perto:** espessura demasiado grande (1.7 → 1.1, densidade 20 → 26).
 - **Medição errada:** a primeira tentativa usou o delta do `requestAnimationFrame` com o vsync desligado e deu "5000 fps" para tudo, porque mede a submissão no CPU e não a GPU. Passei a usar timer queries da GPU.
 - **Por explicar:** há um salto fixo de ~1.2-2 ms entre "sem cão" e "com 1 casca" que não é das cascas. Hipóteses: estado de energia da GPU com carga muito baixa, ou um custo fixo do material.

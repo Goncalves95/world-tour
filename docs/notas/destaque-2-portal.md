@@ -18,6 +18,10 @@ As teclas 1-8 (e H) abrem um portal à frente do carro. O carro entra, há um cl
 - tremura com fBm e **aberração cromática** (vermelho e azul lidos ligeiramente deslocados);
 - o x é multiplicado pelo aspeto antes e dividido depois, para a distorção ser **circular** no ecrã.
 
+![Uma viagem pelo portal](img/portal-viagem.png)
+
+*Figura 1. Uma viagem (tecla 3): o portal abre à frente do carro, com a lente a deformar o horizonte; clarão; chegada à Elite InsurTech com o portal de saída a fechar.*
+
 Código: `apps/web/src/portal.js` (`portalMaterial`, `PostWarp`, `Teleport`).
 
 ## Parâmetros e porquê
