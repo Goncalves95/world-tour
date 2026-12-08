@@ -385,6 +385,14 @@ Formato: data · versão · o que mudou · decisões · becos sem saída · medi
 - Testes: `npm test` 20/20; `npm run test:e2e` 13/13 (novo: I abre "sobre mim" com nome, bio e links; Esc fecha). Teste à parte em telemóvel emulado (390×800, toque): arranque tátil → espreitar → cartaz → órbita, sem erros.
 - Screenshots: `docs/screenshots/2026-12-08-v3.2-cartaz-abertura.png`, `docs/screenshots/2026-12-08-v3.2-sobre-mim.png`, `docs/screenshots/2026-12-08-v3.2-telemovel-arranque.png`, `docs/screenshots/2026-12-08-v3.2-telemovel-cartaz.png`
 
+## 2026-12-08 · v3.3 o cartaz sobre a órbita passa a ser o ecrã de entrada
+- Pedido do Fernando: começar com o cartaz "sobre mim" por cima do planeta inteiro e passar à condução com qualquer tecla. Antes eram três passos (arranque → ecrã "entrar" com as teclas → cartaz); agora são dois: o arranque termina e abre logo o **cartaz sobre a órbita livre**, com o planeta a rodar devagar (rotação de 0.06 rad/s no eixo vertical da câmara, composta no quaternião da órbita). O ecrã "entrar" desapareceu; as teclas principais passaram para uma linha no cartaz, ao lado do botão **▶ conduzir**.
+- **Qualquer tecla** (exceto Shift/Ctrl/Alt sozinhas) ou o botão: fecha o cartaz, a câmara desce da órbita até ao carro (a transição que já existia na tecla O) e a condução começa. Se a tecla for W, o carro já arranca. É também este gesto que liga o som (os browsers exigem um gesto). **Arrastar com o rato não entra:** no ecrã de entrada o cartaz deixa passar o rato para o canvas (`pointer-events: none`, menos nos links e no botão), por isso arrastar roda o planeta.
+- **Planeta à direita:** em ecrãs largos (aspeto > 1.3) o planeta desloca-se 17% da largura para a direita, para o texto caber à esquerda sem o tapar. Usa `camera.setViewOffset`, que muda só a "janela" da projeção (como recortar uma imagem maior), não a posição da câmara, por isso não há distorção. Ao entrar, o desvio volta a 0 com uma aproximação exponencial (`k = 1 − e^(−3·dt)`, independente dos fps) durante a descida.
+- **Correu mal:** na janela do Fernando (2.3:1, baixa) o botão "▶ conduzir" ficava cortado em baixo. A stack saiu do ecrã de entrada (continua no "sobre mim", tecla I) e a dica "ou carrega numa tecla" foi para o lado do botão.
+- Testes: `npm test` 20/20; `npm run test:e2e` 13/13 (o teste do arranque passou a verificar: passos → cartaz com a órbita ativa → Enter → condução, cartaz fechado e órbita desligada). Teste à parte: arrastar no ecrã de entrada não entra; W entra e o carro sai a 47 km/h.
+- Screenshot: `docs/screenshots/2026-12-08-v3.3-entrada-cartaz-orbita.png`
+
 ## A fazer
 - [x] Sky (cão) com pelo em shells (destaque 3) · falta: nota técnica, medir no portátil fraco
 - [x] Portal/teletransporte em shader (destaque 2) · falta: nota técnica, medir no portátil fraco

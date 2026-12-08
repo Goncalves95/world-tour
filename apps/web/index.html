@@ -18,17 +18,6 @@
 |_| |___|_|_\_|\_/_/ \_\_|\_|___/ \___/   \___/|___/</pre>
       <pre id="bootlog"></pre>
       <div id="bootbar"><span></span></div>
-      <div id="bootstart" class="hidden">
-        <dl class="keys">
-          <div><dt>WASD / setas</dt><dd>conduzir</dd></div><div><dt>Shift</dt><dd>turbo</dd></div>
-          <div><dt>1 – 8</dt><dd>viajar pelo portal</dd></div><div><dt>H</dt><dd>voltar ao início</dd></div>
-          <div><dt>Enter</dt><dd>abrir o projeto (no destino)</dd></div><div><dt>P</dt><dd>passaporte</dd></div><div><dt>V / O</dt><dd>órbita / órbita livre</dd></div>
-          <div><dt>C</dt><dd>câmara do Sky</dd></div><div><dt>rato</dt><dd>rodar câmara, zoom</dd></div>
-          <div><dt>I</dt><dd>sobre mim</dd></div><div><dt>Q</dt><dd>qualidade</dd></div><div><dt>M</dt><dd>som</dd></div>
-        </dl>
-        <button id="enterBtn">▶ entrar no Fernando OS</button>
-        <p class="boot-hint">ou carrega em qualquer tecla<span class="cursor">▌</span></p>
-      </div>
       <!-- telemóveis e tablets (sem teclado): o site clássico é a versão principal; o planeta fica em modo órbita -->
       <div id="bootmobile" class="hidden">
         <p class="mob-title">Estás num ecrã tátil.</p>
@@ -72,6 +61,12 @@
         <p class="bio"></p>
         <div class="tags"></div>
         <div class="links"></div>
+      </div>
+      <!-- só no ecrã de entrada: teclas principais + botão para começar -->
+      <div class="startrow">
+        <div class="go"><button class="drive">▶ conduzir</button><span>ou carrega numa tecla<span class="cursor">▌</span></span></div>
+        <p class="keyrow"><kbd>W A S D</kbd> conduzir <kbd>Enter</kbd> projeto <kbd>1-8</kbd> viajar <kbd>P</kbd> passaporte
+          <kbd>O</kbd> órbita <kbd>I</kbd> sobre mim <kbd>M</kbd> som</p>
       </div>
       <p class="skip"></p>
     </section>

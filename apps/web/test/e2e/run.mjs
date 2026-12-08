@@ -47,12 +47,16 @@ try {
     p.on('pageerror', (e) => errors.push(e.message));
     // o preview não tem a API (/api/zones → 404): o site usa o JSON de fallback, é o comportamento esperado
     p.on('console', (m) => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push(m.text()); });
-    // ecrã de arranque "a sério" (sem autostart): passos, controlos, Enter para entrar
+    // arranque "a sério" (sem autostart): passos → cartaz de entrada sobre a órbita → uma tecla começa a condução
     await p.goto(URL + '?autostart=0');
-    await p.waitForSelector('#bootstart:not(.hidden)', { timeout: 60000 });
+    await p.waitForSelector('#intro.start', { timeout: 60000 });
     const steps = await p.$eval('#bootlog', (e) => (e.textContent.match(/✓/g) || []).length);
+    const orbitAtStart = await p.$eval('#orbitBtn', (e) => e.classList.contains('active'));
+    await p.waitForTimeout(800);
     await p.keyboard.press('Enter'); await p.waitForTimeout(1200);
-    check('ecrã de arranque: passos concluídos, Enter entra no jogo', steps >= 7 && await p.evaluate(() => window.__started === true), `${steps} passos`);
+    const entered = await p.evaluate(() => window.__started === true && document.getElementById('intro').classList.contains('hidden') &&
+      !document.getElementById('orbitBtn').classList.contains('active'));
+    check('arranque: passos concluídos → cartaz em órbita → tecla começa a condução', steps >= 7 && orbitAtStart && entered, `${steps} passos`);
     await p.goto(URL);
     await p.evaluate(() => localStorage.clear());
     await p.reload();

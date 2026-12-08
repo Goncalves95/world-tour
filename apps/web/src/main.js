@@ -104,7 +104,7 @@ addEventListener('keydown', (e) => {
   // cartaz de abertura / "sobre mim": I abre e fecha; qualquer outra tecla fecha-o e segue para o jogo
   if (e.code === 'KeyI' && !e.repeat && window.__started) { toggleIntro('about'); return; }
   // (os primeiros 400 ms são ignorados: a tecla que "entra" no jogo também chega aqui e fechava o cartaz logo)
-  if (introMode && performance.now() - introAt > 400) { closeIntro(); if (e.code === 'Escape') return; }
+  if (introMode && introMode !== 'start' && performance.now() - introAt > 400) { closeIntro(); if (e.code === 'Escape') return; }
   if ((e.code === 'Enter' || e.code === 'NumpadEnter') && active && !e.repeat && window.__started) { openProject(active); return; }
   keys.add(e.code);
   // Q: próximo nível (alta → baixa → mínima → alta) e passa a manual
@@ -131,6 +131,7 @@ const free = { yaw: 0, pitch: 0, zoom: 1, dragging: false };
 // Arrastar compõe rotações nos eixos LOCAIS da câmara (q ← q·Ry·Rx), como uma trackball:
 // chega-se a qualquer ponto do planeta, polos incluídos, sem o "gimbal lock" dos ângulos de Euler.
 const orbitFree = { on: false, wasOn: false, q: new THREE.Quaternion(), dist: RADIUS * 3 };
+const _spin = new THREE.Quaternion();
 const AX_X = new THREE.Vector3(1, 0, 0), AX_Y = new THREE.Vector3(0, 1, 0), AX_Z = new THREE.Vector3(0, 0, 1);
 const orbitBtn = document.getElementById('orbitBtn');
 function setOrbitFree(on) {
@@ -438,7 +439,7 @@ projectEl.addEventListener('click', (e) => { if (e.target === projectEl || e.tar
 const introEl = document.getElementById('intro');
 const TOUCH_ONLY = new URLSearchParams(location.search).get('touch') === '1' ||
   (matchMedia('(any-pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches);
-let introMode = null, introTimer = 0, introAt = 0;
+let introMode = null, introTimer = 0, introAt = 0, viewShift = 0;
 {
   const q = (sel) => introEl.querySelector(sel);
   q('.role').innerHTML = `${about.role} · <b>${about.location}</b>`;
@@ -452,13 +453,13 @@ let introMode = null, introTimer = 0, introAt = 0;
 function showIntro(mode) {
   clearTimeout(introTimer);
   introMode = mode; introAt = performance.now();
-  introEl.className = mode === 'about' ? 'about' : '';
+  introEl.className = mode === 'intro' ? '' : mode === 'start' ? 'about start' : 'about';
   document.body.classList.add('intro-on');
   // reiniciar as animações CSS (wipe do nome, fade das linhas) de cada vez que abre
   introEl.querySelectorAll('.big span, .role, .headline, .more, .skip, .eyebrow').forEach((n) => {
     n.style.animation = 'none'; void n.offsetWidth; n.style.animation = ''; });
-  introEl.querySelector('.skip').textContent = mode === 'about'
-    ? (TOUCH_ONLY ? 'toca fora para fechar' : 'Esc ou I para fechar')
+  introEl.querySelector('.skip').innerHTML = mode === 'start' ? 'carrega numa tecla para conduzir<span class="cursor">▌</span>'
+    : mode === 'about' ? (TOUCH_ONLY ? 'toca fora para fechar' : 'Esc ou I para fechar')
     : (TOUCH_ONLY ? 'toca para continuar' : 'carrega numa tecla para conduzir');
   if (mode === 'intro') introTimer = setTimeout(closeIntro, 6500);
 }
@@ -471,7 +472,7 @@ function closeIntro() {
 }
 const toggleIntro = (mode) => (introMode ? closeIntro() : showIntro(mode));
 document.getElementById('aboutBtn').addEventListener('click', (e) => { e.stopPropagation(); toggleIntro('about'); });
-introEl.addEventListener('click', (e) => { if (!e.target.closest('a')) closeIntro(); });
+introEl.addEventListener('click', (e) => { if (introMode !== 'start' && !e.target.closest('a, button')) closeIntro(); });
 addEventListener('pointerdown', (e) => { if (introMode === 'intro' && performance.now() - introAt > 400 && !e.target.closest('a')) closeIntro(); });
 
 // --- arranque ---
@@ -575,29 +576,34 @@ async function boot() {
   window.__perf = { planetMs: PLANET_MS, roadsMs, propsMs, compileMs, bootMs: performance.now() - T0 };
   console.info('[perf]', window.__perf);
 
-  // --- "entrar": botão ou qualquer tecla. Este gesto também desbloqueia o áudio (regra dos browsers). ---
-  const bootEl = document.getElementById('boot'), startEl = document.getElementById('bootstart');
+  // --- entrada: o cartaz de apresentação SOBRE o planeta em órbita (a rodar devagar) É o ecrã de entrada.
+  //     Qualquer tecla (ou "▶ conduzir") desce a câmara até ao carro e começa a condução. Este gesto também
+  //     desbloqueia o áudio (regra dos browsers). Arrastar o rato continua a rodar o planeta, sem entrar.
+  const bootEl = document.getElementById('boot');
   if (!AUTOSTART && TOUCH_ONLY) {
     // ecrã tátil: sem teclado não há condução. Site clássico como opção principal; o planeta fica em órbita livre.
     document.getElementById('bootmobile').classList.remove('hidden');
     await new Promise((resolve) => document.getElementById('orbitOnlyBtn').addEventListener('click', resolve, { once: true }));
     document.body.classList.add('touch');
     sound.init(); sound.start();
+    bootEl.classList.add('done');
+    setOrbitFree(true); showIntro('about');
   } else if (!AUTOSTART) {
-    startEl.classList.remove('hidden');
-    document.getElementById('enterBtn').focus();
+    setOrbitFree(true);
+    bootEl.classList.add('done');
+    showIntro('start');
     await new Promise((resolve) => {
-      const go = () => { removeEventListener('keydown', go, true); resolve(); };
+      const go = (e) => {
+        if (e.type === 'keydown' && (e.repeat || /^(Shift|Control|Alt|Meta)/.test(e.key))) return;
+        removeEventListener('keydown', go, true); resolve();
+      };
       addEventListener('keydown', go, true);
-      document.getElementById('enterBtn').addEventListener('click', go, { once: true });
+      introEl.querySelector('.drive').addEventListener('click', go, { once: true });
     });
     sound.init(); sound.start();
-  }
-  bootEl.classList.add('done');
+    closeIntro(); setOrbitFree(false);
+  } else bootEl.classList.add('done');
   window.__started = true;
-  if (TOUCH_ONLY && !AUTOSTART) setOrbitFree(true);
-  // cartaz de abertura (não nos testes automáticos, a não ser com ?intro=1)
-  if (!AUTOSTART || new URLSearchParams(location.search).get('intro') === '1') showIntro('intro');
 }
 
 // Diagnóstico de desempenho: ?off=lights,fur,water,props desliga partes da cena para medir o custo
@@ -637,12 +643,21 @@ function loop(now) {
     const kb = beacons.find((b) => b.zone.id === 'kitchen');
     const kitchenNear = kb ? 1 - THREE.MathUtils.smoothstep(car.dir.angleTo(kb.dir) * RADIUS, 4, 14) : 0;
     sound.update(dt, { speed: car.speed, throttle: inp.up ? 1 : 0, boost: !!inp.boost, biome: here.biome, coast: here.coast, kitchen: kitchenNear, t }); }
+  // ecrã de entrada: o planeta roda devagar por trás do cartaz (até alguém o arrastar)
+  if (introMode === 'start' && orbitFree.on && !free.dragging) orbitFree.q.multiply(_spin.setFromAxisAngle(AX_Y, dt * 0.06));
   sky.step(dt, t, car);
   followCamera(dt, first); first = false;
   for (const b of beacons) b.update(t, car.dir, dt);   // anima os monumentos
   snow.update(t); snowS.update(t);
   if (gate) gate.update(t);
   updateCard(); drawRadar(t);
+  // ecrã de entrada: o planeta desloca-se para a direita para o cartaz caber à esquerda. setViewOffset muda só
+  // a "janela" da projeção (como recortar uma imagem maior), não a câmara: sem distorção. Volta a 0 suavemente
+  // (aproximação exponencial, k = 1 − e^(−3·dt)) enquanto a câmara desce até ao carro.
+  { const target = introMode === 'start' && camera.aspect > 1.3 ? 0.17 : 0;
+    viewShift += (target - viewShift) * (1 - Math.exp(-dt * 3));
+    if (viewShift > 1e-3) camera.setViewOffset(innerWidth, innerHeight, -viewShift * innerWidth, 0, innerWidth, innerHeight);
+    else if (camera.view && camera.view.enabled) camera.clearViewOffset(); }
   renderer.info.reset();
   gpu.begin(); teleport.render(renderer, scene, camera); gpu.end();
   frames++; fpsT += dt;

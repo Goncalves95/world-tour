@@ -19,7 +19,7 @@ O "Fernando OS" mostra os passos reais do carregamento e os controlos; entra-se 
 
 ## Controlos
 WASD / setas conduzir · Shift turbo · Q alterna qualidade alta/baixa/mínima (automática por omissão) ·
-C câmara do Sky (esquerda/direita) · V vista orbital (por cima do carro) · O / botão "órbita livre" (rodar o planeta todo) · 1-8 viajar para uma zona (portal; 7 = Farol dos Contactos, 8 = Cozinha do Chef) · H voltar ao Início · P passaporte (carimbos dos destinos visitados) · M som (procedural, Web Audio) · rato: arrastar roda a câmara, roda faz zoom (volta para trás do carro ao arrancar).
+C câmara da Sky (esquerda/direita) · V vista orbital (por cima do carro) · O / botão "órbita livre" (rodar o planeta todo) · 1-8 viajar para uma zona (portal; 7 = Farol dos Contactos, 8 = Cozinha do Chef) · H voltar ao Início · P passaporte (carimbos dos destinos visitados) · M som (procedural, Web Audio) · rato: arrastar roda a câmara, roda faz zoom (volta para trás do carro ao arrancar).
 
 Medição: o HUD mostra FPS e o tempo de GPU por frame (timer queries); `?shells=N` força o nº de cascas do pelo; `?portal=hold` mantém um portal aberto; `?cam=altura,distância,olharÀFrente` muda a câmara.
 
