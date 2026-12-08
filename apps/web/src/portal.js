@@ -245,7 +245,7 @@ export class Teleport {
   get busy() { return this.state !== 'idle' && this.state !== 'hold'; }
 
   // Iniciar a viagem para a direção 'target' (unitária) da zona.
-  // pose = { dir, fwd } opcional: chegar exatamente ali, parado (usado pela tecla H → Início).
+  // pose = { dir, fwd, speed? } opcional: chegar exatamente ali (tecla H → Início, parado; destinos → pela estrada).
   start(car, target, pose = null) {
     if (this.busy) return false;
     if (car.dir.angleTo(target) * RADIUS < 12) return false;   // já está perto: não vale a pena
@@ -300,7 +300,7 @@ export class Teleport {
         if (tangent.lengthSq() < 1e-4) tangent.set(1, 0, 0).addScaledVector(up, -up.x);
         tangent.normalize();
         const [ed, ef] = this.pose ? [this.pose.dir.clone(), this.pose.fwd.clone()] : along(up, tangent, -EXIT_BACK);
-        car.placeAt(ed, ef, this.pose ? 0 : EXIT_SPEED);
+        car.placeAt(ed, ef, this.pose ? (this.pose.speed ?? 0) : EXIT_SPEED);
         // portal de saída 1.5 u atrás do carro, de costas para ele, a fechar
         const [xd, xf] = along(ed, ef, -1.5);
         this.exit.place(xd, xf);

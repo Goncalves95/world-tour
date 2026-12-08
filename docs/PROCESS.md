@@ -402,6 +402,16 @@ Formato: data · versão · o que mudou · decisões · becos sem saída · medi
 - Testes: `npm test` 20/20; `npm run test:e2e` 13/13 (o arranque tem agora 12 passos).
 - Screenshot: `docs/screenshots/2026-12-08-v3.4-arranque-terminal.png`
 
+## 2026-12-08 · v3.5 placas de direção nos entroncamentos
+- Pedido do Fernando: placas nos entroncamentos a dizer para onde vai cada direção.
+- **Que destinos vão em cada saída** (`signs.js`, `exitSigns`): a rede de estradas passou a ser exportada como grafo (`roads.graph`: nós = zonas + pontos de passagem; arestas = estradas, com o comprimento do arco θ·R). Para cada nó corre-se **Dijkstra** e guarda-se, para cada destino, a **primeira aresta** do caminho mais curto. A placa de uma saída lista os destinos cujo caminho mais curto começa por ela, até 3, do mais perto para o mais longe, com a tecla de viagem (1-8, H para o Início) e a distância pela estrada. Ex.: na rotunda da Lumen, uma saída leva a "[1] InkFlow 27 m · [H] Início 59 m · [7] Contactos 90 m".
+- **Onde fica:** à saída de cada estrada, logo depois do anel da rotunda (ou dentro da borda do parque do Início), à direita da estrada vista de dentro, e virada para o centro: lê-se enquanto se dá a volta e se escolhe a saída. Ponto: `d = normalize(c + t·r/R)`, deslocado para a direita (`t × d`) de modo que o poste fique 0.6 u fora da berma. Os postes são obstáculos (colisão).
+- **Como se desenha:** 30 placas com **2 draw calls**. Uma textura partilhada (atlas em canvas, uma célula de 512×256 por placa, mais uma célula lisa para as costas), uma geometria com os quadriláteros de todos os painéis, cada um com as UV da sua célula (recuo de 3 px para os mipmaps não misturarem células vizinhas), e um `InstancedMesh` para os 60 postes. `MeshBasicMaterial`: as placas ficam legíveis à noite sem depender das luzes.
+- **Correu mal 1:** com o tamanho inicial (2.6 × 1.3 u) as placas eram ilegíveis à distância normal da câmara. Passaram a 3.6 × 1.8 u, com o poste afastado da estrada na mesma proporção. Nomes longos ("Zürich Energy") apareciam cortados; agora a letra encolhe até caber antes de cortar.
+- **Correu mal 2 (apanhado pelo teste e2e):** com as placas, 2 dos 8 destinos deixaram de abrir o cartão. O portal largava o carro 8.5 u **a norte** de cada zona, fora de estrada, e o caminho a direito até à rotunda passava num poste. A chegada passou a ser **pela estrada**: 8.5 u antes do centro, numa das estradas da zona, virado para o monumento (`pose` com velocidade 4 u/s no `Teleport`). Também fica melhor: chega-se como se se viesse a conduzir.
+- Testes: `npm test` 23/23 (novos, em `signs.test.js`: em cada nó, cada destino aparece em **exatamente uma** saída e nunca o próprio nó; um vizinho direto aparece na sua estrada com a distância do arco, a não ser que haja caminho mais curto por outro lado; linhas ordenadas, no máximo 3); `npm run test:e2e` 13/13.
+- Screenshots: `docs/screenshots/2026-12-08-v3.5-placas-rotunda.png`, `docs/screenshots/2026-12-08-v3.5-chegada-pela-estrada.png`
+
 ## A fazer
 - [x] Sky (cão) com pelo em shells (destaque 3) · falta: nota técnica, medir no portátil fraco
 - [x] Portal/teletransporte em shader (destaque 2) · falta: nota técnica, medir no portátil fraco

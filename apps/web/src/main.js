@@ -10,6 +10,7 @@ import { Teleport } from './portal.js';
 import { buildStartBase } from './landmarks.js';
 import { Passport } from './passport.js';
 import about from '../../../content/about.json';
+import { buildSigns } from './signs.js';
 import { SoundSystem } from './audio.js';
 import { Minimap, buildWorldMap } from './minimap.js';
 import { buildRoads } from './roads.js';
@@ -76,7 +77,8 @@ let atPose = null;
     atPose = { dir: d, fwd: n.multiplyScalar(Math.cos(h)).addScaledVector(e, Math.sin(h)) };
   }
 }
-let home = null, gate = null, passport = null;   // Início: parque de estacionamento na ilha a oeste (ver boot)
+let home = null, gate = null, passport = null;
+const arrivals = new Map();   // zona → pose de chegada do portal: NA ESTRADA, 8.5 u antes do centro, virado para ele   // Início: parque de estacionamento na ilha a oeste (ver boot)
 qualityHooks.push((P) => { car.brakeLight.visible = car.reverseLight.visible = P.carExtraLights; });
 const sky = new Sky();
 scene.add(sky.mesh);
@@ -114,7 +116,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyO') setOrbitFree(!orbitFree.on);
   if (e.code === 'Escape' && orbitFree.on) setOrbitFree(false);
   const n = /^Digit([1-9])$/.exec(e.code);
-  if (n && beacons[+n[1] - 1] && teleport.start(car, beacons[+n[1] - 1].dir)) sound.whoosh();
+  if (n && beacons[+n[1] - 1] && teleport.start(car, beacons[+n[1] - 1].dir, arrivals.get(beacons[+n[1] - 1].zone.id))) sound.whoosh();
   if (e.code === 'KeyH' && home && teleport.start(car, home.dir, home)) sound.whoosh();   // voltar ao Início
   if (e.code === 'KeyM') { sound.setMuted(!sound.muted); paintSoundBtn(); }
   if (e.code === 'KeyP' && passport) passport.toggle();
@@ -539,7 +541,24 @@ async function boot() {
     roads = buildRoads(beacons);
     roadsMs = performance.now() - tR;
     scene.add(roads.group);
-    return `${roads.roadLen.toFixed(0)} m, ${roads.bridgeLen.toFixed(0)} m de pontes`;
+    // placas de direção: destinos = zonas (tecla 1-8) + o Início (tecla H)
+    const labels = new Map(beacons.map((b, i) => [b.zone.id, { name: b.zone.short || b.zone.name, key: String(i + 1) }]));
+    labels.set('inicio', { name: 'Início', key: 'H' });
+    const signs = buildSigns(roads.graph, labels);
+    // chegada do portal pela estrada (antes: 8.5 u a norte do centro, fora de estrada; com as placas, em
+    // duas zonas o carro batia num poste antes de entrar na rotunda). Ponto: d = normalize(c + t·8.5/R),
+    // t = tangente para o outro extremo da estrada; frente = direção para o centro, no plano tangente de d.
+    for (const b of beacons) {
+      const e = roads.graph.edges.find((x) => x.a === b.zone.id || x.b === b.zone.id);
+      if (!e) continue;
+      const c = b.dir, far = roads.graph.nodes.get(e.a === b.zone.id ? e.b : e.a);
+      const t = far.clone().addScaledVector(c, -far.dot(c)).normalize();
+      const d = c.clone().addScaledVector(t, 8.5 / RADIUS).normalize();
+      const fwd = c.clone().addScaledVector(d, -c.dot(d)).normalize();
+      arrivals.set(b.zone.id, { dir: d, fwd, speed: 4 });
+    }
+    scene.add(signs.group);
+    return `${roads.roadLen.toFixed(0)} m, ${roads.bridgeLen.toFixed(0)} m de pontes, ${signs.count} placas`;
   });
   await step('a desenhar o mapa', () => {
     minimap = new Minimap(buildWorldMap(), { size: RADAR_PX });

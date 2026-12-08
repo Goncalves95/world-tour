@@ -274,5 +274,10 @@ export function buildRoads(beacons) {
     });
     group.add(pm);
   }
-  return { group, roadLen, bridgeLen, samples: world.road.length, waypoints: wps.map((w) => w.dir), plazas };
+  // grafo da rede (para as placas de direção): nós = zonas + pontos de passagem; arestas = estradas,
+  // com o comprimento do arco entre os centros (θ·R)
+  const edges = ROUTES.filter(([a, b]) => dirOf.has(a) && dirOf.has(b))
+    .map(([a, b]) => ({ a, b, len: Math.acos(THREE.MathUtils.clamp(dirOf.get(a).dot(dirOf.get(b)), -1, 1)) * RADIUS }));
+  const graph = { nodes: dirOf, edges, plazaIds };
+  return { group, roadLen, bridgeLen, samples: world.road.length, waypoints: wps.map((w) => w.dir), plazas, graph };
 }
