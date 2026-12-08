@@ -491,9 +491,7 @@ function kitchen(zone) {
 const BUILDERS = { inkflow, lumen, elite, energy, onlydevs, future, contacts, kitchen };
 
 // ---------------------------------------------------------------------------
-// Início — pórtico de entrada sobre a estrada, onde o carro aparece ao entrar no "Fernando OS".
-// Letreiro em néon de terminal (canvas): "fernando@os ~/world-tour" e um cursor a piscar.
-// Modelo local: frente da estrada em −Z, cima em +Y; pilares fora da faixa (meia largura 1.6).
+// Letreiro em néon de terminal (canvas): "fernando@os ~/world-tour" e um cursor a piscar (usado na garagem do Início).
 // ---------------------------------------------------------------------------
 function terminalSign(cursorOn) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 128;
@@ -508,25 +506,126 @@ function terminalSign(cursorOn) {
   return t;
 }
 
-export function buildStartGate() {
+// ---------------------------------------------------------------------------
+// Início (v3.0): parque de estacionamento numa ilha, com garagem, malas de viagem, coisas de cozinha,
+// peças de código em néon, portátil e cones. Devolve OBJETOS com posição local (x, z) — quem chama
+// assenta cada um no seu ponto da esfera (num parque de 8 u, a curvatura do planeta já "desce" 0.8 u
+// na borda: montado num plano, o que está à volta ficaria a flutuar).
+// Referencial local: −Z = frente = estrada para a InkFlow; a outra estrada (Deserto) sai a −121° (atrás, à
+// esquerda). Garagem à DIREITA, aberta para o carro (com a garagem atrás do carro, o telhado tapava-o à
+// câmara — 1.ª versão). O resto fica fora dos dois corredores de estrada.
+// ---------------------------------------------------------------------------
+function codeScreenTexture() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 160;
+  const x = c.getContext('2d');
+  x.fillStyle = '#0d0d0d'; x.fillRect(0, 0, 256, 160);
+  const lines = [['#ff4500', 'const tour = new World();'], ['#e4e4e7', 'tour.drive(car);'], ['#71717a', '// ex-chef → dev'],
+    ['#3ddc84', 'await sky.follow();'], ['#e4e4e7', 'export default tour;']];
+  x.font = '15px ui-monospace, Consolas, monospace';
+  lines.forEach(([col, txt], i) => { x.fillStyle = col; x.fillText(txt, 10, 26 + i * 26); });
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+// chaveta { ou } feita de barras (para néon); dir = −1 para '{', +1 para '}'
+function braceGlyph(mat, dir, s = 1) {
   const g = new THREE.Group();
-  const dark = lit(0x2b2b31, { roughness: 0.5 });
-  const W = 2.2, H = 3.4;
-  for (const sx of [-1, 1]) {
-    g.add(mesh(new THREE.BoxGeometry(0.4, H, 0.4), dark, sx * W, H / 2, 0));
-    g.add(mesh(new THREE.BoxGeometry(0.06, H - 0.4, 0.06), glow(ORANGE), sx * (W - 0.21), H / 2, 0.21));   // friso néon
-  }
-  g.add(mesh(new THREE.BoxGeometry(2 * W + 0.4, 0.35, 0.45), dark, 0, H, 0));
-  // letreiro: duas texturas (cursor aceso/apagado) trocadas a cada 0.5 s, como num terminal
+  const bar = (len, x, y, rot) => { const m = mesh(new THREE.BoxGeometry(0.07 * s, len * s, 0.05 * s), mat, x * s, y * s, 0); m.rotation.z = rot; g.add(m); };
+  bar(0.34, 0, 0.27, 0); bar(0.34, 0, -0.27, 0);                       // hastes
+  bar(0.16, dir * -0.06, 0.06, dir * 0.9); bar(0.16, dir * -0.06, -0.06, dir * -0.9);   // bico ao meio
+  bar(0.12, dir * 0.05, 0.47, dir * 0.9); bar(0.12, dir * 0.05, -0.47, dir * -0.9);     // pontas
+  return g;
+}
+
+export function buildStartBase() {
+  const items = [], obstacles = [];
+  const add = (obj, x, z, yaw = 0, r = 0) => { items.push({ obj, x, z, yaw }); if (r) obstacles.push({ x, z, r }); };
+  const dark = lit(0x2b2b31, { roughness: 0.6 }), concrete = lit(0x55555e, { roughness: 0.9 });
+  const neon = glow(ORANGE), white = glow(0xe4e4e7);
+
+  // --- garagem aberta para a frente (−Z): parede de trás, laterais, telhado, letreiro em néon ---
+  const garage = new THREE.Group();
+  const W = 6.4, D = 3.6, H = 2.8;
+  garage.add(mesh(new THREE.BoxGeometry(W, H, 0.25), concrete, 0, H / 2, D / 2));
+  for (const sx of [-1, 1]) garage.add(mesh(new THREE.BoxGeometry(0.25, H, D), concrete, sx * W / 2, H / 2, 0));
+  garage.add(mesh(new THREE.BoxGeometry(W + 0.5, 0.25, D + 0.4), dark, 0, H + 0.12, 0));
+  garage.add(mesh(new THREE.BoxGeometry(W - 0.4, 0.06, 0.06), neon, 0, H - 0.15, -D / 2 + 0.05));        // friso néon
   const texOn = terminalSign(true), texOff = terminalSign(false);
   const signMat = new THREE.MeshBasicMaterial({ map: texOn });
-  const sign = mesh(new THREE.PlaneGeometry(3.2, 0.8), signMat, 0, H + 0.62, 0.05);
-  const back = mesh(new THREE.PlaneGeometry(3.2, 0.8), signMat, 0, H + 0.62, -0.05);
-  back.rotation.y = Math.PI;
-  g.add(mesh(new THREE.BoxGeometry(3.3, 0.9, 0.08), dark, 0, H + 0.62, 0), sign, back);
+  const sign = mesh(new THREE.PlaneGeometry(3.6, 0.9), signMat, 0, H + 0.75, -D / 2 - 0.02);
+  sign.rotation.y = Math.PI;                                         // virado para a frente (−Z)
+  garage.add(mesh(new THREE.BoxGeometry(3.7, 1.0, 0.1), dark, 0, H + 0.75, -D / 2 + 0.04), sign);
+  // bancada com portátil (código no ecrã) dentro da garagem, à direita
+  garage.add(mesh(new THREE.BoxGeometry(1.6, 0.9, 0.7), lit(0x6b4a30), 2.1, 0.45, 1.2));
+  garage.add(mesh(new THREE.BoxGeometry(0.55, 0.03, 0.38), dark, 2.0, 0.92, 1.2));
+  const screen = mesh(new THREE.PlaneGeometry(0.55, 0.34), new THREE.MeshBasicMaterial({ map: codeScreenTexture() }), 2.0, 1.1, 1.36);
+  screen.rotation.y = Math.PI; screen.rotation.x = 0.25;
+  garage.add(screen);
+  // yaw +π/2: a abertura (−Z da garagem) passa a apontar para −X, ou seja, para o carro
+  const GX = 5.3, GZ = 2.6;
+  add(garage, GX, GZ, Math.PI / 2);
+  // paredes como obstáculos (círculos ao longo das paredes), já no referencial do parque:
+  // fundo em x = GX + D/2; laterais em z = GZ ± W/2
+  for (let z = -W / 2; z <= W / 2 + 1e-6; z += 0.8) obstacles.push({ x: GX + D / 2, z: GZ + z, r: 0.4 });
+  for (const sz of [-1, 1]) for (let x = -D / 2; x <= D / 2 + 1e-6; x += 0.8) obstacles.push({ x: GX + x, z: GZ + sz * W / 2, r: 0.4 });
+
+  // --- lugares de estacionamento: linhas brancas no chão, à frente da garagem ---
+  for (const x of [-4.6, -1.6, 1.6]) add(mesh(new THREE.BoxGeometry(0.12, 0.02, 3.0), white, 0, 0.14, 0), x, 2.0);   // o lugar do carro + um vazio
+
+  // --- malas de viagem (à esquerda da garagem): três empilhadas + uma deitada ---
+  const bag = (w, h, d, col) => {
+    const g = new THREE.Group();
+    g.add(mesh(new THREE.BoxGeometry(w, h, d), lit(col, { roughness: 0.5 }), 0, h / 2, 0));
+    g.add(mesh(new THREE.TorusGeometry(0.12, 0.03, 6, 12, Math.PI), dark, 0, h + 0.02, 0));          // pega
+    g.add(mesh(new THREE.BoxGeometry(w + 0.02, 0.05, d + 0.02), dark, 0, h * 0.5, 0));             // cinta
+    return g;
+  };
+  const bags = new THREE.Group();
+  const b1 = bag(0.9, 1.2, 0.4, ORANGE); bags.add(b1);
+  const b2 = bag(0.75, 0.95, 0.35, 0x14909f); b2.position.set(0.95, 0, 0.1); b2.rotation.y = 0.3; bags.add(b2);
+  const b3 = bag(0.6, 0.45, 0.35, 0xf1e6d2); b3.position.set(0.45, 1.25, 0); bags.add(b3);
+  const b4 = bag(0.8, 1.0, 0.38, 0x2a78c8); b4.rotation.z = Math.PI / 2; b4.position.set(-0.6, 0.38, 0.9); bags.add(b4);
+  add(bags, 0.6, 6.4, 0.4, 1.3);
+
+  // --- cozinha (à direita da garagem): frigideira gigante, tacho, colher de pau, faca de chef ---
+  const kit = new THREE.Group();
+  const steel = lit(0x9a9aa6, { metalness: 0.7, roughness: 0.3 });
+  const pan = new THREE.Group();
+  pan.add(mesh(new THREE.CylinderGeometry(0.75, 0.6, 0.18, 20), lit(0x1c1c22, { metalness: 0.4, roughness: 0.4 }), 0, 0.09, 0));
+  pan.add(mesh(new THREE.BoxGeometry(1.0, 0.08, 0.14), lit(0x5a3d26), 1.2, 0.16, 0));
+  pan.rotation.z = 0.12; kit.add(pan);
+  kit.add(mesh(new THREE.CylinderGeometry(0.42, 0.38, 0.7, 16), steel, -0.2, 0.35, 1.05));
+  kit.add(mesh(new THREE.CylinderGeometry(0.44, 0.44, 0.05, 16), steel, -0.2, 0.73, 1.05));
+  const spoon = new THREE.Group();
+  spoon.add(mesh(new THREE.CylinderGeometry(0.04, 0.05, 1.3, 6).rotateZ(Math.PI / 2), lit(0xb08a5a), 0, 0, 0));
+  spoon.add(mesh(new THREE.SphereGeometry(0.16, 8, 6).scale(1.3, 0.4, 1), lit(0xb08a5a), 0.75, 0, 0));
+  spoon.position.set(0.3, 0.05, -0.75); spoon.rotation.y = 0.5; kit.add(spoon);
+  const knife = new THREE.Group();
+  knife.add(mesh(new THREE.BoxGeometry(0.9, 0.02, 0.18), steel, 0.45, 0, 0));
+  knife.add(mesh(new THREE.BoxGeometry(0.4, 0.06, 0.1), lit(0x1c1c22), -0.2, 0, 0));
+  knife.position.set(-0.9, 0.03, -0.3); knife.rotation.y = -0.8; kit.add(knife);
+  add(kit, -5.6, -2.2, 0.6, 1.3);
+
+  // --- peças de código em néon nos flancos: { }  e  </>  e  ; ---
+  const braces = new THREE.Group();
+  const L = braceGlyph(neon, -1, 1.6); L.position.set(-0.45, 0.95, 0);
+  const R = braceGlyph(neon, 1, 1.6); R.position.set(0.45, 0.95, 0);
+  braces.add(L, R, mesh(new THREE.BoxGeometry(1.4, 0.12, 0.3), dark, 0, 0.06, 0));
+  add(braces, -2.0, 7.0, 0, 0.6);
+  const tag = new THREE.Group();
+  const g = codeGlyph(neon, 1.4); g.position.y = 0.8; tag.add(g, mesh(new THREE.BoxGeometry(1.5, 0.12, 0.3), dark, 0, 0.06, 0));
+  add(tag, -4.2, 6.2, 0.5, 0.6);
+  const semi = new THREE.Group();
+  semi.add(mesh(new THREE.SphereGeometry(0.12, 8, 6), neon, 0, 1.0, 0));
+  const comma = mesh(new THREE.BoxGeometry(0.1, 0.32, 0.08), neon, -0.03, 0.55, 0); comma.rotation.z = -0.35; semi.add(comma);
+  add(semi, 2.8, 6.9, 0, 0.3);
+
+  // --- cones de trânsito na saída do parque ---
+  const cone = () => { const c = new THREE.Group(); c.add(mesh(new THREE.ConeGeometry(0.22, 0.6, 10).translate(0, 0.3, 0), lit(ORANGE)));
+    c.add(mesh(new THREE.CylinderGeometry(0.14, 0.17, 0.08, 10), white, 0, 0.32, 0)); c.add(mesh(new THREE.BoxGeometry(0.5, 0.04, 0.5), dark, 0, 0.02, 0)); return c; };
+  add(cone(), -2.4, -1.0, 0, 0.25); add(cone(), 2.4, -1.0, 0, 0.25);
+
   return {
-    group: g,
-    pillarsX: [-W, W],                         // para registar colisões
+    items, obstacles,
     update(t) { signMat.map = Math.floor(t * 2) % 2 ? texOff : texOn; },
   };
 }

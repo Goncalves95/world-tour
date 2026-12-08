@@ -7,7 +7,7 @@ import { createGpuTimer } from './gputimer.js';
 import { LEVELS, PRESETS, AutoQuality } from './quality.js';
 import { world } from './world.js';
 import { Teleport } from './portal.js';
-import { buildStartGate } from './landmarks.js';
+import { buildStartBase } from './landmarks.js';
 import { Passport } from './passport.js';
 import { SoundSystem } from './audio.js';
 import { Minimap, buildWorldMap } from './minimap.js';
@@ -75,7 +75,7 @@ let atPose = null;
     atPose = { dir: d, fwd: n.multiplyScalar(Math.cos(h)).addScaledVector(e, Math.sin(h)) };
   }
 }
-let home = null, gate = null, passport = null;   // Início: pórtico na estrada InkFlow ↔ Lumen (ver boot)
+let home = null, gate = null, passport = null;   // Início: parque de estacionamento na ilha a oeste (ver boot)
 qualityHooks.push((P) => { car.brakeLight.visible = car.reverseLight.visible = P.carExtraLights; });
 const sky = new Sky();
 scene.add(sky.mesh);
@@ -434,32 +434,36 @@ async function boot() {
     return 'mar, biomas, estradas';
   });
   await step('a construir o início', () => {
-    // --- Início: a meio da estrada InkFlow ↔ Lumen, virado para a Lumen ---
-    // meio do arco = normalize(a + b) (o slerp com t = ½ é a bissetriz); frente = tangente para b
-    {
-      const a = beacons.find((b) => b.zone.id === 'inkflow')?.dir, b = beacons.find((b) => b.zone.id === 'lumen')?.dir;
-      if (a && b) {
-        const dir = a.clone().add(b).normalize();
-        const fwd = b.clone().addScaledVector(dir, -b.dot(dir)).normalize();
-        home = { dir, fwd };
-        gate = buildStartGate();
-        // mesma base do carro: z = −fwd (o modelo aponta para −Z), y = dir, x = y × z
-        const z = fwd.clone().negate(), x = new THREE.Vector3().crossVectors(dir, z).normalize();
-        const pos = dir.clone().multiplyScalar(RADIUS + world.surfaceAt(dir));
-        gate.group.matrix.makeBasis(x, dir, z).setPosition(pos.addScaledVector(fwd, 3));   // 3 u à frente do carro
-        gate.group.matrixAutoUpdate = false;
-        scene.add(gate.group);
-        // pilares do pórtico: obstáculos (o carro passa por baixo, entre eles)
-        for (const px of gate.pillarsX) {
-          const pd = dir.clone().addScaledVector(fwd, 3 / RADIUS).addScaledVector(x, px / RADIUS).normalize();
-          world.obstacles.push({ dir: pd, r: 0.3, type: 'gate' });
-        }
+    // --- Início: parque de estacionamento na ilha a oeste (WAYPOINT 'inicio', ver roads.js) ---
+    // Base local: −Z = frente (estrada para a InkFlow); X = cima × Z (a mesma convenção da base do carro).
+    const plaza = roads.plazas.find((p) => p.id === 'inicio');
+    if (plaza) {
+      const c = plaza.dir;
+      // frente (−Z) = a estrada para a InkFlow: ao carregar em W sai-se a direito para a estrada (na 1.ª
+      // versão o carro apontava para ENTRE as duas estradas e quem não virava ia direito ao mar)
+      const exit = plaza.roads.find((r) => r.to === 'inkflow') || plaza.roads[0];
+      const Z = exit ? exit.t.clone().negate() : new THREE.Vector3(0, 1, 0).addScaledVector(c, -c.y).normalize();
+      const X = new THREE.Vector3().crossVectors(c, Z).normalize();
+      const at = (x, z) => c.clone().addScaledVector(X, x / RADIUS).addScaledVector(Z, z / RADIUS).normalize();
+      gate = buildStartBase();
+      for (const it of gate.items) {
+        // cada objeto assenta no SEU ponto da esfera, com o seu "cima" local
+        const d = at(it.x, it.z);
+        const zd = Z.clone().addScaledVector(d, -Z.dot(d)).normalize().applyAxisAngle(d, it.yaw);
+        const xd = new THREE.Vector3().crossVectors(d, zd).normalize();
+        it.obj.matrix.makeBasis(xd, d, zd).setPosition(d.clone().multiplyScalar(RADIUS + world.surfaceAt(d)));
+        it.obj.matrixAutoUpdate = false;
+        scene.add(it.obj);
       }
+      for (const o of gate.obstacles) world.obstacles.push({ dir: at(o.x, o.z), r: o.r, type: 'start' });
+      // carro estacionado à frente da garagem, a apontar para fora (−Z)
+      const hd = at(0, 1.8);
+      home = { dir: hd, fwd: Z.clone().negate().addScaledVector(hd, Z.dot(hd)).normalize() };
     }
     const p0 = atPose || home;
     if (p0) car.placeAt(p0.dir, p0.fwd, 0);
     first = true;   // a câmara aparece logo atrás do carro
-    return 'pórtico fernando@os';
+    return 'parque de estacionamento na ilha';
   });
   await step('a plantar árvores', () => {
     const tP = performance.now();

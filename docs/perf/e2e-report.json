@@ -1,24 +1,24 @@
 {
-  "date": "2026-12-08T17:24:05.216Z",
+  "date": "2026-12-08T17:36:01.938Z",
   "runs": {
     "gpu": {
       "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Ti (0x00002D04) Direct3D11 vs_5_0 ps_5_0, D3D11)",
       "fps": 120.2,
       "perf": {
-        "planetMs": 166.89999997615814,
-        "roadsMs": 17.19999998807907,
-        "propsMs": 37.39999997615814,
-        "compileMs": 14.5,
-        "bootMs": 813.4000000059605
+        "planetMs": 157.80000001192093,
+        "roadsMs": 16.30000001192093,
+        "propsMs": 41.19999998807907,
+        "compileMs": 16.200000017881393,
+        "bootMs": 831.4000000059605
       }
     },
     "swiftshader": {
-      "fps": 21.9,
+      "fps": 21.8,
       "changes": [
-        "[qualidade] automática → baixa (8 fps)",
-        "[qualidade] automática → mínima (13 fps)"
+        "[qualidade] automática → baixa (9 fps)",
+        "[qualidade] automática → mínima (15 fps)"
       ],
-      "stats": "22 fps (45.5 ms) · qualidade mínima (auto) · pelo 4 · 143k tri · GPU 35.12 ms"
+      "stats": "21 fps (47.6 ms) · qualidade mínima (auto) · pelo 4 · 142k tri · GPU 35.02 ms"
     }
   },
   "results": [
@@ -30,7 +30,7 @@
     {
       "name": "arranque completo",
       "ok": true,
-      "extra": "813 ms"
+      "extra": "831 ms"
     },
     {
       "name": "fps em qualidade alta ≥ 30",
@@ -65,12 +65,12 @@
     {
       "name": "SwiftShader: qualidade automática desceu",
       "ok": true,
-      "extra": "[qualidade] automática → baixa (8 fps) · [qualidade] automática → mínima (13 fps)"
+      "extra": "[qualidade] automática → baixa (9 fps) · [qualidade] automática → mínima (15 fps)"
     },
     {
       "name": "SwiftShader: fps ≥ 12 depois do ajuste",
       "ok": true,
-      "extra": "21.9 fps · qualidade mínima (auto) · pelo 4 · 143k tri · GPU 35.12 ms"
+      "extra": "21.8 fps · qualidade mínima (auto) · pelo 4 · 142k tri · GPU 35.02 ms"
     }
   ]
 }

@@ -20,13 +20,15 @@ import { world } from './world.js';
 // Pontos de passagem sem farol (ilhas): também têm rotunda. Ver CONTINENTS em planet.js.
 export const WAYPOINTS = [
   // a ilha tropical a leste (15°, 90°) é a Cozinha do Chef (uma zona, com farol próprio)
-  { id: 'isl-s', lat: 15, lon: 210 }, { id: 'isl-w', lat: 15, lon: 330 },
+  { id: 'isl-s', lat: 15, lon: 210 },
+  // ilha tropical a oeste = INÍCIO: em vez de rotunda, um parque de estacionamento (sem ilha central)
+  { id: 'inicio', lat: 15, lon: 330, plaza: true },
   { id: 'antarctica', lat: -90, lon: 0 },
 ];
 export const ROUTES = [
   ['inkflow', 'lumen'], ['elite', 'energy'], ['onlydevs', 'future'],     // dentro de cada continente
   // anel entre continentes, agora a passar pelas ilhas tropicais (ponte de cada lado)
-  ['lumen', 'kitchen'], ['kitchen', 'elite'], ['energy', 'isl-s'], ['isl-s', 'onlydevs'], ['future', 'isl-w'], ['isl-w', 'inkflow'],
+  ['lumen', 'kitchen'], ['kitchen', 'elite'], ['energy', 'isl-s'], ['isl-s', 'onlydevs'], ['future', 'inicio'], ['inicio', 'inkflow'],
   // Antártida: pontes a partir das três zonas do sul
   ['lumen', 'antarctica'], ['energy', 'antarctica'], ['future', 'antarctica'],
   // três pontes longas para o Ártico (polo norte), uma a partir de cada continente
@@ -34,9 +36,10 @@ export const ROUTES = [
 ];
 const STEP = 0.5, HALF = 1.6, BRIDGE_H = 0.7, SLOPE = 0.12, LIFT = 0.1, RAIL_H = 0.35;
 const ASPHALT = new THREE.Color(0x2b2b31), DECK = new THREE.Color(0x6b5238), RAIL = new THREE.Color(0x8a6a48);
-const CURB = new THREE.Color(0x9a9aa2), ISLAND = new THREE.Color(0x4a4840);
+const CURB = new THREE.Color(0x9a9aa2), ISLAND = new THREE.Color(0x4a4840), PLAZA = new THREE.Color(0x34343b);
 // Rotunda em cada zona: ilha central (onde fica o monumento do projeto) e anel de asfalto.
 export const RB_IN = 2.6, RB_MID = 4.0, RB_OUT = 5.4;
+export const PLAZA_R = 8;   // raio do parque de estacionamento do Início
 
 function slerp(a, b, t) {
   const th = Math.acos(THREE.MathUtils.clamp(a.dot(b), -1, 1));
@@ -46,7 +49,9 @@ function slerp(a, b, t) {
 }
 
 export function buildRoads(beacons) {
-  const wps = WAYPOINTS.map((w) => ({ id: w.id, dir: latLonToDir(w.lat, w.lon) }));
+  const wps = WAYPOINTS.map((w) => ({ id: w.id, dir: latLonToDir(w.lat, w.lon), plaza: !!w.plaza }));
+  const plazaIds = new Set(wps.filter((w) => w.plaza).map((w) => w.id));
+  const plazaRoads = {};   // id do parque → direções (tangentes) das estradas que saem dele
   const dirOf = new Map([...beacons.map((b) => [b.zone.id, b.dir]), ...wps.map((w) => [w.id, w.dir])]);
   const pos = [], col = [], idx = [];
   const dash = [];
@@ -98,11 +103,18 @@ export function buildRoads(beacons) {
     for (const [a0, a1] of runs(isBridge, true)) if (a1 - a0 + 1 < 6) for (let i = a0; i <= a1; i++) isBridge[i] = false;
 
     let prevL = -1, prevR = -1, prevRailL = -1, prevRailR = -1;
-    const trim = Math.cos((RB_OUT - 0.5) / RADIUS);
+    // a estrada acaba no anel da rotunda (ou na borda do parque de estacionamento)
+    // No parque a estrada entra 2.5 u para DENTRO: o fim da fita é um corte reto e a borda do parque é curva;
+    // se a estrada acabasse na borda ficavam "buracos" triangulares nos cantos (visto pelo Fernando, v3.0a).
+    const trimA = Math.cos((plazaIds.has(ia) ? PLAZA_R - 2.5 : RB_OUT - 0.5) / RADIUS);
+    const trimB = Math.cos((plazaIds.has(ib) ? PLAZA_R - 2.5 : RB_OUT - 0.5) / RADIUS);
+    for (const [pid, here, there] of [[ia, a, b], [ib, b, a]]) {
+      if (plazaIds.has(pid)) (plazaRoads[pid] ||= []).push({ t: there.clone().addScaledVector(here, -there.dot(here)).normalize(), to: pid === ia ? ib : ia });
+    }
     for (let i = 0; i <= n; i++) {
       const d = dirs[i];
       // dentro de uma rotunda: a estrada acaba no anel (sem fitas sobrepostas no centro da zona)
-      if (d.dot(a) > trim || d.dot(b) > trim) { prevL = prevR = prevRailL = prevRailR = -1; continue; }
+      if (d.dot(a) > trimA || d.dot(b) > trimB) { prevL = prevR = prevRailL = prevRailR = -1; continue; }
       const bridge = isBridge[i];   // levantado, junto à água, e depois de limpo (fecho + abertura)
       // tangente por diferenças centrais, projetada no plano tangente; lado = t × d
       const t = dirs[Math.min(n, i + 1)].clone().sub(dirs[Math.max(0, i - 1)]);
@@ -134,7 +146,7 @@ export function buildRoads(beacons) {
       roadLen += STEP;
 
       // traço central: 1 u pintado a cada 2.5 u (sem entrar na rotunda)
-      if (i % 5 === 0 && i + 2 <= n && dirs[i + 2].dot(a) <= trim && dirs[i + 2].dot(b) <= trim) dash.push({ i, dirs, deck, side, t });
+      if (i % 5 === 0 && i + 2 <= n && dirs[i + 2].dot(a) <= trimA && dirs[i + 2].dot(b) <= trimB) dash.push({ i, dirs, deck, side, t });
 
       world.road.push({ dir: d, deck: deck[i], bridge });
     }
@@ -146,7 +158,33 @@ export function buildRoads(beacons) {
   const dashRing = [];
   const at = (c, e1, e2, r, th) => c.clone().addScaledVector(e1, Math.cos(th) * r / RADIUS)
     .addScaledVector(e2, Math.sin(th) * r / RADIUS).normalize();
-  for (const { dir: c } of [...beacons, ...wps]) {
+  // --- Parques de estacionamento (Início): disco pavimentado com lugares marcados, SEM ilha central ---
+  const plazas = [];
+  for (const w of wps.filter((x) => x.plaza)) {
+    const c = w.dir;
+    const ref = Math.abs(c.y) > 0.99 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
+    const e1 = ref.clone().cross(c).normalize(), e2 = new THREE.Vector3().crossVectors(c, e1);
+    const at = (r, th) => c.clone().addScaledVector(e1, Math.cos(th) * r / RADIUS).addScaledVector(e2, Math.sin(th) * r / RADIUS).normalize();
+    const S = 48, radii = [PLAZA_R * 0.33, PLAZA_R * 0.66, PLAZA_R];
+    // o pavimento fica 3 cm abaixo da estrada: onde se sobrepõem, a estrada fica sempre por cima (sem z-fighting)
+    const PL = LIFT - 0.03;
+    const ci = vert(c.clone().multiplyScalar(RADIUS + heightAt(c) + PL), PLAZA);
+    const rings = radii.map((r) => Array.from({ length: S + 1 }, (_, s) => { const d = at(r, (s / S) * Math.PI * 2); return vert(d.multiplyScalar(RADIUS + heightAt(d.clone().normalize()) + PL), PLAZA); }));
+    for (let s = 0; s < S; s++) idx.push(ci, rings[0][s], rings[0][s + 1]);
+    for (let j = 0; j < rings.length - 1; j++) for (let s = 0; s < S; s++) {
+      const a0 = rings[j][s], a1 = rings[j][s + 1], b0 = rings[j + 1][s], b1 = rings[j + 1][s + 1];
+      idx.push(a0, b0, a1, b0, b1, a1);
+    }
+    // amostras de "estrada" numa grelha (o carro sabe que está em asfalto; velocidade máxima)
+    for (let x = -PLAZA_R; x <= PLAZA_R; x += 1.5) for (let y = -PLAZA_R; y <= PLAZA_R; y += 1.5) {
+      if (x * x + y * y > PLAZA_R * PLAZA_R) continue;
+      const d = c.clone().addScaledVector(e1, x / RADIUS).addScaledVector(e2, y / RADIUS).normalize();
+      world.road.push({ dir: d, deck: heightAt(d) + LIFT, bridge: false });
+    }
+    plazas.push({ id: w.id, dir: c.clone(), roads: plazaRoads[w.id] || [] });
+  }
+
+  for (const { dir: c } of [...beacons, ...wps.filter((x) => !x.plaza)]) {
     // base do plano tangente; no polo, (0,1,0)×c ≈ 0 → usar outro eixo de referência
     const ref = Math.abs(c.y) > 0.99 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
     const e1 = ref.cross(c).normalize(), e2 = new THREE.Vector3().crossVectors(c, e1);
@@ -236,5 +274,5 @@ export function buildRoads(beacons) {
     });
     group.add(pm);
   }
-  return { group, roadLen, bridgeLen, samples: world.road.length, waypoints: wps.map((w) => w.dir) };
+  return { group, roadLen, bridgeLen, samples: world.road.length, waypoints: wps.map((w) => w.dir), plazas };
 }

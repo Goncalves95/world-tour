@@ -354,6 +354,16 @@ Formato: data · versão · o que mudou · decisões · becos sem saída · medi
 - Medições: arranque ~0.75-0.8 s (era ~0.4 s com cache); `npm test` 20/20, `npm run test:e2e` 10/10; SwiftShader 21.9 fps em qualidade mínima (igual à v2.8, logo o minimapa, 14 400 píxeis calculados no CPU por frame em movimento, não tem impacto mensurável; o custo exato por frame não foi medido).
 - Screenshot: `docs/screenshots/2026-12-08-v2.9-minimapa.png`
 
+## 2026-12-08 · v3.0 Início numa ilha: parque de estacionamento com garagem
+- Pedido do Fernando: começar numa ilha, não a meio de duas zonas, num parque/garagem com malas, coisas de cozinha e peças de código, sem rotunda de colisão. A **ilha tropical a oeste** (15°N, 330°), que já tinha estradas para o Deserto e a Planície, passou a ser o Início: em vez de rotunda, um **parque de estacionamento** (disco pavimentado de raio 8, sem ilha central, com amostras de estrada em grelha para o carro saber que está em asfalto). O pórtico a meio da estrada foi removido.
+- **Recheio** (`buildStartBase` em `landmarks.js`): garagem aberta com o letreiro em néon `fernando@os ~/world-tour` (cursor a piscar) e bancada com portátil (código no ecrã, canvas); lugares marcados; malas de viagem empilhadas; frigideira gigante, tacho, colher de pau e faca de chef; peças de código em néon `{ }`, `</>` e `;`; cones na saída. Paredes e objetos grandes são obstáculos.
+- **Curvatura:** num parque com 8 u de raio, a superfície do planeta "desce" `r²/(2R)` = 64/80 = 0.8 u na borda (a flecha). Montado num plano, o que está à volta ficaria a flutuar, por isso cada objeto é **assente no seu próprio ponto da esfera**, com o seu "cima" local e a direção "frente" projetada no plano tangente desse ponto.
+- **Correu mal 1:** na 1.ª versão a garagem ficava atrás do carro e a câmara de seguimento (atrás e acima) via o telhado da garagem em vez do carro. A garagem passou para o lado, aberta para o carro.
+- **Correu mal 2:** o carro apontava para o espaço **entre** as duas estradas; quem carregava em W sem virar ia direito à praia e parava na água. A "frente" do parque passou a ser a estrada para a InkFlow (W a direito → estrada → Planície); o resto foi arrumado fora dos dois corredores (a outra estrada sai a −121°).
+- **Correu mal 3** (visto pelo Fernando): as estradas não estavam ligadas ao parque. A fita acaba num corte reto e a borda do parque é curva, por isso ficavam buracos triangulares nos cantos. A estrada passou a entrar 2.5 u no parque (o corte fica sobre o pavimento) e o pavimento do parque fica 3 cm abaixo da estrada, para não haver z-fighting onde se sobrepõem.
+- Testes: `npm test` 20/20, `npm run test:e2e` 10/10; teste manual automatizado: W a direito sai do parque pela estrada até 47 km/h; H volta à garagem.
+- Screenshots: `docs/screenshots/2026-12-08-v3.0-inicio-parque.png`, `docs/screenshots/2026-12-08-v3.0-inicio-vista-de-cima.png`
+
 ## A fazer
 - [x] Sky (cão) com pelo em shells (destaque 3) · falta: nota técnica, medir no portátil fraco
 - [x] Portal/teletransporte em shader (destaque 2) · falta: nota técnica, medir no portátil fraco
