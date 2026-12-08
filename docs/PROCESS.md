@@ -468,6 +468,12 @@ Formato: data · versão · o que mudou · decisões · becos sem saída · medi
 - Testes: `npm test` 26/26; `npm run test:e2e` 14/14.
 - Screenshot: `docs/screenshots/2026-12-08-v4.1-volta-unica-orbita.png`
 
+## 2026-12-08 · v4.2 placas a acompanhar a volta: uma por rotunda
+- Observação do Fernando: com uma só volta, as placas "já não estão de acordo". Tinha razão. Cada rotunda tinha uma placa por saída, com os destinos pelo **caminho mais curto** (Dijkstra). Num ciclo, isso divide os destinos em "para a frente" e "para trás", e a placa da saída de trás mandava fazer a volta ao contrário (na InkFlow: "Start · Next chapter · Zürich Energy").
+- Passou a haver **uma placa por rotunda**, na saída que segue a volta, com **o próximo destino** e a distância **ao longo da volta** (`tourSigns`: percorre a sequência `TOUR`, os nós pela ordem do circuito, até ao primeiro nó com etiqueta). Fica coerente com o GPS, e há menos ruído visual: 11 placas com uma tábua cada, em vez de 22 com até três.
+- O desenho não mudou (atlas, alphaTest, 2 draw calls). O `exitSigns` (Dijkstra) continua no código e nos testes: é a referência contra a qual se verificam as distâncias do GPS.
+- Testes: `npm test` 27/27 (novo: uma placa por nó, na saída para o nó seguinte, com o próximo destino da volta); `npm run test:e2e` 14/14.
+
 ## A fazer
 - [x] Sky (cão) com pelo em shells (destaque 3) · falta: nota técnica, medir no portátil fraco
 - [x] Portal/teletransporte em shader (destaque 2) · falta: nota técnica, medir no portátil fraco

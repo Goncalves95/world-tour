@@ -106,8 +106,25 @@ export function exitSigns(graph, labels, maxRows = 3) {
 
 // graph: { nodes: Map(id → dir), edges: [{a, b, len}], plazaIds }
 // labels: Map(id → { name, key }) com os destinos que aparecem nas placas (zonas + Início)
-export function buildSigns(graph, labels) {
-  const signs = exitSigns(graph, labels);
+// v4.2: com UMA só volta (ciclo), as placas por caminho mais curto contradiziam a volta (a placa da saída
+// "para trás" mandava fazer a volta ao contrário). Passa a haver UMA placa por nó, na saída que segue a
+// volta, com o próximo destino e a distância AO LONGO da volta. order = nós pela ordem do circuito.
+export function tourSigns(graph, labels, order) {
+  const len = new Map(graph.edges.flatMap((e) => [[`${e.a}|${e.b}`, e.len], [`${e.b}|${e.a}`, e.len]]));
+  const N = order.length, out = [];
+  for (let i = 0; i < N; i++) {
+    let dist = 0;
+    for (let k = 1; k <= N; k++) {
+      const from = order[(i + k - 1) % N], to = order[(i + k) % N];
+      dist += len.get(`${from}|${to}`) ?? 0;
+      if (labels.has(to)) { out.push({ at: order[i], to: order[(i + 1) % N], rows: [{ id: to, ...labels.get(to), dist }] }); break; }
+    }
+  }
+  return out;
+}
+
+export function buildSigns(graph, labels, order = null) {
+  const signs = order ? tourSigns(graph, labels, order) : exitSigns(graph, labels);
   const boards = signs.flatMap((s, i) => s.rows.map((row, j) => ({ sign: i, row, j })));
 
   // atlas: duas células por tábua (frente com a ponta à esquerda, costas com a ponta à direita)

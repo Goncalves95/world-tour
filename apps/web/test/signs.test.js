@@ -40,3 +40,19 @@ test('placas: linhas ordenadas da mais perto para a mais longe, no máximo 3', (
     for (let i = 1; i < s.rows.length; i++) assert.ok(s.rows[i].dist >= s.rows[i - 1].dist);
   }
 });
+
+import { tourSigns } from '../src/signs.js';
+import { TOUR } from '../src/roads.js';
+
+test('placas da volta (v4.2): uma por nó, na saída para o nó seguinte, com o próximo destino', () => {
+  const ts = tourSigns(graph, labels, TOUR);
+  assert.equal(ts.length, TOUR.length);
+  TOUR.forEach((id, i) => {
+    const s = ts.find((x) => x.at === id);
+    assert.equal(s.to, TOUR[(i + 1) % TOUR.length], `${id}: placa na saída errada`);
+    // o destino é o primeiro nó com etiqueta depois deste, na ordem da volta
+    let k = 1; while (!labels.has(TOUR[(i + k) % TOUR.length])) k++;
+    assert.equal(s.rows[0].id, TOUR[(i + k) % TOUR.length]);
+    assert.ok(s.rows[0].dist > 0);
+  });
+});

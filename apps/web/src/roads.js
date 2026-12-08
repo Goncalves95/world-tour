@@ -36,6 +36,8 @@ export const ROUTES = [
   ['elite', 'contacts'], ['contacts', 'onlydevs'], ['onlydevs', 'isl-s'], ['isl-s', 'energy'],
   ['energy', 'antarctica'], ['antarctica', 'future'], ['future', 'inicio'],
 ];
+// nós pela ordem da volta (para as placas e para o GPS): a sequência que os ROUTES encadeiam
+export const TOUR = ROUTES.map(([a]) => a);
 const STEP = 0.5, HALF = 1.6, BRIDGE_H = 0.7, SLOPE = 0.12, LIFT = 0.1, RAIL_H = 0.35;
 const ASPHALT = new THREE.Color(0x2b2b31), DECK = new THREE.Color(0x6b5238), RAIL = new THREE.Color(0x8a6a48);
 const CURB = new THREE.Color(0x9a9aa2), ISLAND = new THREE.Color(0x4a4840), PLAZA = new THREE.Color(0x34343b);

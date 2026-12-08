@@ -18,7 +18,7 @@ import { buildSigns } from './signs.js';
 import { Navigator } from './nav.js';
 import { SoundSystem } from './audio.js';
 import { Minimap, buildWorldMap } from './minimap.js';
-import { buildRoads } from './roads.js';
+import { buildRoads, TOUR } from './roads.js';
 import { scatterProps } from './props.js';
 
 // ?shells=N força o nº de cascas do pelo (para medir o custo: 0 = sem pelo)
@@ -600,7 +600,7 @@ async function boot() {
     // placas de direção: destinos = zonas (tecla 1-8) + o Início (tecla H)
     const labels = new Map(beacons.map((b, i) => [b.zone.id, { name: b.zone.short || b.zone.name, key: String(i + 1) }]));
     labels.set('inicio', { name: t('sign.start'), key: 'H' });
-    const signs = buildSigns(roads.graph, labels);
+    const signs = buildSigns(roads.graph, labels, TOUR);   // uma placa por rotunda: o próximo destino da volta
     gps = new Navigator(roads.graph);
     // chegada do portal pela estrada (antes: 8.5 u a norte do centro, fora de estrada; com as placas, em
     // duas zonas o carro batia num poste antes de entrar na rotunda). Ponto: d = normalize(c + t·8.5/R),
