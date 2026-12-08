@@ -457,6 +457,16 @@ Formato: data · versão · o que mudou · decisões · becos sem saída · medi
 - Testes: `npm test` 26/26 (novos em `nav.test.js`: distâncias iguais às do Dijkstra das placas; escolhe o candidato mais perto e o caminho acaba nele; a meio de uma estrada, as distâncias às duas pontas somam o comprimento da estrada); `npm run test:e2e` 14/14 (novo: o GPS aparece no início).
 - Screenshot: `docs/screenshots/2026-12-08-v4.0-gps-proximo-destino.png`
 
+## 2026-12-08 · v4.1 uma só volta ao mundo: circuito único por todos os destinos
+- Proposta do Fernando, depois do GPS: em vez de uma rede com atalhos (onde é preciso olhar sempre para o GPS), **uma só estrada que passa obrigatoriamente por todos**.
+- Num grafo, um ciclo que visita cada vértice uma vez é um **ciclo hamiltoniano**. Encontrei um **dentro da rede que já existia**: só foi preciso remover 4 estradas (InkFlow–Contactos, Lumen–Antártida, Elite–Energy, OnlyDevs–Destino), sem construir nenhuma. A volta: **Início → InkFlow → Lumen → Cozinha → Elite → Farol dos Contactos (polo norte) → OnlyDevs → ilha → Energy → Antártida (polo sul) → Destino por visitar → Início**. Vai de polo a polo e acaba no "próximo capítulo" (mestrado, Brasil…), antes de voltar a casa.
+- Ficam 11 estradas para 11 nós: cada rotunda tem só duas saídas ("seguir" e "voltar"). A rede passou de 490 m para 367 m de estrada (118 m de pontes) e as placas de 30 para 22.
+- **Teclas 1-8 e passaporte pela ordem da volta** (o `zones.json` foi reordenado): 1 InkFlow · 2 Lumen · 3 Cozinha · 4 Elite · 5 Contactos · 6 OnlyDevs · 7 Energy · 8 Destino. O GPS continua: de cada destino aponta sempre para o seguinte do circuito (verificado a percorrer a volta toda: 1 → 2 → … → 8 e depois desaparece).
+- O nome curto do último destino em inglês passou de "Next stop" para "Next chapter": no HUD lia-se "NEXT STOP [8] Next stop".
+- O teste e2e procurava o cartão do Energy pela posição (4.º destino); passou a procurar pelo nome, para não depender da ordem.
+- Testes: `npm test` 26/26; `npm run test:e2e` 14/14.
+- Screenshot: `docs/screenshots/2026-12-08-v4.1-volta-unica-orbita.png`
+
 ## A fazer
 - [x] Sky (cão) com pelo em shells (destaque 3) · falta: nota técnica, medir no portátil fraco
 - [x] Portal/teletransporte em shader (destaque 2) · falta: nota técnica, medir no portátil fraco

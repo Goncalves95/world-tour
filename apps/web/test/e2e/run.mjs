@@ -79,7 +79,7 @@ try {
       await p.keyboard.press('Enter'); await p.waitForTimeout(300);
       const open = await p.$eval('#project', (e) => !e.classList.contains('hidden'));
       if (tip && open) cards++;
-      if (k === 4) energyGit = await p.$$eval('#project .actions a', (as) => as.some((a) => a.href.includes('github.com')));
+      if ((await p.textContent('#projectTitle')).includes('Energy')) energyGit = await p.$$eval('#project .actions a', (as) => as.some((a) => a.href.includes('github.com')));
       await p.keyboard.press('Escape'); await p.waitForTimeout(200);
     }
     check(`cartão do projeto abre com Enter nos ${N} destinos`, cards === N, `${cards}/${N}`);

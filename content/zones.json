@@ -48,138 +48,6 @@
     }
   },
   {
-    "id": "elite",
-    "short": "Elite",
-    "name": "Elite InsurTech",
-    "tagline": "Swiss healthcare invoice reimbursement, from OCR to decision",
-    "lat": 0,
-    "lon": 140,
-    "stack": [
-      "Java 21",
-      "Spring Modulith",
-      "Angular"
-    ],
-    "role": "sole author · full stack",
-    "date": "~05/2026–06/2026",
-    "url": "",
-    "github": "https://github.com/Goncalves95/InsurTech-Project",
-    "about": "An event-driven platform that automates the full Swiss Krankenkassen claims pipeline: OCR extraction of Tarmed billing codes, automated franchise and reimbursement calculation, and a strategy-based rules engine that auto-approves clean invoices while routing genuine exceptions to a role-gated reviewer queue. Built as a Spring Modulith modular monolith with Kafka-driven event sourcing and an immutable audit log for FADP/nDSG compliance; thanks to the hexagonal architecture, swapping the OCR or notification provider requires zero domain code changes.",
-    "pt": {
-      "tagline": "Reembolso de faturas de saúde suíças, do OCR à decisão",
-      "role": "autor único · full stack",
-      "about": "Plataforma orientada a eventos que automatiza o circuito de reembolsos das Krankenkassen suíças: OCR dos códigos Tarmed das faturas, cálculo automático da franquia e do reembolso, e um motor de regras que aprova as faturas limpas e envia as exceções para uma fila de revisão. Monólito modular em Spring Modulith, com eventos em Kafka e um registo de auditoria imutável para a lei suíça de proteção de dados (nLPD); com arquitetura hexagonal, trocar o fornecedor de OCR não mexe no domínio."
-    }
-  },
-  {
-    "id": "energy",
-    "short": "Zürich Energy",
-    "name": "Zürich Energy Forecast",
-    "tagline": "MLOps pipeline for electricity demand forecasting",
-    "lat": -28,
-    "lon": 165,
-    "stack": [
-      "Python",
-      "XGBoost",
-      "Prophet",
-      "MLflow"
-    ],
-    "role": "sole author · ML/MLOps",
-    "date": "~06/2026",
-    "url": "",
-    "github": "https://github.com/Goncalves95/zurich-energy-forecast",
-    "about": "End-to-end MLOps pipeline forecasting Zürich electricity demand with R² = 0.989 and MAPE = 1.26%. Champion model selection, Alembic migrations, CI/CD with GitHub Actions and a live Streamlit dashboard.",
-    "pt": {
-      "tagline": "Pipeline MLOps de previsão de consumo elétrico",
-      "role": "autor único · ML/MLOps",
-      "about": "Pipeline de MLOps de ponta a ponta para prever o consumo elétrico de Zürich, com R² = 0.989 e MAPE = 1.26%. Escolha automática do modelo campeão, migrações com Alembic, CI/CD com GitHub Actions e um dashboard em Streamlit."
-    }
-  },
-  {
-    "id": "onlydevs",
-    "short": "OnlyDevs",
-    "name": "OnlyDevs",
-    "tagline": "Developer-focused e-commerce brand",
-    "lat": 0,
-    "lon": -100,
-    "stack": [
-      "Shopify",
-      "Printful",
-      "Figma"
-    ],
-    "role": "sole author · store and brand",
-    "date": "07/2025–ongoing",
-    "url": "https://onlydevs.shop",
-    "github": "",
-    "about": "A full developer merch brand: custom Figma designs, Printful print-on-demand integration and Zürich-themed collections.",
-    "pt": {
-      "tagline": "Loja de merchandising para developers",
-      "role": "autor único · loja e marca",
-      "date": "07/2025–em curso",
-      "about": "Marca de merchandising para developers: designs próprios em Figma, impressão a pedido pela Printful e coleções com o tema de Zürich."
-    }
-  },
-  {
-    "id": "future",
-    "short": "Next stop",
-    "name": "Next destination",
-    "tagline": "A master's degree, Brazil, the rest of the world...",
-    "lat": -28,
-    "lon": -75,
-    "stack": [],
-    "role": "placeholder",
-    "date": "2027+",
-    "url": "",
-    "github": "",
-    "about": "The next destination isn't on the map yet: a master's degree, Brazil and the rest of the world.",
-    "pt": {
-      "short": "Por visitar",
-      "name": "Destino por visitar",
-      "tagline": "Mestrado, Brasil, o resto do mundo...",
-      "about": "O próximo destino ainda não está no mapa: mestrado, Brasil e o resto do mundo."
-    }
-  },
-  {
-    "id": "contacts",
-    "short": "Contacts",
-    "name": "Contact Lighthouse",
-    "tagline": "Where to find me off this planet",
-    "lat": 90,
-    "lon": 0,
-    "stack": [],
-    "role": "",
-    "date": "",
-    "url": "",
-    "github": "",
-    "about": "",
-    "links": [
-      {
-        "label": "GitHub",
-        "handle": "Goncalves95",
-        "url": "https://github.com/Goncalves95"
-      },
-      {
-        "label": "LinkedIn",
-        "handle": "fernandojcgoncalves",
-        "url": "https://www.linkedin.com/in/fernandojcgoncalves/"
-      },
-      {
-        "label": "Instagram",
-        "handle": "@iamfernandodev",
-        "url": "https://www.instagram.com/iamfernandodev"
-      },
-      {
-        "label": "YouTube",
-        "handle": "@iamfernandodev",
-        "url": "https://www.youtube.com/@iamfernandodev"
-      }
-    ],
-    "pt": {
-      "short": "Contactos",
-      "name": "Farol dos Contactos",
-      "tagline": "Onde me encontrar fora deste planeta"
-    }
-  },
-  {
     "id": "kitchen",
     "short": "Kitchen",
     "name": "Chef's Kitchen",
@@ -244,7 +112,7 @@
       "name": "Cozinha do Chef",
       "tagline": "Antes do código, a cozinha: as tecnologias são os meus ingredientes",
       "role": "ex-chef de cozinha → engenheiro full stack",
-            "about": "Antes de programar, fui chef de cozinha. Aqui, as tecnologias com que trabalho hoje são os ingredientes de uma receita.",
+      "about": "Antes de programar, fui chef de cozinha. Aqui, as tecnologias com que trabalho hoje são os ingredientes de uma receita.",
       "recipe": {
         "title": "Full Stack à Fernando",
         "groups": [
@@ -292,6 +160,138 @@
           }
         ]
       }
+    }
+  },
+  {
+    "id": "elite",
+    "short": "Elite",
+    "name": "Elite InsurTech",
+    "tagline": "Swiss healthcare invoice reimbursement, from OCR to decision",
+    "lat": 0,
+    "lon": 140,
+    "stack": [
+      "Java 21",
+      "Spring Modulith",
+      "Angular"
+    ],
+    "role": "sole author · full stack",
+    "date": "~05/2026–06/2026",
+    "url": "",
+    "github": "https://github.com/Goncalves95/InsurTech-Project",
+    "about": "An event-driven platform that automates the full Swiss Krankenkassen claims pipeline: OCR extraction of Tarmed billing codes, automated franchise and reimbursement calculation, and a strategy-based rules engine that auto-approves clean invoices while routing genuine exceptions to a role-gated reviewer queue. Built as a Spring Modulith modular monolith with Kafka-driven event sourcing and an immutable audit log for FADP/nDSG compliance; thanks to the hexagonal architecture, swapping the OCR or notification provider requires zero domain code changes.",
+    "pt": {
+      "tagline": "Reembolso de faturas de saúde suíças, do OCR à decisão",
+      "role": "autor único · full stack",
+      "about": "Plataforma orientada a eventos que automatiza o circuito de reembolsos das Krankenkassen suíças: OCR dos códigos Tarmed das faturas, cálculo automático da franquia e do reembolso, e um motor de regras que aprova as faturas limpas e envia as exceções para uma fila de revisão. Monólito modular em Spring Modulith, com eventos em Kafka e um registo de auditoria imutável para a lei suíça de proteção de dados (nLPD); com arquitetura hexagonal, trocar o fornecedor de OCR não mexe no domínio."
+    }
+  },
+  {
+    "id": "contacts",
+    "short": "Contacts",
+    "name": "Contact Lighthouse",
+    "tagline": "Where to find me off this planet",
+    "lat": 90,
+    "lon": 0,
+    "stack": [],
+    "role": "",
+    "date": "",
+    "url": "",
+    "github": "",
+    "about": "",
+    "links": [
+      {
+        "label": "GitHub",
+        "handle": "Goncalves95",
+        "url": "https://github.com/Goncalves95"
+      },
+      {
+        "label": "LinkedIn",
+        "handle": "fernandojcgoncalves",
+        "url": "https://www.linkedin.com/in/fernandojcgoncalves/"
+      },
+      {
+        "label": "Instagram",
+        "handle": "@iamfernandodev",
+        "url": "https://www.instagram.com/iamfernandodev"
+      },
+      {
+        "label": "YouTube",
+        "handle": "@iamfernandodev",
+        "url": "https://www.youtube.com/@iamfernandodev"
+      }
+    ],
+    "pt": {
+      "short": "Contactos",
+      "name": "Farol dos Contactos",
+      "tagline": "Onde me encontrar fora deste planeta"
+    }
+  },
+  {
+    "id": "onlydevs",
+    "short": "OnlyDevs",
+    "name": "OnlyDevs",
+    "tagline": "Developer-focused e-commerce brand",
+    "lat": 0,
+    "lon": -100,
+    "stack": [
+      "Shopify",
+      "Printful",
+      "Figma"
+    ],
+    "role": "sole author · store and brand",
+    "date": "07/2025–ongoing",
+    "url": "https://onlydevs.shop",
+    "github": "",
+    "about": "A full developer merch brand: custom Figma designs, Printful print-on-demand integration and Zürich-themed collections.",
+    "pt": {
+      "tagline": "Loja de merchandising para developers",
+      "role": "autor único · loja e marca",
+      "date": "07/2025–em curso",
+      "about": "Marca de merchandising para developers: designs próprios em Figma, impressão a pedido pela Printful e coleções com o tema de Zürich."
+    }
+  },
+  {
+    "id": "energy",
+    "short": "Zürich Energy",
+    "name": "Zürich Energy Forecast",
+    "tagline": "MLOps pipeline for electricity demand forecasting",
+    "lat": -28,
+    "lon": 165,
+    "stack": [
+      "Python",
+      "XGBoost",
+      "Prophet",
+      "MLflow"
+    ],
+    "role": "sole author · ML/MLOps",
+    "date": "~06/2026",
+    "url": "",
+    "github": "https://github.com/Goncalves95/zurich-energy-forecast",
+    "about": "End-to-end MLOps pipeline forecasting Zürich electricity demand with R² = 0.989 and MAPE = 1.26%. Champion model selection, Alembic migrations, CI/CD with GitHub Actions and a live Streamlit dashboard.",
+    "pt": {
+      "tagline": "Pipeline MLOps de previsão de consumo elétrico",
+      "role": "autor único · ML/MLOps",
+      "about": "Pipeline de MLOps de ponta a ponta para prever o consumo elétrico de Zürich, com R² = 0.989 e MAPE = 1.26%. Escolha automática do modelo campeão, migrações com Alembic, CI/CD com GitHub Actions e um dashboard em Streamlit."
+    }
+  },
+  {
+    "id": "future",
+    "short": "Next chapter",
+    "name": "Next destination",
+    "tagline": "A master's degree, Brazil, the rest of the world...",
+    "lat": -28,
+    "lon": -75,
+    "stack": [],
+    "role": "placeholder",
+    "date": "2027+",
+    "url": "",
+    "github": "",
+    "about": "The next destination isn't on the map yet: a master's degree, Brazil and the rest of the world.",
+    "pt": {
+      "short": "Por visitar",
+      "name": "Destino por visitar",
+      "tagline": "Mestrado, Brasil, o resto do mundo...",
+      "about": "O próximo destino ainda não está no mapa: mestrado, Brasil e o resto do mundo."
     }
   }
 ]

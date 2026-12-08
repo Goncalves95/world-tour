@@ -25,14 +25,16 @@ export const WAYPOINTS = [
   { id: 'inicio', lat: 15, lon: 330, plaza: true },
   { id: 'antarctica', lat: -90, lon: 0 },
 ];
+// v4.1: UM SÓ CIRCUITO que passa uma vez por cada destino e volta ao início (ciclo hamiltoniano), em vez
+// de uma rede com atalhos. Feedback de quem experimentou: com várias estradas a ligar o mesmo destino,
+// passava-se várias vezes pelo mesmo monumento. Todos os troços já existiam; só se removeram 4
+// (InkFlow–Contactos, Lumen–Antártida, Elite–Energy, OnlyDevs–Destino).
+// Volta: Início → InkFlow → Lumen → Cozinha → Elite → Farol (polo norte) → OnlyDevs → ilha → Energy
+//        → Antártida (polo sul) → Destino por visitar → Início.
 export const ROUTES = [
-  ['inkflow', 'lumen'], ['elite', 'energy'], ['onlydevs', 'future'],     // dentro de cada continente
-  // anel entre continentes, agora a passar pelas ilhas tropicais (ponte de cada lado)
-  ['lumen', 'kitchen'], ['kitchen', 'elite'], ['energy', 'isl-s'], ['isl-s', 'onlydevs'], ['future', 'inicio'], ['inicio', 'inkflow'],
-  // Antártida: pontes a partir das três zonas do sul
-  ['lumen', 'antarctica'], ['energy', 'antarctica'], ['future', 'antarctica'],
-  // três pontes longas para o Ártico (polo norte), uma a partir de cada continente
-  ['inkflow', 'contacts'], ['elite', 'contacts'], ['onlydevs', 'contacts'],
+  ['inicio', 'inkflow'], ['inkflow', 'lumen'], ['lumen', 'kitchen'], ['kitchen', 'elite'],
+  ['elite', 'contacts'], ['contacts', 'onlydevs'], ['onlydevs', 'isl-s'], ['isl-s', 'energy'],
+  ['energy', 'antarctica'], ['antarctica', 'future'], ['future', 'inicio'],
 ];
 const STEP = 0.5, HALF = 1.6, BRIDGE_H = 0.7, SLOPE = 0.12, LIFT = 0.1, RAIL_H = 0.35;
 const ASPHALT = new THREE.Color(0x2b2b31), DECK = new THREE.Color(0x6b5238), RAIL = new THREE.Color(0x8a6a48);

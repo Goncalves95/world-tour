@@ -1,24 +1,24 @@
 {
-  "date": "2026-12-08T20:36:21.016Z",
+  "date": "2026-12-08T20:41:33.268Z",
   "runs": {
     "gpu": {
       "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Ti (0x00002D04) Direct3D11 vs_5_0 ps_5_0, D3D11)",
       "fps": 120.2,
       "perf": {
-        "planetMs": 159.09999999403954,
-        "roadsMs": 15.599999994039536,
-        "propsMs": 35.099999994039536,
-        "compileMs": 14.400000005960464,
-        "bootMs": 931.1999999880791
+        "planetMs": 186.09999999403954,
+        "roadsMs": 13.900000005960464,
+        "propsMs": 37.60000002384186,
+        "compileMs": 15,
+        "bootMs": 990.5999999940395
       }
     },
     "swiftshader": {
-      "fps": 21.6,
+      "fps": 21.1,
       "changes": [
         "[qualidade] automática → baixa (8 fps)",
         "[qualidade] automática → mínima (13 fps)"
       ],
-      "stats": "21 fps (47.6 ms) · quality minimum (auto) · fur 4 · 143k tri · GPU 34.52 ms"
+      "stats": "21 fps (47.6 ms) · quality minimum (auto) · fur 4 · 144k tri · GPU 35.35 ms"
     }
   },
   "results": [
@@ -30,7 +30,7 @@
     {
       "name": "arranque completo",
       "ok": true,
-      "extra": "931 ms"
+      "extra": "991 ms"
     },
     {
       "name": "GPS mostra o próximo destino por visitar",
@@ -90,7 +90,7 @@
     {
       "name": "SwiftShader: fps ≥ 12 depois do ajuste",
       "ok": true,
-      "extra": "21.6 fps · quality minimum (auto) · fur 4 · 143k tri · GPU 34.52 ms"
+      "extra": "21.1 fps · quality minimum (auto) · fur 4 · 144k tri · GPU 35.35 ms"
     }
   ]
 }
