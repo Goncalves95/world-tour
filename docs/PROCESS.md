@@ -421,6 +421,14 @@ Formato: data · versão · o que mudou · decisões · becos sem saída · medi
 - Testes: `npm test` 23/23; `npm run test:e2e` 13/13 (o teste do Q passou a procurar "quality low").
 - Screenshots: `docs/screenshots/2026-12-08-v3.6-entrada-ingles.png`, `docs/screenshots/2026-12-08-v3.6-cartao-ingles.png`
 
+## 2026-12-08 · v3.7 placas mais discretas: postes indicadores
+- Feedback do Fernando: as placas da v3.5 eram "brutas e grandes, parecem outdoors". Tinha razão: um painel de 3.6 × 1.8 u num poste duplo, ao lado de um carro com ~1 u de altura.
+- Passaram a **postes indicadores**: um poste fino (2.2 u) com uma **tábua estreita em forma de seta** por destino (1.7 × 0.36 u), a apontar para a estrada, como as placas de trilhos. O conteúdo é o mesmo (tecla, nome, distância) e o Dijkstra não mudou.
+- **Forma da seta sem geometria extra:** cada tábua continua a ser um quadrilátero. A seta está desenhada no atlas, com o canvas transparente fora dela, e o material corta esses píxeis com `alphaTest: 0.5`. Continuam a ser 2 draw calls (tábuas + postes instanciados).
+- **Escritas dos dois lados:** com as costas lisas, a câmara de seguimento (atrás do carro, quase sempre fora da rotunda) via muitas placas por trás. As costas têm agora uma célula própria no atlas, com a forma **espelhada** (ponta à direita, porque vista de fora a estrada fica do outro lado) e o texto direito. Espelhar só as UV também espelharia as letras; por isso, nas costas, as UV são invertidas em u (u0 ↔ u1) **e** a célula já vem desenhada com a forma espelhada.
+- Testes: `npm test` 23/23; `npm run test:e2e` 13/13 (SwiftShader 21.2 fps, sem alteração).
+- Screenshot: `docs/screenshots/2026-12-08-v3.7-postes-indicadores.png`
+
 ## A fazer
 - [x] Sky (cão) com pelo em shells (destaque 3) · falta: nota técnica, medir no portátil fraco
 - [x] Portal/teletransporte em shader (destaque 2) · falta: nota técnica, medir no portátil fraco
