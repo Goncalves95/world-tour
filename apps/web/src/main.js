@@ -209,7 +209,13 @@ addEventListener('resize', () => { fitCamera(); applyQuality(); });
 // ?cam=altura,distância,olharÀFrente permite experimentar sem editar o código.
 const camParam = (new URLSearchParams(location.search).get('cam') || '').split(',').map(Number);
 // v1.1 (R=40): 14/16 a olhar para o carro → D = 56.3, cone 45.3°, olhar↔centro 34.4° → soma 79.7° (elipse).
-const [CAM_UP, CAM_BACK, LOOK_AHEAD] = camParam.length === 3 && camParam.every(Number.isFinite) ? camParam : [14, 16, 0];
+// v3.8 (carro e Sky −20%): 12/13.5 → D = 53.7, cone 48.2°, olhar↔centro 36.2° → soma 84.4° (elipse, com folga).
+// Perto de um monumento o olhar adianta-se até MONUMENT_LOOK u (o topo dos monumentos altos, como o farol,
+// ficava cortado). Com 3 u a soma chegaria a 89.9° (limite da hipérbole) — por isso SÓ perto dos monumentos,
+// onde o horizonte fica escondido atrás deles; em campo aberto o olhar volta ao carro.
+const [CAM_UP, CAM_BACK, LOOK_AHEAD] = camParam.length === 3 && camParam.every(Number.isFinite) ? camParam : [12, 13.5, 0];
+const MONUMENT_LOOK = 3;
+let lookAhead = LOOK_AHEAD;
 const LOOK_UP = 1.0;
 const camUp = new THREE.Vector3(0, 1, 0);
 const camPos = new THREE.Vector3();
@@ -249,11 +255,15 @@ function followCamera(dt, first) {
   }
 
   const k = first ? 1 : 1 - Math.exp(-6 * dt);       // suavização independente do framerate
+  // perto de um monumento (< 10 u: 1; > 20 u: 0) o ponto para onde a câmara olha adianta-se, suavemente
+  { let dMin = Infinity; for (const b of beacons) dMin = Math.min(dMin, car.dir.angleTo(b.dir) * RADIUS);
+    const near = 1 - THREE.MathUtils.smoothstep(dMin, 10, 20);
+    lookAhead += (LOOK_AHEAD + near * MONUMENT_LOOK - lookAhead) * (first ? 1 : 1 - Math.exp(-2 * dt)); }
   camPos.lerp(desired, k);
   camUp.lerp(focus.dir, k).normalize();
   const look = skyCam
     ? sky.position.clone().addScaledVector(sky.dir, 0.5)
-    : car.position.clone().addScaledVector(car.dir, LOOK_UP).addScaledVector(car.fwd, LOOK_AHEAD);
+    : car.position.clone().addScaledVector(car.dir, LOOK_UP).addScaledVector(car.fwd, lookAhead);
   if (first) camLook.copy(look); else camLook.lerp(look, k);
 
   // --- vista orbital (V) ---

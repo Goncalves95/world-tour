@@ -4,10 +4,15 @@ import { world } from './world.js';
 
 // v1.1: R=40 (volta = 2π·40 ≈ 251 u). Na estrada MAX=13 (volta em ~19 s); fora de estrada só 70%
 // (terra/areia/relva): a estrada passa a valer a pena.
+const _carScale = new THREE.Vector3(1, 1, 1);   // preenchido abaixo, depois de CAR_SCALE
 const ACCEL = 15, BRAKE = 25, MAX = 13, TURBO = 1.8, TURN = 1.9, DRAG = 0.6, OFFROAD = 0.7;
 const REV_OFF = new THREE.Color(0x2a2a2e), REV_ON = new THREE.Color(0xffffff);
 const TAIL_DIM = new THREE.Color(0x8a1418), TAIL_BRAKE = new THREE.Color(0xff3030);
-const CAR_R = 1.25;  // raio de colisão (carro novo com ~3.1 × 1.6 u; meia diagonal ≈ 1.7, um pouco menos é mais justo)
+// Escala do modelo (v3.8: 1 → 0.8; ao lado das rotundas e dos monumentos o carro parecia grande).
+// Aplicada na matriz do objeto: as luzes são filhas do modelo e encolhem com ele.
+export const CAR_SCALE = 0.8;
+const CAR_R = 1.25 * CAR_SCALE;
+_carScale.setScalar(CAR_SCALE);  // raio de colisão (modelo com ~3.1 × 1.6 u à escala 1; meia diagonal ≈ 1.7, um pouco menos é mais justo)
 
 // Estado do carro numa esfera:
 //   dir  - direção unitária do centro do planeta até ao carro ("cima" local)
@@ -236,7 +241,7 @@ export class Car {
     // base: z = -fwd (o modelo aponta para -Z), y = dir, x = y × z
     const z = this.fwd.clone().negate();
     const x = new THREE.Vector3().crossVectors(this.dir, z).normalize();
-    this.mesh.matrix.makeBasis(x, this.dir, z).setPosition(this.position);
+    this.mesh.matrix.makeBasis(x, this.dir, z).scale(_carScale).setPosition(this.position);
     this.mesh.matrixAutoUpdate = false;
     this.mesh.matrixWorldNeedsUpdate = true;
   }

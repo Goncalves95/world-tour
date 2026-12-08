@@ -429,6 +429,14 @@ Formato: data · versão · o que mudou · decisões · becos sem saída · medi
 - Testes: `npm test` 23/23; `npm run test:e2e` 13/13 (SwiftShader 21.2 fps, sem alteração).
 - Screenshot: `docs/screenshots/2026-12-08-v3.7-postes-indicadores.png`
 
+## 2026-12-08 · v3.8 carro e Sky mais pequenos, câmara mais perto
+- Pedido do Fernando: reduzir um pouco o carro e o Sky e aproximar a câmara, sem cortar os monumentos.
+- **Escala −20%:** carro 1 → 0.8 (`CAR_SCALE` em `car.js`, aplicada na matriz do objeto: faróis e luzes de travão são filhos do modelo e encolhem com ele; o raio de colisão passa a 1.25 × 0.8 = 1.0) e Sky 0.6 → 0.48. **O pelo não encolhe sozinho:** o comprimento é somado ao longo da normal DEPOIS da `modelMatrix`, em unidades do mundo, por isso `FUR.length` também passou de 0.09 para 0.072; sem isso o cão ficava proporcionalmente mais peludo. O Sky corre um pouco mais perto do carro (posição-alvo 2.6 atrás, 1.15 ao lado, era 3.2/1.4).
+- **Câmara 14/16 → 12/13.5.** Verificação da silhueta (regra da v1.1): D = √(52² + 13.5²) ≈ 53.7, cone asin(40/53.7) = 48.2°, olhar↔centro 36.2° → soma **84.4° < 90°**, elipse com folga.
+- **Os monumentos eram cortados no topo, e já antes da mudança:** comparei 4 variantes com o parâmetro `?cam=`, à chegada ao farol, à Lumen, à Elite e à Cozinha. Com a câmara antiga o topo do farol já saía do ecrã, e piorava ao aproximar. Olhar 3 u à frente do carro resolvia, mas a soma chegava a **89.9°**, o limite a partir do qual o horizonte se projeta como hipérbole (o "monte" da v0.5). Solução: o olhar só se adianta **perto dos monumentos** (`near = 1 − smoothstep(d, 10, 20)` com a distância ao monumento mais próximo, e aproximação exponencial para não haver saltos). Aí o horizonte fica escondido atrás do monumento; em campo aberto o olhar volta ao carro.
+- Testes: `npm test` 23/23; `npm run test:e2e` 13/13.
+- Screenshots: `docs/screenshots/2026-12-08-v3.8-camera-antes-farol-cortado.png`, `docs/screenshots/2026-12-08-v3.8-camera-depois-farol-inteiro.png`, `docs/screenshots/2026-12-08-v3.8-sky-escala.png`
+
 ## A fazer
 - [x] Sky (cão) com pelo em shells (destaque 3) · falta: nota técnica, medir no portátil fraco
 - [x] Portal/teletransporte em shader (destaque 2) · falta: nota técnica, medir no portátil fraco

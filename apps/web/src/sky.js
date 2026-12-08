@@ -25,7 +25,7 @@ import { world } from './world.js';
 export const FUR = {
   shellsHigh: 32,
   shellsLow: 12,
-  length: 0.09,     // comprimento do pelo em unidades do MUNDO (é somado depois da modelMatrix)
+  length: 0.072,    // comprimento do pelo em unidades do MUNDO (é somado depois da modelMatrix); era 0.09 com SCALE 0.6
   density: 26,      // pelos por unidade do modelo, em cada eixo de UV (cão escalado 0.6 → célula ≈ 0.03 u)
   thickness: 1.1,   // raio do pelo na raiz, em "meias células" (1.7 fundia pelos vizinhos em "escamas")
 };
@@ -236,7 +236,9 @@ export function setFurShells(n) {
 // --------------------------------------------------------------------------
 //  Cão: modelo local com frente em -Z e cima em +Y (igual ao carro).
 // --------------------------------------------------------------------------
-const SCALE = 0.6;
+// v3.8: 0.6 → 0.48 (−20%, como o carro). O pelo é somado DEPOIS da modelMatrix (unidades do mundo),
+// por isso FUR.length também encolhe na mesma proporção; senão o cão ficava proporcionalmente mais peludo.
+const SCALE = 0.48;
 const ACC = 5, MAX_SPEED = 30;
 const BODY_Y = 0.95, LEG_LEN = 0.8;
 
@@ -373,7 +375,8 @@ export class Sky {
   step(dt, t, car) {
     // alvo em mundo: 3.2 u atrás do carro e 1.4 u à direita; depois projetado na esfera
     const right = new THREE.Vector3().crossVectors(car.fwd, car.dir);
-    const target = car.position.clone().addScaledVector(car.fwd, -3.2).addScaledVector(right, 1.4).normalize();
+    // ao lado e um pouco atrás do carro (distâncias × 0.8, com o carro mais pequeno)
+    const target = car.position.clone().addScaledVector(car.fwd, -2.6).addScaledVector(right, 1.15).normalize();
 
     if (!this._placed || this.dir.angleTo(target) * RADIUS > 30) {
       // primeira frame (ou teletransporte): aparecer logo no sítio
