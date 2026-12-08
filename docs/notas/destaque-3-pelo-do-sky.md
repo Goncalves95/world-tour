@@ -1,6 +1,6 @@
 # Destaque 3 · O pelo do Sky (shell texturing)
 
-> **Estado:** rascunho assistido por IA (Claude), a rever/reescrever pelo autor.
+> **Autoria:** o conteúdo (decisões, parâmetros, o que falhou e medições) é do autor e vem do diário de desenvolvimento (`docs/PROCESS.md`); a redação, a formatação e a formalização do texto foram feitas com o apoio do Claude (Anthropic) e revistas pelo autor.
 
 ## Como funciona
 Em vez de modelar milhares de pelos, desenha-se a **mesma malha N vezes** ("cascas"), cada uma ligeiramente inflada ao longo da normal: `p_i = p + normal · comprimento · h`, com `h = i/N`. O fragment shader decide, píxel a píxel, se há pelo àquela altura:

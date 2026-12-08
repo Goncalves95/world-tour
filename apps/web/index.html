@@ -5,6 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0d0d0d" />
   <title>Fernando OS · World Tour</title>
+  <!-- Telemóveis e tablets sem rato/trackpad → site clássico, ANTES de descarregar o 3D (~650 KB).
+       any-pointer: coarse = há ecrã tátil; any-pointer: fine = há rato ou trackpad (iPad com teclado e
+       trackpad e portáteis com ecrã tátil ficam no World Tour). Em localhost não faz nada (desenvolvimento,
+       avaliação e testes). ?tour=1 força o World Tour (fica guardado nesta sessão do separador). -->
+  <script>
+    (function () {
+      var CLASSIC = 'https://classic.iamfernando.dev';
+      try {
+        var q = new URLSearchParams(location.search);
+        if (q.get('tour') === '1') sessionStorage.setItem('wt-tour', '1');
+        var local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+        var touchOnly = matchMedia('(any-pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
+        if (!local && touchOnly && sessionStorage.getItem('wt-tour') !== '1') location.replace(CLASSIC);
+      } catch (e) { /* sem matchMedia/sessionStorage: fica no World Tour */ }
+    })();
+  </script>
   <link rel="stylesheet" href="/src/style.css" />
 </head>
 <body>
@@ -22,7 +38,7 @@
       <div id="bootmobile" class="hidden">
         <p class="mob-title" data-i18n="mob.title">You're on a touch screen.</p>
         <p class="mob-text" data-i18n="mob.text"></p>
-        <a id="classicBtn" class="mob-primary" href="https://iamfernando.dev" data-i18n="mob.classic">open iamfernando.dev ↗</a>
+        <a id="classicBtn" class="mob-primary" href="https://classic.iamfernando.dev" data-i18n="mob.classic">open the classic site ↗</a>
         <button id="orbitOnlyBtn" class="mob-secondary" data-i18n="mob.orbit">◎ explore the planet</button>
       </div>
     </div>

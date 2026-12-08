@@ -452,7 +452,7 @@ projectEl.addEventListener('click', (e) => { if (e.target === projectEl || e.tar
 // --- cartaz de apresentação ("quem sou eu") ---
 // Ao entrar: barras de cinema + nome em grande com gradiente de pôr do sol, durante ~6.5 s ou até
 // carregar numa tecla. Tecla I / botão "sobre mim": o mesmo cartaz com a bio, a stack e os links, até fechar.
-// O texto vem de content/about.json (tirado de iamfernando.dev): uma fonte única para os dois sites.
+// O texto vem de content/about.json (tirado do site clássico): a mesma bio nos dois sites.
 const introEl = document.getElementById('intro');
 const TOUCH_ONLY = new URLSearchParams(location.search).get('touch') === '1' ||
   (matchMedia('(any-pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches);
@@ -464,7 +464,7 @@ let introMode = null, introTimer = 0, introAt = 0, viewShift = 0;
   q('.bio').textContent = `${about.bio} ${about.open}`;
   q('.tags').innerHTML = about.stack.map((t) => `<span class="tag">${t}</span>`).join('');
   const a = (url, text, cls = '') => `<a class="${cls}" href="${url}" target="_blank" rel="noopener">${text} ↗</a>`;
-  q('.links').innerHTML = a(about.site, 'iamfernando.dev', 'primary') + a(about.cv, t('intro.cv')) +
+  q('.links').innerHTML = a(about.site, t('intro.classic'), 'primary') + a(about.cv, t('intro.cv')) +
     about.links.map((l) => a(l.url, l.label)).join('');
 }
 function showIntro(mode) {

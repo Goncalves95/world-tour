@@ -1,6 +1,6 @@
 # Destaque 2 · Portal de teletransporte (dois shaders próprios)
 
-> **Estado:** rascunho assistido por IA (Claude), a rever/reescrever pelo autor.
+> **Autoria:** o conteúdo (decisões, parâmetros, o que falhou e medições) é do autor e vem do diário de desenvolvimento (`docs/PROCESS.md`); a redação, a formatação e a formalização do texto foram feitas com o apoio do Claude (Anthropic) e revistas pelo autor.
 
 ## Como funciona
 As teclas 1-8 (e H) abrem um portal à frente do carro. O carro entra, há um clarão e reaparece junto à zona escolhida, com um portal de saída a fechar-se atrás dele. São duas peças em GLSL:

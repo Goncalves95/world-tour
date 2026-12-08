@@ -437,6 +437,14 @@ Formato: data · versão · o que mudou · decisões · becos sem saída · medi
 - Testes: `npm test` 23/23; `npm run test:e2e` 13/13.
 - Screenshots: `docs/screenshots/2026-12-08-v3.8-camera-antes-farol-cortado.png`, `docs/screenshots/2026-12-08-v3.8-camera-depois-farol-inteiro.png`, `docs/screenshots/2026-12-08-v3.8-sky-escala.png`
 
+## 2026-12-08 · v3.9 preparar a publicação: telemóveis → site clássico, Vercel
+- **Plano de publicação (decisão do Fernando):** `iamfernando.dev` passa a ser o World Tour (projeto Vercel novo, a partir deste repositório) e o site atual (Next.js, projeto Vercel `fernando-os`) passa para `classic.iamfernando.dev`. O World Tour publica-se como ficheiros estáticos (`apps/web/dist`): não precisa da API, porque usa o `zones.json` incluído no build. `vercel.json` na raiz: `npm run build`, pasta `apps/web/dist`, cache longa para `/assets/` (os nomes dos ficheiros já trazem um hash).
+- **Telemóveis e tablets → site clássico:** um script pequeno no `<head>` do `index.html` corre antes de se descarregar o 3D (~650 KB). Se houver ecrã tátil (`any-pointer: coarse`) e **nenhum** rato ou trackpad (`any-pointer: fine`), faz `location.replace` para o site clássico. Um iPad com teclado e trackpad, ou um portátil com ecrã tátil, fica no World Tour. Exceções: em `localhost` não faz nada (desenvolvimento, avaliação e testes) e `?tour=1` força o World Tour durante a sessão.
+- Testado com um domínio falso (`tour.test`, servido a partir do servidor local, com o Playwright a intercetar os pedidos): desktop fica; telemóvel vai para o clássico; telemóvel com `?tour=1` fica; telemóvel em `localhost` fica.
+- Os links para o site e o CV passaram para `classic.iamfernando.dev` (depois da migração, `iamfernando.dev` é o próprio World Tour).
+- **Notas técnicas:** cabeçalho e `docs/CREDITS.md` atualizados. O conteúdo é do autor (diário); a redação, a formatação e a formalização tiveram o apoio do Claude, com revisão do autor.
+- Testes: `npm test` 23/23; `npm run test:e2e` 13/13.
+
 ## A fazer
 - [x] Sky (cão) com pelo em shells (destaque 3) · falta: nota técnica, medir no portátil fraco
 - [x] Portal/teletransporte em shader (destaque 2) · falta: nota técnica, medir no portátil fraco

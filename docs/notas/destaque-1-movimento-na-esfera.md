@@ -1,6 +1,6 @@
 # Destaque 1 · Conduzir numa esfera
 
-> **Estado:** rascunho assistido por IA (Claude), a rever/reescrever pelo autor.
+> **Autoria:** o conteúdo (decisões, parâmetros, o que falhou e medições) é do autor e vem do diário de desenvolvimento (`docs/PROCESS.md`); a redação, a formatação e a formalização do texto foram feitas com o apoio do Claude (Anthropic) e revistas pelo autor.
 
 ## Como funciona
 O carro não guarda uma posição (x, y, z): guarda **dois vetores unitários**, `dir` (do centro do planeta até ao carro, o "cima" local) e `fwd` (tangente, para onde o carro aponta). A posição é só `dir · (R + h(dir))`.
