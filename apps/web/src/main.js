@@ -10,6 +10,7 @@ import { Teleport } from './portal.js';
 import { buildStartGate } from './landmarks.js';
 import { Passport } from './passport.js';
 import { SoundSystem } from './audio.js';
+import { Minimap, buildWorldMap } from './minimap.js';
 import { buildRoads } from './roads.js';
 import { scatterProps } from './props.js';
 
@@ -291,45 +292,65 @@ addEventListener('resize', sizeRadar); // inclui mudar o zoom do browser ou de m
 const statsEl = document.getElementById('stats');
 let beacons = [], active = null;
 
+// Minimapa (minimap.js): mapa do mundo pré-pintado no arranque + projeção azimutal à volta do carro.
+// Por cima: destinos (pontos; o mais próximo pulsa), carro (triângulo), norte (N) e distância.
+let minimap = null;
 function drawRadar(t) {
   const W = RADAR_PX, c = W / 2;
   radar.clearRect(0, 0, W, W);
-  // um só anel (o contorno do CSS foi removido: eram dois círculos concêntricos)
-  radar.strokeStyle = '#2a2a2a'; radar.lineWidth = 1;
+  if (minimap) {
+    minimap.render(car);
+    radar.save();
+    radar.beginPath(); radar.arc(c, c, c - 1.5, 0, Math.PI * 2); radar.clip();
+    radar.imageSmoothingEnabled = true;
+    radar.drawImage(minimap.off, 0, 0, W, W);
+    radar.fillStyle = 'rgba(13,13,13,0.18)'; radar.fillRect(0, 0, W, W);   // escurece um pouco: os pontos destacam-se
+    radar.restore();
+  }
+  radar.strokeStyle = '#3a3a42'; radar.lineWidth = 1.5;
   radar.beginPath(); radar.arc(c, c, c - 1.5, 0, Math.PI * 2); radar.stroke();
 
-  // eixo local do radar: "para cima" = fwd do carro, "direita" = fwd × dir
-  const right = new THREE.Vector3().crossVectors(car.fwd, car.dir).normalize();
+  // norte: projeção do eixo +Y no plano tangente do carro, desenhado na borda
+  if (minimap) {
+    const north = tmp.set(0, 1, 0).addScaledVector(car.dir, -car.dir.y);
+    if (north.lengthSq() > 1e-6) {
+      north.normalize();
+      const right = new THREE.Vector3().crossVectors(car.fwd, car.dir).normalize();
+      const nx = north.dot(right), ny = -north.dot(car.fwd);
+      radar.fillStyle = '#e4e4e7'; radar.font = 'bold 10px ui-monospace, Consolas, monospace'; radar.textAlign = 'center'; radar.textBaseline = 'middle';
+      radar.fillText('N', c + nx * (c - 9), c + ny * (c - 9));
+    }
+  }
+
   let nearest = null, nearestAng = Infinity;
   for (const b of beacons) { const a = car.dir.angleTo(b.dir); if (a < nearestAng) { nearestAng = a; nearest = b; } }
-
   for (const b of beacons) {
-    // ângulo na esfera entre o carro e o destino -> distância no radar
-    const ang = car.dir.angleTo(b.dir);
-    // direção do destino projetada no plano tangente do carro (tira a componente segundo dir)
-    const rel = tmp.copy(b.dir).addScaledVector(car.dir, -b.dir.dot(car.dir)).normalize();
-    const x = rel.dot(right), y = -rel.dot(car.fwd);
-    const d = Math.min(ang / 1.2, 1) * (c - 10);
-    const px = c + x * d, py = c + y * d;
+    const p = minimap ? minimap.project(car, b.dir) : { x: 0, y: 0, inside: false };
+    const px = c + p.x, py = c + p.y;
     if (b === nearest) {
       // anel pulsante: raio cresce 4 → 13 px e desvanece, 1 ciclo a cada 0.8 s
       const ph = (t / 0.8) % 1;
       radar.strokeStyle = `rgba(255, 69, 0, ${1 - ph})`; radar.lineWidth = 1.5;
       radar.beginPath(); radar.arc(px, py, 4 + ph * 9, 0, Math.PI * 2); radar.stroke();
     }
+    // destinos fora do alcance ficam na borda, mais pequenos (indicam a direção)
     radar.fillStyle = b === active ? '#ffffff' : '#ff4500';
-    radar.beginPath(); radar.arc(px, py, b === nearest ? 4 : 3, 0, Math.PI * 2); radar.fill();
+    radar.strokeStyle = '#0d0d0d'; radar.lineWidth = 1;
+    radar.beginPath(); radar.arc(px, py, b === nearest ? 4.5 : p.inside ? 3.5 : 2.5, 0, Math.PI * 2); radar.fill(); radar.stroke();
   }
 
-  // carro: triângulo a apontar para cima (= para a frente do carro)
-  radar.fillStyle = '#e4e4e7';
-  radar.beginPath(); radar.moveTo(c, c - 7); radar.lineTo(c - 5, c + 5); radar.lineTo(c + 5, c + 5); radar.closePath(); radar.fill();
+  // carro: triângulo a apontar para cima (= para a frente do carro), com contorno escuro
+  radar.fillStyle = '#ffffff'; radar.strokeStyle = '#0d0d0d'; radar.lineWidth = 1.5;
+  radar.beginPath(); radar.moveTo(c, c - 7); radar.lineTo(c - 5, c + 5); radar.lineTo(c + 5, c + 5); radar.closePath(); radar.stroke(); radar.fill();
 
   if (nearest) {
     // distância ao longo da superfície (arco) = ângulo × raio; 1 u = 1 m (o velocímetro usa ×3.6)
     const m = Math.round(nearestAng * RADIUS);
-    radar.fillStyle = '#e4e4e7'; radar.font = '10px ui-monospace, Consolas, monospace'; radar.textAlign = 'center';
-    radar.fillText(`${nearest.zone.name.split(' ')[0]} · ${m} m`, c, W - 22);
+    const label = `${nearest.zone.name.split(' ')[0]} · ${m} m`;
+    radar.font = '10px ui-monospace, Consolas, monospace'; radar.textAlign = 'center'; radar.textBaseline = 'alphabetic';
+    const w = radar.measureText(label).width + 10;
+    radar.fillStyle = 'rgba(13,13,13,0.75)'; radar.fillRect(c - w / 2, W - 34, w, 15);
+    radar.fillStyle = '#e4e4e7'; radar.fillText(label, c, W - 23);
   }
 }
 
@@ -377,7 +398,7 @@ const AUTOSTART = autostartParam === '1' || (navigator.webdriver && autostartPar
 async function boot() {
   const log = document.getElementById('bootlog');
   const bar = document.querySelector('#bootbar span');
-  const TOTAL = 7; let doneSteps = 0;
+  const TOTAL = 8; let doneSteps = 0;
   const say = (html) => { log.innerHTML += html + '\n'; };
   // um passo: escreve o rótulo, deixa pintar, corre o trabalho e acrescenta ✓ + tempo medido
   async function step(label, fn, ms) {
@@ -407,6 +428,10 @@ async function boot() {
     roadsMs = performance.now() - tR;
     scene.add(roads.group);
     return `${roads.roadLen.toFixed(0)} m, ${roads.bridgeLen.toFixed(0)} m de pontes`;
+  });
+  await step('a desenhar o mapa', () => {
+    minimap = new Minimap(buildWorldMap(), { size: RADAR_PX });
+    return 'mar, biomas, estradas';
   });
   await step('a construir o início', () => {
     // --- Início: a meio da estrada InkFlow ↔ Lumen, virado para a Lumen ---

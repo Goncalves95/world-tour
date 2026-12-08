@@ -346,6 +346,14 @@ Formato: data · versão · o que mudou · decisões · becos sem saída · medi
 - Rascunhos das três notas técnicas em `docs/notas/`: movimento na esfera, portal, pelo do Sky. Cada uma tem como funciona, parâmetros e porquê, o que falhou e medições, com os números tirados deste diário e dos testes.
 - **Estado: rascunhos assistidos por IA** (marcados no topo de cada ficheiro), para o autor rever ou reescrever. A declaração no `docs/CREDITS.md` será ajustada conforme a opção final (reescrita pelo autor vs revisão destes rascunhos).
 
+## 2026-12-08 · v2.9 minimapa a sério (mar, biomas, estradas)
+- O radar (pontos sobre fundo escuro) passou a **minimapa**: vista de cima à volta do carro com mar (escuro no fundo, mais claro junto à costa), praias, biomas, lagos, estradas, rotundas e pontes (castanho), mais os destinos, o carro e o norte.
+- **1) Mapa do mundo pré-pintado no arranque** (`minimap.js`, novo passo "a desenhar o mapa", ~0.3 s): imagem **equiretangular** 768×384 (x = longitude, y = latitude) pintada com as mesmas funções do terreno. Para a cor basta o bioma e a continentalidade `s`; o `heightAt` (que volta a chamar o `biomeAt`) só é usado na floresta, para os lagos interiores, o que reduziu o custo de 505 para ~250 ms. As estradas são desenhadas por cima como uma elipse por amostra; numa equiretangular, 1 u na direção leste-oeste ocupa `1/cos(latitude)` vezes mais píxeis, por isso o raio horizontal é dividido por `cos(lat)`.
+- **2) Projeção azimutal equidistante centrada no carro** (frente para cima), recalculada só quando o carro se mexe: para cada píxel (u, v) do minimapa (120×120, ~34 u de raio), `ρ = |(u,v)|/R` e `d = dir·cos ρ + (u·right + v·fwd)·sin ρ/|(u,v)|`. A direção d passa a (lat, lon) e indica o píxel a ler no mapa. As distâncias a partir do carro são exatas.
+- Por cima: destinos (os que estão fora do alcance ficam na borda, mais pequenos, a indicar a direção; o mais próximo pulsa), o carro (triângulo com contorno), o **N** (o eixo +Y projetado no plano tangente) e a etiqueta "destino · distância".
+- Medições: arranque ~0.75-0.8 s (era ~0.4 s com cache); `npm test` 20/20, `npm run test:e2e` 10/10; SwiftShader 21.9 fps em qualidade mínima (o minimapa custa ~1 ms de CPU por frame em movimento).
+- Screenshot: `docs/screenshots/2026-12-08-v2.9-minimapa.png`
+
 ## A fazer
 - [x] Sky (cão) com pelo em shells (destaque 3) · falta: nota técnica, medir no portátil fraco
 - [x] Portal/teletransporte em shader (destaque 2) · falta: nota técnica, medir no portátil fraco
