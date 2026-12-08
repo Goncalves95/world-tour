@@ -7,14 +7,14 @@ O carro não guarda uma posição (x, y, z): guarda **dois vetores unitários**,
 
 - **Avançar** uma distância `s = v·dt` é andar num **círculo máximo**: rodar `dir` e `fwd` em torno do eixo `a = dir × fwd` pelo ângulo `θ = s / R` (arco = raio × ângulo). Como os dois rodam juntos, `fwd` continua tangente.
 - **Virar** é rodar `fwd` em torno de `dir` (o eixo vertical local) por `TURN · grip · dt`.
-![Um passo do carro na esfera](img/esfera-passo.svg)
-
-*Figura 1. Um passo: dir e fwd rodam juntos em torno de a = dir × fwd pelo ângulo θ = s/R; P passa a P'.*
-
 - **Re-ortogonalizar** em cada frame (Gram-Schmidt): `fwd ← normalize(fwd − (fwd·dir)·dir)`. Sem isto, os erros de arredondamento acumulam e `fwd` deixa de ser tangente.
 - **Altura:** `h(dir)` é a **mesma função** que gera a malha do terreno (`heightAt`, em `planet.js`). Sobre estradas e pontes usa-se a altura do tabuleiro (`world.surfaceAt`). A altura do carro segue o alvo com suavização exponencial, `h += (alvo − h)·(1 − e^(−14·dt))`, independente do framerate.
 - **Colisões:** calcula-se a posição **candidata** e só se aceita se for válida. Contra água ou de frente contra um obstáculo, o carro ressalta (v ← −0.3·v). De raspão, desliza: ao deslocamento `m` tira-se a componente segundo a normal do contacto `n`, `m' = m − (m·n)·n`.
 - A **câmara** usa a mesma base local (atrás e acima segundo `dir`, não segundo o Y global), e o **Sky** (o cão) segue o carro com a mesma rotação em círculo máximo.
+
+![Um passo do carro na esfera](img/esfera-passo.svg)
+
+*Figura 1. Um passo: dir e fwd rodam juntos em torno de a = dir × fwd pelo ângulo θ = s/R; P passa a P'.*
 
 Código: `apps/web/src/car.js` (`step`, `_update`), `apps/web/src/world.js`.
 
