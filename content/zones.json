@@ -1,52 +1,298 @@
 [
-  { "id": "inkflow", "short": "InkFlow", "name": "InkFlow CRM", "tagline": "SaaS CRM para estúdios de tatuagem", "lat": 0, "lon": 15,
-    "stack": ["React", "TypeScript", "Node.js", "MongoDB Atlas"],
-    "role": "cocriador com o Rai (Raigon Lab) · full stack", "date": "~03/2026",
-    "url": "https://inkflow-frontend-upmd.onrender.com/", "github": "",
-    "about": "CRM em SaaS para tatuadores, multi-tenant, com um centro de marketing para o Instagram (login Meta OAuth), tokens cifrados com AES-256-CBC, JWT com refresh tokens e pagamentos com Stripe. Primeiro cliente em produção: um estúdio de tatuagem ativo em Zürich." },
-  { "id": "lumen", "short": "Lumen", "name": "Lumen Finance", "tagline": "Plataforma fintech de decisão", "lat": -25, "lon": 45,
-    "stack": ["Java 21", "Spring Boot", "Next.js", "React Native"],
-    "role": "autor único · full stack", "date": "~06/2026",
-    "url": "https://lumen-finance-two.vercel.app", "github": "https://github.com/Goncalves95/lumen-finance",
-    "about": "Monorepo fintech pronto para produção: motor de pontuação Lumen Score, módulo de Decision Intelligence, IBAN cifrado (AES-256-GCM) e app móvel em React Native (Expo). Em produção na Neon.tech, Render e Vercel." },
-  { "id": "elite", "short": "Elite", "name": "Elite InsurTech", "tagline": "Reembolso de faturas de saúde suíças, do OCR à decisão", "lat": 0, "lon": 140,
-    "stack": ["Java 21", "Spring Modulith", "Angular"],
-    "role": "autor único · full stack", "date": "~05/2026–06/2026",
-    "url": "", "github": "https://github.com/Goncalves95/InsurTech-Project",
-    "about": "Plataforma orientada a eventos que automatiza o circuito de reembolsos das Krankenkassen suíças: OCR dos códigos Tarmed das faturas, cálculo automático da franquia e do reembolso, e um motor de regras que aprova as faturas limpas e envia as exceções para uma fila de revisão. Monólito modular em Spring Modulith, com eventos em Kafka e um registo de auditoria imutável para a lei suíça de proteção de dados (nLPD); com arquitetura hexagonal, trocar o fornecedor de OCR não mexe no domínio." },
-  { "id": "energy", "short": "Zürich Energy", "name": "Zürich Energy Forecast", "tagline": "Pipeline MLOps de previsão de consumo elétrico", "lat": -28, "lon": 165,
-    "stack": ["Python", "XGBoost", "Prophet", "MLflow"],
-    "role": "autor único · ML/MLOps", "date": "~06/2026",
-    "url": "", "github": "https://github.com/Goncalves95/zurich-energy-forecast",
-    "about": "Pipeline de MLOps de ponta a ponta para prever o consumo elétrico de Zürich, com R² = 0.989 e MAPE = 1.26%. Escolha automática do modelo campeão, migrações com Alembic, CI/CD com GitHub Actions e um dashboard em Streamlit." },
-  { "id": "onlydevs", "short": "OnlyDevs", "name": "OnlyDevs", "tagline": "Loja de merchandising para developers", "lat": 0, "lon": -100,
-    "stack": ["Shopify", "Printful", "Figma"],
-    "role": "autor único · loja e marca", "date": "07/2025–em curso",
-    "url": "https://onlydevs.shop", "github": "",
-    "about": "Marca de merchandising para developers: designs próprios em Figma, impressão a pedido pela Printful e coleções com o tema de Zürich." },
-  { "id": "future", "short": "Por visitar", "name": "Destino por visitar", "tagline": "Mestrado, Brasil, o resto do mundo...", "lat": -28, "lon": -75,
-    "stack": [], "role": "placeholder", "date": "2027+", "url": "", "github": "",
-    "about": "O próximo destino ainda não está no mapa: mestrado, Brasil e o resto do mundo." },
-  { "id": "contacts", "short": "Contactos", "name": "Farol dos Contactos", "tagline": "Onde me encontrar fora deste planeta", "lat": 90, "lon": 0,
-    "stack": [], "role": "", "date": "", "url": "", "github": "",
+  {
+    "id": "inkflow",
+    "short": "InkFlow",
+    "name": "InkFlow CRM",
+    "tagline": "SaaS CRM for tattoo studios",
+    "lat": 0,
+    "lon": 15,
+    "stack": [
+      "React",
+      "TypeScript",
+      "Node.js",
+      "MongoDB Atlas"
+    ],
+    "role": "co-creator with Rai (Raigon Lab) · full stack",
+    "date": "~03/2026",
+    "url": "https://inkflow-frontend-upmd.onrender.com/",
+    "github": "",
+    "about": "Full-stack SaaS CRM for tattoo artists with a multi-tenant architecture, an Instagram Marketing Hub with Meta OAuth, AES-256-CBC token encryption, JWT refresh tokens and Stripe integration. First production user: an active tattoo studio in Zürich.",
+    "pt": {
+      "tagline": "SaaS CRM para estúdios de tatuagem",
+      "role": "cocriador com o Rai (Raigon Lab) · full stack",
+      "about": "CRM em SaaS para tatuadores, multi-tenant, com um centro de marketing para o Instagram (login Meta OAuth), tokens cifrados com AES-256-CBC, JWT com refresh tokens e pagamentos com Stripe. Primeiro cliente em produção: um estúdio de tatuagem ativo em Zürich."
+    }
+  },
+  {
+    "id": "lumen",
+    "short": "Lumen",
+    "name": "Lumen Finance",
+    "tagline": "Fintech decision intelligence platform",
+    "lat": -25,
+    "lon": 45,
+    "stack": [
+      "Java 21",
+      "Spring Boot",
+      "Next.js",
+      "React Native"
+    ],
+    "role": "sole author · full stack",
+    "date": "~06/2026",
+    "url": "https://lumen-finance-two.vercel.app",
+    "github": "https://github.com/Goncalves95/lumen-finance",
+    "about": "Production-grade fintech monorepo with the Lumen Score Engine, a Decision Intelligence module, IBAN encryption (AES-256-GCM) and a React Native (Expo) mobile app. Deployed on Neon.tech, Render and Vercel.",
+    "pt": {
+      "tagline": "Plataforma fintech de decisão",
+      "role": "autor único · full stack",
+      "about": "Monorepo fintech pronto para produção: motor de pontuação Lumen Score, módulo de Decision Intelligence, IBAN cifrado (AES-256-GCM) e app móvel em React Native (Expo). Em produção na Neon.tech, Render e Vercel."
+    }
+  },
+  {
+    "id": "elite",
+    "short": "Elite",
+    "name": "Elite InsurTech",
+    "tagline": "Swiss healthcare invoice reimbursement, from OCR to decision",
+    "lat": 0,
+    "lon": 140,
+    "stack": [
+      "Java 21",
+      "Spring Modulith",
+      "Angular"
+    ],
+    "role": "sole author · full stack",
+    "date": "~05/2026–06/2026",
+    "url": "",
+    "github": "https://github.com/Goncalves95/InsurTech-Project",
+    "about": "An event-driven platform that automates the full Swiss Krankenkassen claims pipeline: OCR extraction of Tarmed billing codes, automated franchise and reimbursement calculation, and a strategy-based rules engine that auto-approves clean invoices while routing genuine exceptions to a role-gated reviewer queue. Built as a Spring Modulith modular monolith with Kafka-driven event sourcing and an immutable audit log for FADP/nDSG compliance; thanks to the hexagonal architecture, swapping the OCR or notification provider requires zero domain code changes.",
+    "pt": {
+      "tagline": "Reembolso de faturas de saúde suíças, do OCR à decisão",
+      "role": "autor único · full stack",
+      "about": "Plataforma orientada a eventos que automatiza o circuito de reembolsos das Krankenkassen suíças: OCR dos códigos Tarmed das faturas, cálculo automático da franquia e do reembolso, e um motor de regras que aprova as faturas limpas e envia as exceções para uma fila de revisão. Monólito modular em Spring Modulith, com eventos em Kafka e um registo de auditoria imutável para a lei suíça de proteção de dados (nLPD); com arquitetura hexagonal, trocar o fornecedor de OCR não mexe no domínio."
+    }
+  },
+  {
+    "id": "energy",
+    "short": "Zürich Energy",
+    "name": "Zürich Energy Forecast",
+    "tagline": "MLOps pipeline for electricity demand forecasting",
+    "lat": -28,
+    "lon": 165,
+    "stack": [
+      "Python",
+      "XGBoost",
+      "Prophet",
+      "MLflow"
+    ],
+    "role": "sole author · ML/MLOps",
+    "date": "~06/2026",
+    "url": "",
+    "github": "https://github.com/Goncalves95/zurich-energy-forecast",
+    "about": "End-to-end MLOps pipeline forecasting Zürich electricity demand with R² = 0.989 and MAPE = 1.26%. Champion model selection, Alembic migrations, CI/CD with GitHub Actions and a live Streamlit dashboard.",
+    "pt": {
+      "tagline": "Pipeline MLOps de previsão de consumo elétrico",
+      "role": "autor único · ML/MLOps",
+      "about": "Pipeline de MLOps de ponta a ponta para prever o consumo elétrico de Zürich, com R² = 0.989 e MAPE = 1.26%. Escolha automática do modelo campeão, migrações com Alembic, CI/CD com GitHub Actions e um dashboard em Streamlit."
+    }
+  },
+  {
+    "id": "onlydevs",
+    "short": "OnlyDevs",
+    "name": "OnlyDevs",
+    "tagline": "Developer-focused e-commerce brand",
+    "lat": 0,
+    "lon": -100,
+    "stack": [
+      "Shopify",
+      "Printful",
+      "Figma"
+    ],
+    "role": "sole author · store and brand",
+    "date": "07/2025–ongoing",
+    "url": "https://onlydevs.shop",
+    "github": "",
+    "about": "A full developer merch brand: custom Figma designs, Printful print-on-demand integration and Zürich-themed collections.",
+    "pt": {
+      "tagline": "Loja de merchandising para developers",
+      "role": "autor único · loja e marca",
+      "date": "07/2025–em curso",
+      "about": "Marca de merchandising para developers: designs próprios em Figma, impressão a pedido pela Printful e coleções com o tema de Zürich."
+    }
+  },
+  {
+    "id": "future",
+    "short": "Next stop",
+    "name": "Next destination",
+    "tagline": "A master's degree, Brazil, the rest of the world...",
+    "lat": -28,
+    "lon": -75,
+    "stack": [],
+    "role": "placeholder",
+    "date": "2027+",
+    "url": "",
+    "github": "",
+    "about": "The next destination isn't on the map yet: a master's degree, Brazil and the rest of the world.",
+    "pt": {
+      "short": "Por visitar",
+      "name": "Destino por visitar",
+      "tagline": "Mestrado, Brasil, o resto do mundo...",
+      "about": "O próximo destino ainda não está no mapa: mestrado, Brasil e o resto do mundo."
+    }
+  },
+  {
+    "id": "contacts",
+    "short": "Contacts",
+    "name": "Contact Lighthouse",
+    "tagline": "Where to find me off this planet",
+    "lat": 90,
+    "lon": 0,
+    "stack": [],
+    "role": "",
+    "date": "",
+    "url": "",
+    "github": "",
     "about": "",
     "links": [
-      { "label": "GitHub", "handle": "Goncalves95", "url": "https://github.com/Goncalves95" },
-      { "label": "LinkedIn", "handle": "fernandojcgoncalves", "url": "https://www.linkedin.com/in/fernandojcgoncalves/" },
-      { "label": "Instagram", "handle": "@iamfernandodev", "url": "https://www.instagram.com/iamfernandodev" },
-      { "label": "YouTube", "handle": "@iamfernandodev", "url": "https://www.youtube.com/@iamfernandodev" }
-    ] },
-  { "id": "kitchen", "short": "Cozinha", "name": "Cozinha do Chef", "tagline": "Antes do código, a cozinha: as tecnologias são os meus ingredientes", "lat": 15, "lon": 90,
-    "stack": [], "role": "ex-chef de cozinha → engenheiro full stack", "date": "A CONFIRMAR", "url": "", "github": "",
-    "about": "Antes de programar, fui chef de cozinha. Aqui, as tecnologias com que trabalho hoje são os ingredientes de uma receita.",
+      {
+        "label": "GitHub",
+        "handle": "Goncalves95",
+        "url": "https://github.com/Goncalves95"
+      },
+      {
+        "label": "LinkedIn",
+        "handle": "fernandojcgoncalves",
+        "url": "https://www.linkedin.com/in/fernandojcgoncalves/"
+      },
+      {
+        "label": "Instagram",
+        "handle": "@iamfernandodev",
+        "url": "https://www.instagram.com/iamfernandodev"
+      },
+      {
+        "label": "YouTube",
+        "handle": "@iamfernandodev",
+        "url": "https://www.youtube.com/@iamfernandodev"
+      }
+    ],
+    "pt": {
+      "short": "Contactos",
+      "name": "Farol dos Contactos",
+      "tagline": "Onde me encontrar fora deste planeta"
+    }
+  },
+  {
+    "id": "kitchen",
+    "short": "Kitchen",
+    "name": "Chef's Kitchen",
+    "tagline": "Before code, the kitchen: technologies are my ingredients",
+    "lat": 15,
+    "lon": 90,
+    "stack": [],
+    "role": "former chef → full stack engineer",
+    "date": "TBC",
+    "url": "",
+    "github": "",
+    "about": "Before I wrote code, I was a chef. Here, the technologies I work with today are the ingredients of a recipe.",
     "recipe": {
-      "title": "Full Stack à Fernando",
+      "title": "Full Stack à la Fernando",
       "groups": [
-        { "label": "Base", "items": ["Java 21", "TypeScript", "Python"] },
-        { "label": "Cozinha (back-end)", "items": ["Spring Boot", "Spring Modulith", "Node.js"] },
-        { "label": "Empratamento (front-end)", "items": ["React", "Next.js", "Angular", "React Native"] },
-        { "label": "Despensa (dados e ML)", "items": ["MongoDB Atlas", "MLflow", "XGBoost", "Prophet"] },
-        { "label": "Sobremesa (produto)", "items": ["Figma", "Shopify", "Printful"] }
+        {
+          "label": "Base",
+          "items": [
+            "Java 21",
+            "TypeScript",
+            "Python"
+          ]
+        },
+        {
+          "label": "Kitchen (back-end)",
+          "items": [
+            "Spring Boot",
+            "Spring Modulith",
+            "Node.js"
+          ]
+        },
+        {
+          "label": "Plating (front-end)",
+          "items": [
+            "React",
+            "Next.js",
+            "Angular",
+            "React Native"
+          ]
+        },
+        {
+          "label": "Pantry (data and ML)",
+          "items": [
+            "MongoDB Atlas",
+            "MLflow",
+            "XGBoost",
+            "Prophet"
+          ]
+        },
+        {
+          "label": "Dessert (product)",
+          "items": [
+            "Figma",
+            "Shopify",
+            "Printful"
+          ]
+        }
       ]
-    } }
+    },
+    "pt": {
+      "short": "Cozinha",
+      "name": "Cozinha do Chef",
+      "tagline": "Antes do código, a cozinha: as tecnologias são os meus ingredientes",
+      "role": "ex-chef de cozinha → engenheiro full stack",
+      "date": "A CONFIRMAR",
+      "about": "Antes de programar, fui chef de cozinha. Aqui, as tecnologias com que trabalho hoje são os ingredientes de uma receita.",
+      "recipe": {
+        "title": "Full Stack à Fernando",
+        "groups": [
+          {
+            "label": "Base",
+            "items": [
+              "Java 21",
+              "TypeScript",
+              "Python"
+            ]
+          },
+          {
+            "label": "Cozinha (back-end)",
+            "items": [
+              "Spring Boot",
+              "Spring Modulith",
+              "Node.js"
+            ]
+          },
+          {
+            "label": "Empratamento (front-end)",
+            "items": [
+              "React",
+              "Next.js",
+              "Angular",
+              "React Native"
+            ]
+          },
+          {
+            "label": "Despensa (dados e ML)",
+            "items": [
+              "MongoDB Atlas",
+              "MLflow",
+              "XGBoost",
+              "Prophet"
+            ]
+          },
+          {
+            "label": "Sobremesa (produto)",
+            "items": [
+              "Figma",
+              "Shopify",
+              "Printful"
+            ]
+          }
+        ]
+      }
+    }
+  }
 ]

@@ -9,7 +9,11 @@ import { world } from './world.js';
 import { Teleport } from './portal.js';
 import { buildStartBase } from './landmarks.js';
 import { Passport } from './passport.js';
-import about from '../../../content/about.json';
+import aboutRaw from '../../../content/about.json';
+import { t, localize, applyDom, switchLang } from './i18n.js';
+const about = localize(aboutRaw);
+const tr = t;   // no ciclo de animação "t" é o tempo em segundos (variável local): lá usa-se tr() para traduzir
+applyDom();
 import { buildSigns } from './signs.js';
 import { SoundSystem } from './audio.js';
 import { Minimap, buildWorldMap } from './minimap.js';
@@ -94,7 +98,7 @@ const keys = new Set();
 // --- som procedural: arranca no 1.º gesto do utilizador (regra dos browsers); M ou botão silencia ---
 const sound = new SoundSystem();
 const soundBtn = document.getElementById('soundBtn');
-const paintSoundBtn = () => { soundBtn.textContent = sound.muted ? '♪ som: desligado' : '♪ som: ligado'; soundBtn.classList.toggle('off', sound.muted); };
+const paintSoundBtn = () => { soundBtn.textContent = t(sound.muted ? 'hud.sound.off' : 'hud.sound.on'); soundBtn.classList.toggle('off', sound.muted); };
 paintSoundBtn();
 const unlockAudio = () => sound.init();
 addEventListener('keydown', unlockAudio); addEventListener('pointerdown', unlockAudio);
@@ -119,6 +123,7 @@ addEventListener('keydown', (e) => {
   if (n && beacons[+n[1] - 1] && teleport.start(car, beacons[+n[1] - 1].dir, arrivals.get(beacons[+n[1] - 1].zone.id))) sound.whoosh();
   if (e.code === 'KeyH' && home && teleport.start(car, home.dir, home)) sound.whoosh();   // voltar ao Início
   if (e.code === 'KeyM') { sound.setMuted(!sound.muted); paintSoundBtn(); }
+  if (e.code === 'KeyL' && window.__started) switchLang();   // L: EN ↔ PT
   if (e.code === 'KeyP' && passport) passport.toggle();
   if (e.code === 'Escape' && passport) { passport.toggle(false); document.getElementById('tourDone').classList.add('hidden'); }
 });
@@ -357,7 +362,7 @@ function drawRadar(t) {
   if (nearest) {
     // distância ao longo da superfície (arco) = ângulo × raio; 1 u = 1 m (o velocímetro usa ×3.6)
     const m = Math.round(nearestAng * RADIUS);
-    const label = `${nearest.zone.name.split(' ')[0]} · ${m} m`;
+    const label = `${(nearest.zone.short || nearest.zone.name)} · ${m} m`;
     radar.font = '10px ui-monospace, Consolas, monospace'; radar.textAlign = 'center'; radar.textBaseline = 'alphabetic';
     const w = radar.measureText(label).width + 10;
     radar.fillStyle = 'rgba(13,13,13,0.75)'; radar.fillRect(c - w / 2, W - 34, w, 15);
@@ -383,19 +388,19 @@ function updateCard() {
   active = near;
   if (!near) { card.classList.add('hidden'); closeProject(); return; }
   const z = near.zone;
-  const what = z.links ? 'ver contactos' : z.recipe ? 'ver a receita' : 'ver projeto';
+  const what = t(z.links ? 'card.contacts' : z.recipe ? 'card.recipe' : 'card.view');
   card.innerHTML = `<h2>${z.name}</h2><p>${z.tagline}</p>
     <div class="tip-row"><kbd>Enter</kbd><span>${what}</span></div>`;
   card.classList.remove('hidden');
 }
 function projectHTML(z) {
   const rows = [];
-  if (z.role) rows.push(`<dt>papel</dt><dd>${z.role}</dd>`);
-  if (z.date) rows.push(`<dt>data</dt><dd>${z.date}</dd>`);
+  if (z.role) rows.push(`<dt>${t('project.role')}</dt><dd>${z.role}</dd>`);
+  if (z.date) rows.push(`<dt>${t('project.date')}</dt><dd>${z.date}</dd>`);
   let body = '';
   if (z.recipe) {
     // Cozinha do Chef: em vez da stack, uma receita com as tecnologias como ingredientes
-    body = `<p class="kicker">receita · ${z.recipe.title}</p>` + z.recipe.groups.map((g) =>
+    body = `<p class="kicker">${t('project.recipe', { title: z.recipe.title })}</p>` + z.recipe.groups.map((g) =>
       `<p class="recipe"><span>${g.label}</span> ${g.items.map((s) => `<span class="tag">${s}</span>`).join('')}</p>`).join('');
   } else if (z.stack && z.stack.length) {
     body = `<div class="tags">${z.stack.map((s) => `<span class="tag">${s}</span>`).join('')}</div>`;
@@ -405,19 +410,19 @@ function projectHTML(z) {
   let actions = '';
   if (z.links) actions = z.links.map((l, i) => btn(l.url, `${l.label} · ${l.handle}`, i ? '' : 'primary')).join('');
   else {
-    if (z.url) actions += btn(z.url, `ver online · ${linkLabel(z.url)}`, 'primary');
-    if (z.github) actions += btn(z.github, 'código no GitHub', z.url ? '' : 'primary');
+    if (z.url) actions += btn(z.url, t('project.live', { site: linkLabel(z.url) }), 'primary');
+    if (z.github) actions += btn(z.github, t('project.code'), z.url ? '' : 'primary');
   }
   const isProject = !z.links && !z.recipe && z.id !== 'future';
-  const none = isProject && !z.url && !z.github ? '<p class="private">Sem demo pública nem código aberto (projeto privado).</p>' : '';
-  return `<header><div style="flex:1"><p class="kicker">destino ${beacons.findIndex((b) => b.zone === z) + 1} de ${beacons.length}</p>
-      <h2 id="projectTitle">${z.name}</h2></div><button data-close aria-label="fechar">✕</button></header>
+  const none = isProject && !z.url && !z.github ? `<p class="private">${t('project.private')}</p>` : '';
+  return `<header><div style="flex:1"><p class="kicker">${t('project.kicker', { n: beacons.findIndex((b) => b.zone === z) + 1, total: beacons.length })}</p>
+      <h2 id="projectTitle">${z.name}</h2></div><button data-close aria-label="${t('project.close')}">✕</button></header>
     <p class="tagline">${z.tagline}</p>
     ${z.about ? `<p class="about">${z.about}</p>` : ''}
     ${rows.length ? `<dl>${rows.join('')}</dl>` : ''}
     ${body}
     ${actions ? `<div class="actions">${actions}</div>` : none}
-    <footer><span><kbd>Esc</kbd> / <kbd>Enter</kbd> voltar à estrada</span></footer>`;
+    <footer><span><kbd>Esc</kbd> / <kbd>Enter</kbd> ${t('project.back')}</span></footer>`;
 }
 function openProject(b) {
   projectSheet.innerHTML = projectHTML(b.zone);
@@ -449,7 +454,7 @@ let introMode = null, introTimer = 0, introAt = 0, viewShift = 0;
   q('.bio').textContent = `${about.bio} ${about.open}`;
   q('.tags').innerHTML = about.stack.map((t) => `<span class="tag">${t}</span>`).join('');
   const a = (url, text, cls = '') => `<a class="${cls}" href="${url}" target="_blank" rel="noopener">${text} ↗</a>`;
-  q('.links').innerHTML = a(about.site, 'iamfernando.dev', 'primary') + a(about.cv, 'CV (PDF)') +
+  q('.links').innerHTML = a(about.site, 'iamfernando.dev', 'primary') + a(about.cv, t('intro.cv')) +
     about.links.map((l) => a(l.url, l.label)).join('');
 }
 function showIntro(mode) {
@@ -460,9 +465,9 @@ function showIntro(mode) {
   // reiniciar as animações CSS (wipe do nome, fade das linhas) de cada vez que abre
   introEl.querySelectorAll('.big span, .role, .headline, .more, .skip, .eyebrow').forEach((n) => {
     n.style.animation = 'none'; void n.offsetWidth; n.style.animation = ''; });
-  introEl.querySelector('.skip').innerHTML = mode === 'start' ? 'carrega numa tecla para conduzir<span class="cursor">▌</span>'
-    : mode === 'about' ? (TOUCH_ONLY ? 'toca fora para fechar' : 'Esc ou I para fechar')
-    : (TOUCH_ONLY ? 'toca para continuar' : 'carrega numa tecla para conduzir');
+  introEl.querySelector('.skip').innerHTML = mode === 'start' ? `${t('intro.start')}<span class="cursor">▌</span>`
+    : mode === 'about' ? t(TOUCH_ONLY ? 'intro.closeTouch' : 'intro.closeKeys')
+    : t(TOUCH_ONLY ? 'intro.continueTouch' : 'intro.start');
   if (mode === 'intro') introTimer = setTimeout(closeIntro, 6500);
 }
 function closeIntro() {
@@ -473,6 +478,7 @@ function closeIntro() {
   introTimer = setTimeout(() => { introEl.className = 'hidden'; }, 900);
 }
 const toggleIntro = (mode) => (introMode ? closeIntro() : showIntro(mode));
+document.getElementById('langBtn').addEventListener('click', (e) => { e.stopPropagation(); switchLang(); });
 document.getElementById('aboutBtn').addEventListener('click', (e) => { e.stopPropagation(); toggleIntro('about'); });
 introEl.addEventListener('click', (e) => { if (introMode !== 'start' && !e.target.closest('a, button')) closeIntro(); });
 addEventListener('pointerdown', (e) => { if (introMode === 'intro' && performance.now() - introAt > 400 && !e.target.closest('a')) closeIntro(); });
@@ -495,7 +501,9 @@ async function boot() {
   // "escritos" letra a letra e há uma pausa curta entre passos. Os ms mostrados são SEMPRE os do trabalho real
   // (as pausas ficam fora da medição) e o tempo de espera é descontado em __perf.bootMs.
   // Qualquer tecla/toque salta a animação; os testes automáticos (AUTOSTART) não esperam.
-  let hurry = AUTOSTART, paceMs = 0;
+  // depois de trocar de língua (switchLang) o arranque é rápido: quem o viu há 2 s não o quer ver outra vez
+  let fast = false; try { fast = sessionStorage.getItem('wt-fastboot') === '1'; sessionStorage.removeItem('wt-fastboot'); } catch { /* idem */ }
+  let hurry = AUTOSTART || fast, paceMs = 0;
   const rush = () => { hurry = true; };
   addEventListener('keydown', rush); addEventListener('pointerdown', rush);
   const wait = async (ms) => { if (hurry) return; const t = performance.now(); await new Promise((r) => setTimeout(r, ms)); paceMs += performance.now() - t; };
@@ -524,26 +532,26 @@ async function boot() {
   };
   say('<b>fernando-os</b> 3.3 · kernel webgl2 · tty1');
   await wait(350);
-  await step('a detetar a GPU', () => gpuName());
-  await step('a montar /home/fernando', () => '8 projetos, 1 cão, 0 bugs conhecidos');
-  await step('a gerar o planeta', () => '48 020 triângulos, oceano, estrelas', PLANET_MS);   // feito ao carregar o módulo
+  await step(t('boot.gpu'), () => gpuName());
+  await step(t('boot.mount'), () => t('boot.mount.x'));
+  await step(t('boot.planet'), () => t('boot.planet.x'), PLANET_MS);   // feito ao carregar o módulo
   let zones, roads, props, roadsMs = 0, propsMs = 0;
-  await step('a carregar destinos', async () => {
-    zones = await loadZones();
+  await step(t('boot.zones'), async () => {
+    zones = (await loadZones()).map(localize);
     passport = new Passport(zones, { onStamp: () => sound.stamp() });
     const built = buildBeacons(zones);
     scene.add(built.group); beacons = built.beacons;
     qualityHooks.push((P) => { for (const b of beacons) b.light.visible = P.zoneLights; });
-    return `${zones.length} destinos`;
+    return t('boot.zones.x', { n: zones.length });
   });
-  await step('a pavimentar estradas', () => {
+  await step(t('boot.roads'), () => {
     const tR = performance.now();
     roads = buildRoads(beacons);
     roadsMs = performance.now() - tR;
     scene.add(roads.group);
     // placas de direção: destinos = zonas (tecla 1-8) + o Início (tecla H)
     const labels = new Map(beacons.map((b, i) => [b.zone.id, { name: b.zone.short || b.zone.name, key: String(i + 1) }]));
-    labels.set('inicio', { name: 'Início', key: 'H' });
+    labels.set('inicio', { name: t('sign.start'), key: 'H' });
     const signs = buildSigns(roads.graph, labels);
     // chegada do portal pela estrada (antes: 8.5 u a norte do centro, fora de estrada; com as placas, em
     // duas zonas o carro batia num poste antes de entrar na rotunda). Ponto: d = normalize(c + t·8.5/R),
@@ -558,13 +566,13 @@ async function boot() {
       arrivals.set(b.zone.id, { dir: d, fwd, speed: 4 });
     }
     scene.add(signs.group);
-    return `${roads.roadLen.toFixed(0)} m, ${roads.bridgeLen.toFixed(0)} m de pontes, ${signs.count} placas`;
+    return t('boot.roads.x', { road: roads.roadLen.toFixed(0), bridge: roads.bridgeLen.toFixed(0), signs: signs.count });
   });
-  await step('a desenhar o mapa', () => {
+  await step(t('boot.map'), () => {
     minimap = new Minimap(buildWorldMap(), { size: RADAR_PX });
-    return 'mar, biomas, estradas';
+    return t('boot.map.x');
   });
-  await step('a construir o início', () => {
+  await step(t('boot.start'), () => {
     // --- Início: parque de estacionamento na ilha a oeste (WAYPOINT 'inicio', ver roads.js) ---
     // Base local: −Z = frente (estrada para a InkFlow); X = cima × Z (a mesma convenção da base do carro).
     const plaza = roads.plazas.find((p) => p.id === 'inicio');
@@ -594,34 +602,34 @@ async function boot() {
     const p0 = atPose || home;
     if (p0) car.placeAt(p0.dir, p0.fwd, 0);
     first = true;   // a câmara aparece logo atrás do carro
-    return 'parque de estacionamento na ilha';
+    return t('boot.start.x');
   });
-  await step('a plantar árvores', () => {
+  await step(t('boot.props'), () => {
     const tP = performance.now();
     props = scatterProps({ zones: [...beacons.map((b) => b.dir), ...roads.waypoints], avoid: [car.dir.clone(), ...(home ? [home.dir] : [])] });
     scene.add(props.group);
     propsMs = performance.now() - tP;
     const b = props.byType;
-    return `${b.pine + b.round + b.snowpine + b.palm} árvores, ${b.cactus} cactos, ${b.rock} rochas`;
+    return t('boot.props.x', { trees: b.pine + b.round + b.snowpine + b.palm, cactus: b.cactus, rocks: b.rock });
   });
   applyQuality();   // agora que existem faróis/luzes das zonas
   // Pré-compilar TODOS os shaders já com as luzes finais: senão compilam na 1.ª frame em que cada
   // material aparece e o jogo "engasga" (muito visível em máquinas fracas)
   let compileMs = 0;
-  await step('a compilar shaders', async () => {
+  await step(t('boot.shaders'), async () => {
     const t = performance.now();
     if (renderer.compileAsync) await renderer.compileAsync(scene, camera); else renderer.compile(scene, camera);
     compileMs = performance.now() - t;
   });
   if (teleport.hold) teleport.startHold(car);
-  await step(`${zones.length} destinos online`, null, 0);
-  await step('a iniciar serviços', () => 'som · passaporte · minimapa · portal');
-  await step('login: visitante', null, 0);
+  await step(t('boot.online', { n: zones.length }), null, 0);
+  await step(t('boot.services'), () => t('boot.services.x'));
+  await step(t('boot.login'), null, 0);
   // tempos de arranque (lidos pelo teste e2e e registados no PROCESS.md): sem as pausas de apresentação
   window.__perf = { planetMs: PLANET_MS, roadsMs, propsMs, compileMs, bootMs: performance.now() - T0 - paceMs };
   // o comando final, escrito devagar, e uma pausa antes de o ecrã de arranque dar lugar ao cartaz
-  log.insertAdjacentHTML('beforeend', '<b>visitante@fernando-os</b>:~$ ');
-  await type('./world-tour --modo=conduzir', 32);
+  log.insertAdjacentHTML('beforeend', `<b>${t('boot.prompt')}</b>:~$ `);
+  await type(t('boot.cmd'), 32);
   log.insertAdjacentHTML('beforeend', '<span class="cursor">▌</span>');
   await wait(500);
   removeEventListener('keydown', rush); removeEventListener('pointerdown', rush);
@@ -713,7 +721,8 @@ function loop(now) {
   gpu.begin(); teleport.render(renderer, scene, camera); gpu.end();
   frames++; fpsT += dt;
   if (fpsT > 0.5) { fps = Math.round(frames / fpsT); frames = 0; fpsT = 0;
-    statsEl.textContent = `${fps} fps (${(1000 / fps).toFixed(1)} ms) · qualidade ${quality}${autoQ.enabled ? ' (auto)' : ''} · pelo ${sky.shells()} · ${(renderer.info.render.triangles / 1000).toFixed(0)}k tri${gpu.ms != null ? ` · GPU ${gpu.ms.toFixed(2)} ms` : ''}\n${Math.abs(car.speed * 3.6).toFixed(0)} km/h`; }
+    statsEl.textContent = tr('hud.stats', { fps, ms: (1000 / fps).toFixed(1), q: tr('q.' + quality), auto: autoQ.enabled ? ' (auto)' : '', fur: sky.shells(),
+      tri: (renderer.info.render.triangles / 1000).toFixed(0), gpu: gpu.ms != null ? ` · GPU ${gpu.ms.toFixed(2)} ms` : '' }) + `\n${Math.abs(car.speed * 3.6).toFixed(0)} km/h`; }
   requestAnimationFrame(loop);
 }
 boot(); requestAnimationFrame(loop);

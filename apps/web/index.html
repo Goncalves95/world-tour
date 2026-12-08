@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -20,18 +20,17 @@
       <div id="bootbar"><span></span></div>
       <!-- telemóveis e tablets (sem teclado): o site clássico é a versão principal; o planeta fica em modo órbita -->
       <div id="bootmobile" class="hidden">
-        <p class="mob-title">Estás num ecrã tátil.</p>
-        <p class="mob-text">O World Tour conduz-se com teclado. Num telemóvel ou tablet, a versão completa do meu portefólio
-          é o site clássico; também podes espreitar o planeta em modo órbita (arrastar com o dedo).</p>
-        <a id="classicBtn" class="mob-primary" href="https://iamfernando.dev">abrir iamfernando.dev ↗</a>
-        <button id="orbitOnlyBtn" class="mob-secondary">◎ espreitar o planeta</button>
+        <p class="mob-title" data-i18n="mob.title">You're on a touch screen.</p>
+        <p class="mob-text" data-i18n="mob.text"></p>
+        <a id="classicBtn" class="mob-primary" href="https://iamfernando.dev" data-i18n="mob.classic">open iamfernando.dev ↗</a>
+        <button id="orbitOnlyBtn" class="mob-secondary" data-i18n="mob.orbit">◎ explore the planet</button>
       </div>
     </div>
   </div>
   <div id="hud">
     <div id="title">fernando@os <span>~/world-tour</span></div>
     <!-- redes sociais sempre à mão (símbolos genéricos em SVG, não os logótipos oficiais) -->
-    <nav id="social" aria-label="Redes sociais">
+    <nav id="social" aria-label="Social links" data-i18n-aria="hud.social">
       <a href="https://github.com/Goncalves95" target="_blank" rel="noopener" title="GitHub · Goncalves95">
         <svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 5l-4 14"/></svg></a>
       <a href="https://www.instagram.com/iamfernandodev" target="_blank" rel="noopener" title="Instagram · @iamfernandodev">
@@ -39,12 +38,13 @@
       <a href="https://www.youtube.com/@iamfernandodev" target="_blank" rel="noopener" title="YouTube · @iamfernandodev">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z"/></svg></a>
     </nav>
-    <button id="orbitBtn" title="Órbita livre: ver o planeta todo (tecla O)">◎ órbita livre</button>
-    <button id="passBtn" title="Passaporte: carimbos dos destinos visitados (tecla P)">▤ passaporte 0/7</button>
-    <button id="soundBtn" title="Som (tecla M)">♪ som: ligado</button>
-    <button id="aboutBtn" title="Quem sou eu (tecla I)">◉ sobre mim</button>
+    <button id="orbitBtn" data-i18n="hud.orbit" data-i18n-title="hud.orbit.title">◎ free orbit</button>
+    <button id="passBtn" data-i18n-title="hud.passport.title">▤ passport 0/8</button>
+    <button id="soundBtn" data-i18n-title="hud.sound.title">♪ sound: on</button>
+    <button id="aboutBtn" data-i18n="hud.about" data-i18n-title="hud.about.title">◉ about me</button>
+    <button id="langBtn" data-i18n="hud.lang" data-i18n-title="hud.lang.title">PT</button>
     <div id="radar"><canvas id="radarCanvas" width="160" height="160"></canvas></div>
-    <div id="hint">WASD conduzir · Shift turbo · Enter projeto · 1-8 viajar · H início · P passaporte · I sobre mim · V/O órbita · C Sky · Q qualidade · M som · rato: câmara</div>
+    <div id="hint" data-i18n="hud.hint"></div>
     <div id="stats"></div>
   </div>
   <!-- ao chegar a um destino: faixa pequena (nome + "Enter · ver projeto"); Enter abre o cartão completo -->
@@ -64,9 +64,8 @@
       </div>
       <!-- só no ecrã de entrada: teclas principais + botão para começar -->
       <div class="startrow">
-        <div class="go"><button class="drive">▶ conduzir</button><span>ou carrega numa tecla<span class="cursor">▌</span></span></div>
-        <p class="keyrow"><kbd>W A S D</kbd> conduzir <kbd>Enter</kbd> projeto <kbd>1-8</kbd> viajar <kbd>P</kbd> passaporte
-          <kbd>O</kbd> órbita <kbd>I</kbd> sobre mim <kbd>M</kbd> som</p>
+        <div class="go"><button class="drive" data-i18n="intro.drive">▶ drive</button><span><span data-i18n="intro.orKey">or press any key</span><span class="cursor">▌</span></span></div>
+        <p class="keyrow" data-i18n-html="intro.keys"></p>
       </div>
       <p class="skip"></p>
     </section>
@@ -78,16 +77,16 @@
   <div id="stampPop"></div>
   <div id="passport" class="overlay hidden">
     <section class="sheet">
-      <header><h2>Passaporte · Fernando OS</h2><span class="count">0/7 destinos</span>
-        <button data-close aria-label="fechar">✕</button></header>
+      <header><h2 data-i18n="pass.title">Passport · Fernando OS</h2><span class="count"></span>
+        <button data-close aria-label="close" data-i18n-aria="project.close">✕</button></header>
       <div class="grid"></div>
-      <footer><span>Abre o cartão de cada destino (Enter) para receber o carimbo.</span> <button data-reset>recomeçar viagem</button></footer>
+      <footer><span data-i18n="pass.help"></span> <button data-reset data-i18n="pass.reset">restart the journey</button></footer>
     </section>
   </div>
   <div id="tourDone" class="overlay hidden">
     <section class="sheet">
-      <header><h2>Volta ao mundo completa</h2><button data-close aria-label="fechar">✕</button></header>
-      <p class="done-msg">Todos os destinos carimbados. Obrigado pela viagem! Vamos falar?</p>
+      <header><h2 data-i18n="done.title">Round the world, complete</h2><button data-close aria-label="close" data-i18n-aria="project.close">✕</button></header>
+      <p class="done-msg"></p>
       <div class="grid mini"></div>
       <p class="links"><a href="https://github.com/Goncalves95" target="_blank" rel="noopener">GitHub</a> ·
         <a href="https://www.instagram.com/iamfernandodev" target="_blank" rel="noopener">Instagram</a> ·

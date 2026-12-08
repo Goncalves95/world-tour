@@ -412,6 +412,15 @@ Formato: data · versão · o que mudou · decisões · becos sem saída · medi
 - Testes: `npm test` 23/23 (novos, em `signs.test.js`: em cada nó, cada destino aparece em **exatamente uma** saída e nunca o próprio nó; um vizinho direto aparece na sua estrada com a distância do arco, a não ser que haja caminho mais curto por outro lado; linhas ordenadas, no máximo 3); `npm run test:e2e` 13/13.
 - Screenshots: `docs/screenshots/2026-12-08-v3.5-placas-rotunda.png`, `docs/screenshots/2026-12-08-v3.5-chegada-pela-estrada.png`
 
+## 2026-12-08 · v3.6 inglês por omissão, com botão EN/PT
+- Decisão do Fernando: o World Tour passa a ser o seu **portefólio oficial**, por isso o site abre em **inglês**. O português continua disponível com o botão EN/PT, a tecla **L** ou `?lang=pt` (a escolha fica guardada), para a avaliação da cadeira. A documentação do repositório fica em português, exceto o **README**, que passou a inglês (com um resumo em português no fim).
+- **`i18n.js`:** dicionário EN/PT com `t('chave', { variáveis })`; `applyDom()` traduz o HTML estático pelos atributos `data-i18n` / `data-i18n-html` / `data-i18n-title` / `data-i18n-aria`. O texto escrito no HTML é o inglês, para não haver um "flash" de português antes do JavaScript correr. `localize()` junta as substituições do objeto `pt` de cada entrada de `content/zones.json` e `content/about.json`: os campos principais ficaram em inglês (os textos originais do site do Fernando) e o português está ao lado, no mesmo ficheiro (fonte única para a API e para o fallback).
+- **Mudar de língua recarrega a página:** as placas, os carimbos e as tábuas do Destino por visitar são desenhados em canvas no arranque, já na língua certa. Para não obrigar a ver outra vez os ~5.5 s do terminal, o recarregamento usa o **arranque rápido** (flag em `sessionStorage`): ~1 s até ao cartaz.
+- Os níveis de qualidade continuam com as chaves internas `alta`/`baixa`/`mínima` (usadas em `?q=` e nos testes); só o texto mostrado é traduzido ("quality low").
+- **Correu mal:** depois da tradução, o HUD deixou de atualizar com o erro `t is not a function`. Dentro do ciclo de animação há uma variável local `t` (o tempo em segundos) que escondia a função de tradução `t`. Na linha das estatísticas passa a usar-se um alias, `tr`. O teste e2e "sem erros na consola" teria apanhado o erro, mas o teste manual apanhou-o primeiro.
+- Testes: `npm test` 23/23; `npm run test:e2e` 13/13 (o teste do Q passou a procurar "quality low").
+- Screenshots: `docs/screenshots/2026-12-08-v3.6-entrada-ingles.png`, `docs/screenshots/2026-12-08-v3.6-cartao-ingles.png`
+
 ## A fazer
 - [x] Sky (cão) com pelo em shells (destaque 3) · falta: nota técnica, medir no portátil fraco
 - [x] Portal/teletransporte em shader (destaque 2) · falta: nota técnica, medir no portátil fraco

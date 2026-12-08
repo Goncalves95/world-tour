@@ -1,46 +1,69 @@
 # Fernando OS · World Tour
 
-Portefólio 3D em tempo real para a unidade de Computação Gráfica (e-fólio B, entrega 14/12/2026).
-Um planeta noturno que se conduz: cada zona é um destino com projetos. Evolução do "Fernando OS" (terminal) para um mundo.
+My portfolio as a real-time 3D world: a small low-poly night planet you drive around in a red muscle car, with Sky (my husky) running alongside. Each landmark is a project. Drive up to it, press **Enter** and its card opens: what it is, my role, the stack, and links to the live site and the code.
 
-## Como correr
-Requisitos: Node 20+ e um browser atual com WebGL2 (Chrome, Edge, Firefox).
+Built from scratch with Three.js, WebGL2 and custom GLSL shaders. Everything is procedural: there are no 3D models, textures or audio files. It started as my project for the Computer Graphics course (Universidade Aberta, 2026) and is now my official portfolio.
+
+**Classic site:** [iamfernando.dev](https://iamfernando.dev) · **English by default**. Press `L`, use the EN/PT button or add `?lang=pt` for Portuguese.
+
+## Run it
+Requirements: Node 20+ and a current browser with WebGL2 (Chrome, Edge, Firefox).
 
 ```bash
 npm install
-npm run dev        # frontend em http://localhost:5173 + API em :3001
+npm run dev        # front end on http://localhost:5173 + API on :3001
 ```
-Produção local (build + servidor único): `npm start` -> http://localhost:3001
+Local production build (one server): `npm start` → http://localhost:3001. The front end also works without the API (it falls back to `content/zones.json`).
 
-O frontend funciona também sem a API (usa `content/zones.json` como fallback).
+On a phone or tablet (no keyboard) the start screen suggests the classic site. You can still explore the planet in orbit mode by dragging with your finger.
 
-## Arranque
-O "Fernando OS" mostra os passos reais do carregamento e os controlos; entra-se com o botão ou qualquer tecla (é também o gesto que liga o som). `?autostart=1` salta este ecrã.
+## Controls
+| Key | Action |
+|---|---|
+| W A S D / arrows | drive (Shift = boost) |
+| Enter | open the project card at a landmark (and get its passport stamp) |
+| 1 – 8 | travel to a landmark through the portal |
+| H | back to the start (the garage) |
+| P | passport (stamps from the places you visited) |
+| I | about me |
+| O / V | free orbit (whole planet) / orbit view above the car |
+| C | Sky's camera |
+| Q | quality (high / low / minimum; automatic by default) |
+| M | sound (procedural, Web Audio) |
+| L | English ↔ Portuguese |
+| mouse | drag to rotate the camera, wheel to zoom |
 
-## Controlos
-WASD / setas conduzir · Shift turbo · Q alterna qualidade alta/baixa/mínima (automática por omissão) ·
-C câmara da Sky (esquerda/direita) · V vista orbital (por cima do carro) · O / botão "órbita livre" (rodar o planeta todo) · 1-8 viajar para uma zona (portal; 7 = Farol dos Contactos, 8 = Cozinha do Chef) · H voltar ao Início · P passaporte (carimbos dos destinos visitados) · M som (procedural, Web Audio) · rato: arrastar roda a câmara, roda faz zoom (volta para trás do carro ao arrancar).
+## Technical highlights
+1. **Driving on a sphere.** The car's state is a direction and a forward vector on the unit sphere. Moving rotates both about their cross product, and Gram-Schmidt keeps them orthogonal.
+2. **Teleport portal.** A custom shader (polar swirl + fBm noise) plus a screen-space radial warp on a half-float MSAA render target.
+3. **Sky's fur.** Shell texturing: one instanced draw per body part. The tips bend with wind, inertia and radial gravity (h² falloff).
 
-Medição: o HUD mostra FPS e o tempo de GPU por frame (timer queries); `?shells=N` força o nº de cascas do pelo; `?portal=hold` mantém um portal aberto; `?cam=altura,distância,olharÀFrente` muda a câmara.
+There's more under the hood:
+- **Planet:** procedural, with continents, biomes and value-noise relief.
+- **Roads:** great-circle roads with bridges (max-plus dilation for the ramps).
+- **Road signs:** their destinations come from Dijkstra on the road graph; one texture atlas means 2 draw calls for 30 signs.
+- **Minimap:** an azimuthal equidistant projection.
+- **Quality:** three levels with automatic quality.
 
-## Testes
+The technical notes (in Portuguese) are in [`docs/notas/`](docs/notas/).
+
+## Tests
 ```bash
-npm test          # testes unitários (node:test, sem browser): geometria, mundo, estradas, carro, qualidade
-npm run test:e2e  # build + teste ponta-a-ponta no Chrome/Edge do sistema + benchmark (GPU e SwiftShader)
+npm test          # unit tests (node:test, no browser): geometry, world, roads, signs, car, quality
+npm run test:e2e  # build + end-to-end run in the system Chrome/Edge + benchmark (GPU and SwiftShader)
 ```
-O teste e2e grava `docs/perf/e2e-report.json`. Parâmetros de diagnóstico no URL: `?q=alta|baixa|minima`,
-`?off=lights,fur,water,props`, `?shells=N`, `?portal=hold`, `?cam=…`, `?at=…`.
+The e2e test writes `docs/perf/e2e-report.json`. Diagnostic URL parameters: `?q=alta|baixa|minima`, `?off=lights,fur,water,props`, `?shells=N`, `?portal=hold`, `?cam=…`, `?at=lat,lon,heading`, `?autostart=1`, `?lang=en|pt`, `?touch=1`.
 
-## Qualidade
-Três níveis (alta, baixa, mínima) com **qualidade automática**: desce de nível se os fps forem baixos. `Q` alterna à mão.
-
-## Estrutura
+## Structure
 ```
-apps/web   Vite + Three.js: toda a gráfica (planeta, carro, câmara, HUD)
-apps/api   Express mínimo: serve /api/zones e o build em produção
-content/   zones.json - conteúdo dos projetos (fonte única)
-docs/      PROCESS.md (diário), notas técnicas, screenshots/
+apps/web   Vite + Three.js: all the graphics (planet, car, camera, HUD), i18n.js (EN/PT)
+apps/api   minimal Express: serves /api/zones and the production build
+content/   zones.json (projects) and about.json (profile): single source, English + "pt" overrides
+docs/      PROCESS.md (dev diary), technical notes, screenshots, CREDITS.md (in Portuguese)
 ```
 
-## Estado
-Ver `docs/PROCESS.md`. Declaração de ferramentas e licenças: `docs/CREDITS.md`.
+## Credits
+Three.js, Vite and Express (all MIT); Playwright for the end-to-end tests (Apache-2.0). Everything else is procedural and written for this project. Third-party tools and AI assistance (Claude) are declared in [`docs/CREDITS.md`](docs/CREDITS.md).
+
+---
+<sub>PT: portefólio 3D em tempo real feito para a unidade de Computação Gráfica (Universidade Aberta, e-fólio B). O site abre em inglês; carrega em `L` ou usa `?lang=pt` para português. O diário de desenvolvimento, as notas técnicas e os créditos estão em português em `docs/`.</sub>

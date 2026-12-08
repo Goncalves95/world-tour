@@ -92,7 +92,7 @@ try {
     await p.keyboard.press('Escape'); await p.waitForTimeout(1100);
     check('I abre "sobre mim" (nome, bio, links) e Esc fecha', aboutOk && await p.$eval('#intro', (e) => e.classList.contains('hidden')));
     await p.keyboard.press('KeyQ'); await p.waitForTimeout(700);
-    check('Q muda para qualidade baixa', (await p.textContent('#stats')).includes('qualidade baixa'));
+    check('Q muda para qualidade baixa ("quality low")', (await p.textContent('#stats')).includes('quality low'));
     await p.click('#orbitBtn'); await p.waitForTimeout(300);
     check('botão órbita livre ativa o modo', await p.$eval('#orbitBtn', (e) => e.classList.contains('active')));
     check('sem erros na consola', errors.length === 0, errors.slice(0, 3).join(' | '));

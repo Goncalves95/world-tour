@@ -1,24 +1,24 @@
 {
-  "date": "2026-12-08T19:15:33.928Z",
+  "date": "2026-12-08T19:24:13.679Z",
   "runs": {
     "gpu": {
       "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Ti (0x00002D04) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "fps": 120.2,
+      "fps": 120.1,
       "perf": {
-        "planetMs": 166.40000000596046,
-        "roadsMs": 16.5,
-        "propsMs": 37.900000005960464,
-        "compileMs": 16.400000005960464,
-        "bootMs": 858.3000000119209
+        "planetMs": 183.69999998807907,
+        "roadsMs": 17,
+        "propsMs": 35.599999994039536,
+        "compileMs": 16.19999998807907,
+        "bootMs": 970.3000000119209
       }
     },
     "swiftshader": {
-      "fps": 21.6,
+      "fps": 21.7,
       "changes": [
-        "[qualidade] automática → baixa (9 fps)",
-        "[qualidade] automática → mínima (13 fps)"
+        "[qualidade] automática → baixa (8 fps)",
+        "[qualidade] automática → mínima (15 fps)"
       ],
-      "stats": "21 fps (47.6 ms) · qualidade mínima (auto) · pelo 4 · 144k tri · GPU 35.65 ms"
+      "stats": "21 fps (47.6 ms) · quality minimum (auto) · fur 4 · 144k tri · GPU 35.01 ms"
     }
   },
   "results": [
@@ -30,12 +30,12 @@
     {
       "name": "arranque completo",
       "ok": true,
-      "extra": "858 ms"
+      "extra": "970 ms"
     },
     {
       "name": "fps em qualidade alta ≥ 30",
       "ok": true,
-      "extra": "120.2 fps"
+      "extra": "120.1 fps"
     },
     {
       "name": "cartão do projeto abre com Enter nos 8 destinos",
@@ -50,7 +50,7 @@
     {
       "name": "passaporte 8/8 depois de visitar os 8 destinos",
       "ok": true,
-      "extra": "▤ passaporte 8/8"
+      "extra": "▤ passport 8/8"
     },
     {
       "name": "ecrã \"volta ao mundo completa\" visível",
@@ -63,7 +63,7 @@
       "extra": ""
     },
     {
-      "name": "Q muda para qualidade baixa",
+      "name": "Q muda para qualidade baixa (\"quality low\")",
       "ok": true,
       "extra": ""
     },
@@ -80,12 +80,12 @@
     {
       "name": "SwiftShader: qualidade automática desceu",
       "ok": true,
-      "extra": "[qualidade] automática → baixa (9 fps) · [qualidade] automática → mínima (13 fps)"
+      "extra": "[qualidade] automática → baixa (8 fps) · [qualidade] automática → mínima (15 fps)"
     },
     {
       "name": "SwiftShader: fps ≥ 12 depois do ajuste",
       "ok": true,
-      "extra": "21.6 fps · qualidade mínima (auto) · pelo 4 · 144k tri · GPU 35.65 ms"
+      "extra": "21.7 fps · quality minimum (auto) · fur 4 · 144k tri · GPU 35.01 ms"
     }
   ]
 }

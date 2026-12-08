@@ -1,9 +1,10 @@
 // ============================================================================
-//  Passaporte: cada monumento é um carimbo. Visitar uma zona (ficar ~0.8 s na rotunda)
-//  "carimba" o passaporte; P abre o passaporte; 7/7 mostra o ecrã de volta ao mundo completa.
+//  Passaporte: cada monumento é um carimbo. Abrir o cartão de uma zona (Enter) "carimba" o
+//  passaporte; P abre o passaporte; N/N mostra o ecrã de volta ao mundo completa.
 //  Os carimbos são desenhados em canvas 2D (símbolo de cada monumento, sem assets de terceiros).
 //  O progresso fica no localStorage (conveniência por visitante; se falhar, funciona na mesma).
 // ============================================================================
+import { t } from './i18n.js';
 
 const STORE = 'fernando-os.passport.v1';
 const INK = {
@@ -130,7 +131,7 @@ export class Passport {
     this.save();
     this.render();
     // animação: carimbo grande e rodado → "bate" no tamanho final (keyframes no CSS)
-    this.pop.innerHTML = `<img alt="" src="${stampImage(zone, this.state.visited[zone.id])}"><p>${zone.name} · carimbado</p>`;
+    this.pop.innerHTML = `<img alt="" src="${stampImage(zone, this.state.visited[zone.id])}"><p>${t('pass.stamped', { name: zone.name })}</p>`;
     this.pop.classList.remove('show'); void this.pop.offsetWidth; this.pop.classList.add('show');
     this.btn.classList.remove('bump'); void this.btn.offsetWidth; this.btn.classList.add('bump');
     this.onStamp(zone);
@@ -141,17 +142,17 @@ export class Passport {
   }
 
   render() {
-    this.btn.textContent = `▤ passaporte ${this.count}/${this.zones.length}`;
-    this.panel.querySelector('.count').textContent = `${this.count}/${this.zones.length} destinos`;
+    this.btn.textContent = t('hud.passport', { n: this.count, total: this.zones.length });
+    this.panel.querySelector('.count').textContent = t('pass.count', { n: this.count, total: this.zones.length });
     this.panel.querySelector('.grid').innerHTML = this.zones.map((z) => {
       const d = this.state.visited[z.id];
-      return d ? `<figure class="slot on"><img alt="carimbo ${z.name}" src="${stampImage(z, d)}"><figcaption>${z.name}</figcaption></figure>`
+      return d ? `<figure class="slot on"><img alt="${t('pass.stampAlt', { name: z.name })}" src="${stampImage(z, d)}"><figcaption>${z.name}</figcaption></figure>`
                : `<figure class="slot"><div class="empty">?</div><figcaption>${z.name}</figcaption></figure>`;
     }).join('');
   }
 
   showDone() {
-    this.done.querySelector('.done-msg').textContent = `${this.count}/${this.zones.length} destinos carimbados. Obrigado pela viagem! Vamos falar?`;
+    this.done.querySelector('.done-msg').textContent = t('done.msg', { n: this.count, total: this.zones.length });
     this.done.querySelector('.grid').innerHTML = this.zones.map((z) => `<img alt="" src="${stampImage(z, this.state.visited[z.id])}">`).join('');
     this.done.classList.remove('hidden');
   }

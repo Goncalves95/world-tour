@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { injectPlanetLight } from './planet.js';
+import { t } from './i18n.js';
 
 // ============================================================================
 //  Monumentos: um por projeto, na ilha da rotunda (raio ~2.3 u). Tudo procedural
@@ -279,7 +280,7 @@ function future() {
   // placa de direções: poste + 3 tábuas com texto (em canvas), cada uma a apontar para um lado
   const sign = new THREE.Group(); sign.position.set(-1.2, 0, 0.9);
   sign.add(mesh(new THREE.CylinderGeometry(0.06, 0.07, 2.0, 6).translate(0, 1.0, 0), lit(0x5a4330)));
-  [['Mestrado', 1.75, 0.4], ['Brasil', 1.45, -0.9], ['?', 1.15, 2.2]].forEach(([txt, y, yaw]) => {
+  [[t('future.master'), 1.75, 0.4], [t('future.brazil'), 1.45, -0.9], ['?', 1.15, 2.2]].forEach(([txt, y, yaw]) => {
     const tex = labelTexture(txt);
     const m = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.35, roughness: 0.8 });
     const board = mesh(new THREE.BoxGeometry(1.0, 0.25, 0.05), m, 0.45, y, 0);

@@ -210,3 +210,7 @@ body.intro-on #hud, body.intro-on #card { opacity:0; }
 #intro.start .tags, #intro.start .skip { display:none; }   /* a stack fica para o "sobre mim"; a dica está ao lado do botão */
 #intro.start .keyrow { margin-top:10px; line-height:2; }
 #intro.start .bio { max-width:600px; }
+/* botão de língua (EN/PT), por baixo do "sobre mim" */
+#langBtn { position:absolute; top:198px; left:20px; pointer-events:auto; cursor:pointer; font:12px ui-monospace, Consolas, monospace;
+  color:var(--fg); background:rgba(13,13,13,.6); border:1px solid var(--line); border-radius:4px; padding:4px 10px; }
+#langBtn:hover { border-color:var(--accent); }
