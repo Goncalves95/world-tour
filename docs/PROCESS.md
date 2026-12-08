@@ -342,9 +342,13 @@ Formato: data · versão · o que mudou · decisões · becos sem saída · medi
 - Testes: o e2e verifica o fluxo completo (`?autostart=0` → 7 passos ✓ → Enter → jogo). `npm test` 20/20, `npm run test:e2e` **10/10**.
 - Screenshots: `docs/screenshots/2026-12-08-v2.8-ecra-arranque.png`, `docs/screenshots/2026-12-08-v2.8-ecra-arranque-telemovel.png`
 
+## 2026-12-08 · notas técnicas (rascunhos)
+- Rascunhos das três notas técnicas em `docs/notas/`: movimento na esfera, portal, pelo do Sky. Cada uma tem como funciona, parâmetros e porquê, o que falhou e medições, com os números tirados deste diário e dos testes.
+- **Estado: rascunhos assistidos por IA** (marcados no topo de cada ficheiro), para o autor rever ou reescrever. A declaração no `docs/CREDITS.md` será ajustada conforme a opção final (reescrita pelo autor vs revisão destes rascunhos).
+
 ## A fazer
 - [x] Sky (cão) com pelo em shells (destaque 3) · falta: nota técnica, medir no portátil fraco
 - [x] Portal/teletransporte em shader (destaque 2) · falta: nota técnica, medir no portátil fraco
 - [ ] Zona-cozinha, som, ecrã de carregamento final
 - [x] Papéis e datas reais em content/zones.json (confirmar datas com ~)
-- [ ] Notas técnicas dos destaques em docs/
+- [~] Notas técnicas dos destaques em docs/notas/ (rascunhos; falta revisão do autor)
