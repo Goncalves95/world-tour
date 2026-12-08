@@ -188,7 +188,7 @@
     "lon": 90,
     "stack": [],
     "role": "former chef → full stack engineer",
-    "date": "TBC",
+    "date": "2014",
     "url": "",
     "github": "",
     "about": "Before I wrote code, I was a chef. Here, the technologies I work with today are the ingredients of a recipe.",
@@ -244,8 +244,7 @@
       "name": "Cozinha do Chef",
       "tagline": "Antes do código, a cozinha: as tecnologias são os meus ingredientes",
       "role": "ex-chef de cozinha → engenheiro full stack",
-      "date": "A CONFIRMAR",
-      "about": "Antes de programar, fui chef de cozinha. Aqui, as tecnologias com que trabalho hoje são os ingredientes de uma receita.",
+            "about": "Antes de programar, fui chef de cozinha. Aqui, as tecnologias com que trabalho hoje são os ingredientes de uma receita.",
       "recipe": {
         "title": "Full Stack à Fernando",
         "groups": [
