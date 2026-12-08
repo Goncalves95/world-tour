@@ -14,6 +14,9 @@ Produção local (build + servidor único): `npm start` -> http://localhost:3001
 
 O frontend funciona também sem a API (usa `content/zones.json` como fallback).
 
+## Arranque
+O "Fernando OS" mostra os passos reais do carregamento e os controlos; entra-se com o botão ou qualquer tecla (é também o gesto que liga o som). `?autostart=1` salta este ecrã.
+
 ## Controlos
 WASD / setas conduzir · Shift turbo · Q alterna qualidade alta/baixa/mínima (automática por omissão) ·
 C câmara do Sky (esquerda/direita) · V vista orbital (por cima do carro) · O / botão "órbita livre" (rodar o planeta todo) · 1-8 viajar para uma zona (portal; 7 = Farol dos Contactos, 8 = Cozinha do Chef) · H voltar ao Início · P passaporte (carimbos dos destinos visitados) · M som (procedural, Web Audio) · rato: arrastar roda a câmara, roda faz zoom (volta para trás do carro ao arrancar).

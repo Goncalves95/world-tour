@@ -9,7 +9,28 @@
 </head>
 <body>
   <canvas id="scene"></canvas>
-  <div id="boot"><pre id="bootlog"></pre></div>
+  <!-- ecrã de arranque: passos reais com tempos, barra de progresso, controlos e "entrar" -->
+  <div id="boot">
+    <div class="boot-inner">
+      <pre id="bootlogo" aria-label="Fernando OS"> ___ ___ ___ _  _   _   _  _ ___   ___     ___  ___
+| __| __| _ \ \| | /_\ | \| |   \ / _ \   / _ \/ __|
+| _|| _||   / .` |/ _ \| .` | |) | (_) | | (_) \__ \
+|_| |___|_|_\_|\_/_/ \_\_|\_|___/ \___/   \___/|___/</pre>
+      <pre id="bootlog"></pre>
+      <div id="bootbar"><span></span></div>
+      <div id="bootstart" class="hidden">
+        <dl class="keys">
+          <div><dt>WASD / setas</dt><dd>conduzir</dd></div><div><dt>Shift</dt><dd>turbo</dd></div>
+          <div><dt>1 – 8</dt><dd>viajar pelo portal</dd></div><div><dt>H</dt><dd>voltar ao início</dd></div>
+          <div><dt>P</dt><dd>passaporte</dd></div><div><dt>V / O</dt><dd>órbita / órbita livre</dd></div>
+          <div><dt>C</dt><dd>câmara do Sky</dd></div><div><dt>rato</dt><dd>rodar câmara, zoom</dd></div>
+          <div><dt>Q</dt><dd>qualidade</dd></div><div><dt>M</dt><dd>som</dd></div>
+        </dl>
+        <button id="enterBtn">▶ entrar no Fernando OS</button>
+        <p class="boot-hint">ou carrega em qualquer tecla<span class="cursor">▌</span></p>
+      </div>
+    </div>
+  </div>
   <div id="hud">
     <div id="title">fernando@os <span>~/world-tour</span></div>
     <!-- redes sociais sempre à mão (símbolos genéricos em SVG, não os logótipos oficiais) -->

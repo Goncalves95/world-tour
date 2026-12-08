@@ -1,35 +1,41 @@
 {
-  "date": "2026-12-03T19:20:34.601Z",
+  "date": "2026-12-08T16:44:06.278Z",
   "runs": {
     "gpu": {
       "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Ti (0x00002D04) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "fps": 120.2,
+      "fps": 120.1,
       "perf": {
-        "planetMs": 153.40000000037253,
-        "roadsMs": 14,
-        "propsMs": 32.100000001490116,
-        "bootMs": 1993.5
+        "planetMs": 161,
+        "roadsMs": 15.899999976158142,
+        "propsMs": 36.599999994039536,
+        "compileMs": 14.900000005960464,
+        "bootMs": 399
       }
     },
     "swiftshader": {
-      "fps": 21.5,
+      "fps": 21.7,
       "changes": [
         "[qualidade] automática → baixa (9 fps)",
-        "[qualidade] automática → mínima (13 fps)"
+        "[qualidade] automática → mínima (15 fps)"
       ],
-      "stats": "22 fps (45.5 ms) · qualidade mínima (auto) · pelo 4 · 143k tri · GPU 35.68 ms"
+      "stats": "22 fps (45.5 ms) · qualidade mínima (auto) · pelo 4 · 143k tri · GPU 35.27 ms"
     }
   },
   "results": [
     {
+      "name": "ecrã de arranque: passos concluídos, Enter entra no jogo",
+      "ok": true,
+      "extra": "7 passos"
+    },
+    {
       "name": "arranque completo",
       "ok": true,
-      "extra": "1994 ms"
+      "extra": "399 ms"
     },
     {
       "name": "fps em qualidade alta ≥ 30",
       "ok": true,
-      "extra": "120.2 fps"
+      "extra": "120.1 fps"
     },
     {
       "name": "passaporte 8/8 depois de visitar os 8 destinos",
@@ -59,12 +65,12 @@
     {
       "name": "SwiftShader: qualidade automática desceu",
       "ok": true,
-      "extra": "[qualidade] automática → baixa (9 fps) · [qualidade] automática → mínima (13 fps)"
+      "extra": "[qualidade] automática → baixa (9 fps) · [qualidade] automática → mínima (15 fps)"
     },
     {
       "name": "SwiftShader: fps ≥ 12 depois do ajuste",
       "ok": true,
-      "extra": "21.5 fps · qualidade mínima (auto) · pelo 4 · 143k tri · GPU 35.68 ms"
+      "extra": "21.7 fps · qualidade mínima (auto) · pelo 4 · 143k tri · GPU 35.27 ms"
     }
   ]
 }

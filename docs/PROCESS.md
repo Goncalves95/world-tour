@@ -333,6 +333,15 @@ Formato: data · versão · o que mudou · decisões · becos sem saída · medi
 - Testes: o e2e passou a contar os destinos (espaços no passaporte) em vez de assumir 7. `npm test` 20/20, `npm run test:e2e` 9/9 (volta completa 8/8; SwiftShader 21.5 fps em qualidade mínima automática).
 - Screenshots: `docs/screenshots/2026-12-03-v2.7-cozinha-do-chef.png`, `docs/screenshots/2026-12-03-v2.7-cozinha-16x9.png`
 
+## 2026-12-08 · v2.8 ecrã de arranque final
+- O arranque passou de três linhas fixas com `setTimeout` a um **arranque a sério do "Fernando OS"**: logótipo ASCII, **passos reais com o tempo medido de cada um** (gerar o planeta, carregar destinos, pavimentar estradas, construir o início, plantar árvores, compilar shaders) e uma barra de progresso. Entre passos espera-se por uma frame (`requestAnimationFrame` + `setTimeout 0`), para o browser pintar o texto antes do trabalho pesado seguinte.
+- **Passo novo: pré-compilar os shaders** com `renderer.compileAsync(scene, camera)`, já com as luzes finais da qualidade escolhida. Antes, cada material compilava na primeira frame em que aparecia e o jogo engasgava logo ao arrancar (muito visível em máquinas fracas); agora isso acontece durante o carregamento.
+- **"▶ entrar no Fernando OS"** (botão ou qualquer tecla), com o resumo dos controlos. O gesto do utilizador é obrigatório para os browsers deixarem tocar som, por isso entrar também desbloqueia o áudio e toca o acorde de arranque (3 notas ascendentes, onda triangular). Os testes automáticos entram sozinhos (o Playwright marca `navigator.webdriver`); `?autostart=0` força o ecrã, `?autostart=1` salta-o.
+- Responsivo: o logótipo escala com `clamp(7px, 1.55vw, 14px)` e a lista de controlos passa a uma coluna em ecrãs estreitos (testado a 390 px de largura).
+- Tempos medidos (dev server, RTX 5060 Ti): planeta ~150 ms, destinos ~17 ms, estradas ~15 ms, início ~2 ms, árvores ~35 ms, shaders 14-80 ms; total ~0.4 s com cache e ~1.3 s a frio.
+- Testes: o e2e verifica o fluxo completo (`?autostart=0` → 7 passos ✓ → Enter → jogo). `npm test` 20/20, `npm run test:e2e` **10/10**.
+- Screenshots: `docs/screenshots/2026-12-08-v2.8-ecra-arranque.png`, `docs/screenshots/2026-12-08-v2.8-ecra-arranque-telemovel.png`
+
 ## A fazer
 - [x] Sky (cão) com pelo em shells (destaque 3) · falta: nota técnica, medir no portátil fraco
 - [x] Portal/teletransporte em shader (destaque 2) · falta: nota técnica, medir no portátil fraco

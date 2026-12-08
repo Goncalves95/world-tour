@@ -367,60 +367,112 @@ function updateCard() {
 }
 
 // --- arranque ---
+// --- arranque: passos REAIS com o tempo de cada um, barra de progresso e "entrar" ---
+// Entre passos espera-se por uma frame, para o browser pintar o texto antes do trabalho pesado seguinte.
+const nextFrame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+// Testes automáticos (o Playwright marca navigator.webdriver) entram sozinhos; ?autostart=0 força o ecrã.
+const autostartParam = new URLSearchParams(location.search).get('autostart');
+const AUTOSTART = autostartParam === '1' || (navigator.webdriver && autostartParam !== '0');
+
 async function boot() {
   const log = document.getElementById('bootlog');
-  const lines = ['> Initializing <b>Fernando OS</b> World Tour...', '> Generating planet ✓', '> Loading destinations...'];
-  for (const l of lines) { log.innerHTML += l + '\n'; await new Promise((r) => setTimeout(r, 350)); }
-  const zones = await loadZones();
-  passport = new Passport(zones, { onStamp: () => sound.stamp() });
-  const built = buildBeacons(zones);
-  scene.add(built.group); beacons = built.beacons;
-  qualityHooks.push((P) => { for (const b of beacons) b.light.visible = P.zoneLights; });
-  const tR = performance.now();
-  const roads = buildRoads(beacons);
-  const roadsMs = performance.now() - tR;
-  scene.add(roads.group);
-  log.innerHTML += `> Paving ${roads.roadLen.toFixed(0)} m of road (${roads.bridgeLen.toFixed(0)} m of bridges) ✓
-`;
-  // --- Início: a meio da estrada InkFlow ↔ Lumen, virado para a Lumen ---
-  // meio do arco = normalize(a + b) (o slerp com t = ½ é a bissetriz); frente = tangente para b
-  {
-    const a = beacons.find((b) => b.zone.id === 'inkflow')?.dir, b = beacons.find((b) => b.zone.id === 'lumen')?.dir;
-    if (a && b) {
-      const dir = a.clone().add(b).normalize();
-      const fwd = b.clone().addScaledVector(dir, -b.dot(dir)).normalize();
-      home = { dir, fwd };
-      gate = buildStartGate();
-      // mesma base do carro: z = −fwd (o modelo aponta para −Z), y = dir, x = y × z
-      const z = fwd.clone().negate(), x = new THREE.Vector3().crossVectors(dir, z).normalize();
-      const pos = dir.clone().multiplyScalar(RADIUS + world.surfaceAt(dir));
-      gate.group.matrix.makeBasis(x, dir, z).setPosition(pos.addScaledVector(fwd, 3));   // 3 u à frente do carro
-      gate.group.matrixAutoUpdate = false;
-      scene.add(gate.group);
-      // pilares do pórtico: obstáculos (o carro passa por baixo, entre eles)
-      for (const px of gate.pillarsX) {
-        const pd = dir.clone().addScaledVector(fwd, 3 / RADIUS).addScaledVector(x, px / RADIUS).normalize();
-        world.obstacles.push({ dir: pd, r: 0.3, type: 'gate' });
+  const bar = document.querySelector('#bootbar span');
+  const TOTAL = 7; let doneSteps = 0;
+  const say = (html) => { log.innerHTML += html + '\n'; };
+  // um passo: escreve o rótulo, deixa pintar, corre o trabalho e acrescenta ✓ + tempo medido
+  async function step(label, fn, ms) {
+    log.innerHTML += `> ${label} `;
+    await nextFrame();
+    const t0 = performance.now();
+    const extra = fn ? (await fn()) || '' : '';
+    const took = ms ?? performance.now() - t0;
+    const time = fn || ms ? ` <span class="ms">${took.toFixed(0)} ms</span>` : '';   // passos sem trabalho: só o ✓
+    say(`<span class="ok">✓</span>${time}${extra ? ` <span class="ms">· ${extra}</span>` : ''}`);
+    bar.style.width = `${(++doneSteps / TOTAL) * 100}%`;
+  }
+  say('<b>fernando-os</b> world-tour · arranque');
+  await step('a gerar o planeta', () => '48 020 triângulos, oceano, estrelas', PLANET_MS);   // feito ao carregar o módulo
+  let zones, roads, props, roadsMs = 0, propsMs = 0;
+  await step('a carregar destinos', async () => {
+    zones = await loadZones();
+    passport = new Passport(zones, { onStamp: () => sound.stamp() });
+    const built = buildBeacons(zones);
+    scene.add(built.group); beacons = built.beacons;
+    qualityHooks.push((P) => { for (const b of beacons) b.light.visible = P.zoneLights; });
+    return `${zones.length} destinos`;
+  });
+  await step('a pavimentar estradas', () => {
+    const tR = performance.now();
+    roads = buildRoads(beacons);
+    roadsMs = performance.now() - tR;
+    scene.add(roads.group);
+    return `${roads.roadLen.toFixed(0)} m, ${roads.bridgeLen.toFixed(0)} m de pontes`;
+  });
+  await step('a construir o início', () => {
+    // --- Início: a meio da estrada InkFlow ↔ Lumen, virado para a Lumen ---
+    // meio do arco = normalize(a + b) (o slerp com t = ½ é a bissetriz); frente = tangente para b
+    {
+      const a = beacons.find((b) => b.zone.id === 'inkflow')?.dir, b = beacons.find((b) => b.zone.id === 'lumen')?.dir;
+      if (a && b) {
+        const dir = a.clone().add(b).normalize();
+        const fwd = b.clone().addScaledVector(dir, -b.dot(dir)).normalize();
+        home = { dir, fwd };
+        gate = buildStartGate();
+        // mesma base do carro: z = −fwd (o modelo aponta para −Z), y = dir, x = y × z
+        const z = fwd.clone().negate(), x = new THREE.Vector3().crossVectors(dir, z).normalize();
+        const pos = dir.clone().multiplyScalar(RADIUS + world.surfaceAt(dir));
+        gate.group.matrix.makeBasis(x, dir, z).setPosition(pos.addScaledVector(fwd, 3));   // 3 u à frente do carro
+        gate.group.matrixAutoUpdate = false;
+        scene.add(gate.group);
+        // pilares do pórtico: obstáculos (o carro passa por baixo, entre eles)
+        for (const px of gate.pillarsX) {
+          const pd = dir.clone().addScaledVector(fwd, 3 / RADIUS).addScaledVector(x, px / RADIUS).normalize();
+          world.obstacles.push({ dir: pd, r: 0.3, type: 'gate' });
+        }
       }
     }
-  }
-  const p0 = atPose || home;
-  if (p0) car.placeAt(p0.dir, p0.fwd, 0);
-  first = true;   // a câmara aparece logo atrás do carro
-  const tP = performance.now();
-  const props = scatterProps({ zones: [...beacons.map((b) => b.dir), ...roads.waypoints], avoid: [car.dir.clone(), ...(home ? [home.dir] : [])] });
-  scene.add(props.group);
-  const propsMs = performance.now() - tP;
-  log.innerHTML += `> Planting ${props.byType.pine + props.byType.round + props.byType.snowpine + props.byType.palm} trees, ${props.byType.cactus} cacti, ${props.byType.rock} rocks ✓
-`;
-  if (teleport.hold) teleport.startHold(car);
-  log.innerHTML += `> ${zones.length} destinations online. Drive.\n`;
-  await new Promise((r) => setTimeout(r, 500));
-  document.getElementById('boot').classList.add('done');
+    const p0 = atPose || home;
+    if (p0) car.placeAt(p0.dir, p0.fwd, 0);
+    first = true;   // a câmara aparece logo atrás do carro
+    return 'pórtico fernando@os';
+  });
+  await step('a plantar árvores', () => {
+    const tP = performance.now();
+    props = scatterProps({ zones: [...beacons.map((b) => b.dir), ...roads.waypoints], avoid: [car.dir.clone(), ...(home ? [home.dir] : [])] });
+    scene.add(props.group);
+    propsMs = performance.now() - tP;
+    const b = props.byType;
+    return `${b.pine + b.round + b.snowpine + b.palm} árvores, ${b.cactus} cactos, ${b.rock} rochas`;
+  });
   applyQuality();   // agora que existem faróis/luzes das zonas
+  // Pré-compilar TODOS os shaders já com as luzes finais: senão compilam na 1.ª frame em que cada
+  // material aparece e o jogo "engasga" (muito visível em máquinas fracas)
+  let compileMs = 0;
+  await step('a compilar shaders', async () => {
+    const t = performance.now();
+    if (renderer.compileAsync) await renderer.compileAsync(scene, camera); else renderer.compile(scene, camera);
+    compileMs = performance.now() - t;
+  });
+  if (teleport.hold) teleport.startHold(car);
+  await step(`${zones.length} destinos online`, null, 0);
   // tempos de arranque (lidos pelo teste e2e e registados no PROCESS.md)
-  window.__perf = { planetMs: PLANET_MS, roadsMs, propsMs, bootMs: performance.now() - T0 };
+  window.__perf = { planetMs: PLANET_MS, roadsMs, propsMs, compileMs, bootMs: performance.now() - T0 };
   console.info('[perf]', window.__perf);
+
+  // --- "entrar": botão ou qualquer tecla. Este gesto também desbloqueia o áudio (regra dos browsers). ---
+  const bootEl = document.getElementById('boot'), startEl = document.getElementById('bootstart');
+  if (!AUTOSTART) {
+    startEl.classList.remove('hidden');
+    document.getElementById('enterBtn').focus();
+    await new Promise((resolve) => {
+      const go = () => { removeEventListener('keydown', go, true); resolve(); };
+      addEventListener('keydown', go, true);
+      document.getElementById('enterBtn').addEventListener('click', go, { once: true });
+    });
+    sound.init(); sound.start();
+  }
+  bootEl.classList.add('done');
+  window.__started = true;
 }
 
 // Diagnóstico de desempenho: ?off=lights,fur,water,props desliga partes da cena para medir o custo
