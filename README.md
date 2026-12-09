@@ -17,6 +17,8 @@ Local production build (one server): `npm start` → http://localhost:3001. The 
 
 On a phone or tablet (no keyboard) the start screen suggests the classic site. You can still explore the planet in orbit mode by dragging with your finger.
 
+**Lab (dev only):** with `npm run dev` running, `http://localhost:5173/lab.html` shows one object at a time (Sky, car, portal, landmarks) with sliders, a transform gizmo and PNG / JSON / .glb export. Tuned values are pasted back into the code.
+
 ## Controls
 | Key | Action |
 |---|---|

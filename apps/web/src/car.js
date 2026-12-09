@@ -37,7 +37,9 @@ export class Car {
     // metalness baixo: sem mapa de ambiente, um material metálico quase não tem cor difusa e o vermelho
     // ficava bordeaux escuro à noite (1.ª versão com 0.45)
     const paint = injectPlanetLight(new THREE.MeshStandardMaterial({ color: 0xe3172f, metalness: 0.1, roughness: 0.35, emissive: 0x1a0000 }));
+    paint.name = 'paint';   // o laboratório (lab.html) encontra os materiais pelo nome
     const black = injectPlanetLight(new THREE.MeshStandardMaterial({ color: 0x0c0c0e, metalness: 0.3, roughness: 0.25 }));
+    black.name = 'black';
     const matte = injectPlanetLight(new THREE.MeshStandardMaterial({ color: 0x141416, roughness: 0.8 }));
     const box = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); return o; };
 
@@ -65,7 +67,7 @@ export class Car {
     const body = new THREE.Mesh(extrudeSide([
       [1.46, 0.32], [1.53, 0.5], [1.49, 0.72], [0.9, 0.78], [-0.45, 0.77], [-1.35, 0.66], [-1.53, 0.58], [-1.56, 0.42], [-1.48, 0.32],
     ], 1.6, 0.05, true), paint);
-    g.add(body);
+    body.name = 'body'; g.add(body);
     // habitáculo: para-brisas inclinado, tejadilho, "fastback" a descer para a mala (preto brilhante)
     g.add(new THREE.Mesh(extrudeSide([[-0.45, 0.74], [1.1, 0.74], [0.5, 1.13], [-0.02, 1.13]], 1.26, 0.04), black));
 
@@ -81,7 +83,7 @@ export class Car {
     g.add(box(1.5, 0.06, 0.25, matte, 0, 0.3, -1.5));                      // splitter
     g.add(box(1.4, 0.16, 0.06, black, 0, 0.42, 1.57));                     // painel traseiro
     for (const x of [-0.82, 0.82]) g.add(box(0.06, 0.1, 1.0, matte, x, 0.36, 0)); // embaladeiras
-    g.add(box(1.45, 0.05, 0.22, black, 0, 0.84, 1.42));                    // spoiler
+    const spoiler = box(1.45, 0.05, 0.22, black, 0, 0.84, 1.42); spoiler.name = 'spoiler'; g.add(spoiler);
     for (const x of [-0.72, 0.72]) g.add(box(0.14, 0.08, 0.12, black, x * 1.05, 0.86, -0.32));
     // faróis (emissivos, dentro da grelha) e farolins (barras vermelhas)
     const lamp = new THREE.MeshBasicMaterial({ color: 0xfff1d6 });
@@ -104,7 +106,7 @@ export class Car {
     this.rev = 0;
     // luz de travão: um ponto de luz vermelho atrás, que tinge o chão quando se trava
     this.brakeLight = new THREE.PointLight(0xff1a1a, 0, 5);
-    this.brakeLight.position.set(0, 0.6, 1.9);
+    this.brakeLight.position.set(0, 0.6, 1.9); this.brakeLight.name = 'brakeLight';
     g.add(this.brakeLight);
     this.brk = 0;
 
@@ -117,6 +119,7 @@ export class Car {
     this.wheels = [];
     for (const [x, z] of [[-0.78, -0.98], [0.78, -0.98], [-0.78, 0.98], [0.78, 0.98]]) {
       const pivot = new THREE.Group(); pivot.position.set(x, 0.37, z);
+      pivot.name = `wheel${z < 0 ? 'F' : 'B'}${x < 0 ? 'L' : 'R'}`;
       const wheel = new THREE.Group();
       wheel.add(new THREE.Mesh(tireGeo, tireMat), new THREE.Mesh(rimGeo, rimMat));
       for (let k = 0; k < 3; k++) { const sp = new THREE.Mesh(spokeGeo, rimMat); sp.rotation.x = (k * Math.PI) / 3; wheel.add(sp); }
@@ -127,7 +130,7 @@ export class Car {
 
     // farol real (SpotLight) para iluminar o caminho à noite
     const head = new THREE.SpotLight(0xfff1e0, 60, 40 * WORLD_SCALE, 0.6, 0.6);
-    head.position.set(0, 0.6, -1.6);
+    head.position.set(0, 0.6, -1.6); head.name = 'headlight';
     head.target.position.set(0, 0, -8 * WORLD_SCALE);
     g.add(head, head.target);
     return g;

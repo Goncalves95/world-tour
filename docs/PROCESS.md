@@ -474,6 +474,17 @@ Formato: data · versão · o que mudou · decisões · becos sem saída · medi
 - O desenho não mudou (atlas, alphaTest, 2 draw calls). O `exitSigns` (Dijkstra) continua no código e nos testes: é a referência contra a qual se verificam as distâncias do GPS.
 - Testes: `npm test` 27/27 (novo: uma placa por nó, na saída para o nó seguinte, com o próximo destino da volta); `npm run test:e2e` 14/14.
 
+## 2026-12-09 · v4.3 laboratório de afinação (lab.html) e créditos revistos
+- **Laboratório** (`apps/web/lab.html` + `src/lab.js`): uma segunda página, só de desenvolvimento (`npm run dev` → `localhost:5173/lab.html`; o build publicado continua a ter só o `index.html`), para ver e afinar **um objeto de cada vez** fora do planeta: Sky, carro, portal e os 8 monumentos, numa plataforma que roda. Usa os mesmos módulos e shaders do jogo.
+  - **Sliders** (lil-gui): pelo do Sky (comprimento, densidade, espessura, cascas, velocidade para o trote e a inércia, cores do manto); carro (tinta, partes pretas, escala, rodas, luzes de travão e de marcha-atrás); portal (abertura, distorção de ecrã ligada ou desligada).
+  - **Gizmo** (TransformControls) para mexer numa peça com nome. As peças do Sky (`earL`, `tail`, `legFL`…) e do carro (`spoiler`, `wheelFL`…) passaram a ter nome no `_build()`.
+  - **Ações:** captura PNG, copiar ou guardar o JSON com os parâmetros e as posições das peças, exportar `.glb` (ponte para o Blender; os shaders próprios, como o pelo e o portal, saem como material base).
+  - **Porque é que os objetos ficam em (0, R, 0):** a luz do planeta (`injectPlanetLight`) e o pelo assumem que "cima" = `normalize(posição)`. No topo do planeta, esse cima coincide com +Y e tudo se ilumina como no jogo, sem desenhar o planeta.
+  - **Decisão:** os números afinados **colam-se no código**; nada é carregado em runtime. O jogo continua 100% procedural.
+- **Créditos** revistos pelo Fernando (secções: bibliotecas, uso de IA, recursos, conteúdo). Acrescentei o lil-gui e os addons do three usados só no laboratório, o LinkedIn nas redes e o novo endereço do site clássico.
+- Testes: `npm test` 27/27; `npm run test:e2e` 14/14.
+- Screenshots: `docs/screenshots/2026-12-09-v4.3-laboratorio-sky.png`, `docs/screenshots/2026-12-09-v4.3-laboratorio-portal.png`
+
 ## A fazer
 - [x] Sky (cão) com pelo em shells (destaque 3) · falta: nota técnica, medir no portátil fraco
 - [x] Portal/teletransporte em shader (destaque 2) · falta: nota técnica, medir no portátil fraco

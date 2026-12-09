@@ -1,24 +1,24 @@
 {
-  "date": "2026-12-08T20:47:48.270Z",
+  "date": "2026-12-09T16:57:10.056Z",
   "runs": {
     "gpu": {
       "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Ti (0x00002D04) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "fps": 120,
+      "fps": 120.1,
       "perf": {
-        "planetMs": 205.7999999821186,
-        "roadsMs": 14.599999994039536,
-        "propsMs": 35.69999998807907,
-        "compileMs": 15,
-        "bootMs": 903.5
+        "planetMs": 167.30000001192093,
+        "roadsMs": 14.100000023841858,
+        "propsMs": 29.899999976158142,
+        "compileMs": 14.899999976158142,
+        "bootMs": 839.6999999880791
       }
     },
     "swiftshader": {
-      "fps": 21.1,
+      "fps": 22.2,
       "changes": [
-        "[qualidade] automática → baixa (8 fps)",
-        "[qualidade] automática → mínima (12 fps)"
+        "[qualidade] automática → baixa (9 fps)",
+        "[qualidade] automática → mínima (15 fps)"
       ],
-      "stats": "21 fps (47.6 ms) · quality minimum (auto) · fur 4 · 144k tri · GPU 35.61 ms"
+      "stats": "22 fps (45.5 ms) · quality minimum (auto) · fur 4 · 144k tri · GPU 32.91 ms"
     }
   },
   "results": [
@@ -30,7 +30,7 @@
     {
       "name": "arranque completo",
       "ok": true,
-      "extra": "904 ms"
+      "extra": "840 ms"
     },
     {
       "name": "GPS mostra o próximo destino por visitar",
@@ -40,7 +40,7 @@
     {
       "name": "fps em qualidade alta ≥ 30",
       "ok": true,
-      "extra": "120.0 fps"
+      "extra": "120.1 fps"
     },
     {
       "name": "cartão do projeto abre com Enter nos 8 destinos",
@@ -85,12 +85,12 @@
     {
       "name": "SwiftShader: qualidade automática desceu",
       "ok": true,
-      "extra": "[qualidade] automática → baixa (8 fps) · [qualidade] automática → mínima (12 fps)"
+      "extra": "[qualidade] automática → baixa (9 fps) · [qualidade] automática → mínima (15 fps)"
     },
     {
       "name": "SwiftShader: fps ≥ 12 depois do ajuste",
       "ok": true,
-      "extra": "21.1 fps · quality minimum (auto) · fur 4 · 144k tri · GPU 35.61 ms"
+      "extra": "22.2 fps · quality minimum (auto) · fur 4 · 144k tri · GPU 32.91 ms"
     }
   ]
 }

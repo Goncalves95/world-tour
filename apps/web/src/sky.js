@@ -33,10 +33,11 @@ export const FUR = {
 // Sky é uma husky siberiana: manto branco, cinza e preto.
 // Padrão típico: dorso/"sela" preto, flancos cinza, barriga/patas/peito brancos,
 // boné escuro na cabeça com máscara branca e uma risca escura na testa.
-const BLACK = new THREE.Color(0x1f2024);
-const GREY = new THREE.Color(0x7c7f87);
-const DARKGREY = new THREE.Color(0x3d3f46); // v0.7: dorso mais escuro (cinzento-escuro → preto)
-const WHITE = new THREE.Color(0xeeeeea);
+// exportadas para o laboratório (lab.html) afinar o manto; as peças leem-nas ao serem construídas
+export const BLACK = new THREE.Color(0x1f2024);
+export const GREY = new THREE.Color(0x7c7f87);
+export const DARKGREY = new THREE.Color(0x3d3f46); // v0.7: dorso mais escuro (cinzento-escuro → preto)
+export const WHITE = new THREE.Color(0xeeeeea);
 // Mistura suave entre duas cores numa faixa [a,b] (evita fronteiras serrilhadas entre vértices).
 const band = (c1, c2, x, a, b) => c1.clone().lerp(c2, THREE.MathUtils.smoothstep(x, a, b));
 
@@ -238,7 +239,7 @@ export function setFurShells(n) {
 // --------------------------------------------------------------------------
 // v3.8: 0.6 → 0.48 (−20%, como o carro). O pelo é somado DEPOIS da modelMatrix (unidades do mundo),
 // por isso FUR.length também encolhe na mesma proporção; senão o cão ficava proporcionalmente mais peludo.
-const SCALE = 0.48;
+export const SCALE = 0.48;
 const ACC = 5, MAX_SPEED = 30;
 const BODY_Y = 0.95, LEG_LEN = 0.8;
 
@@ -366,6 +367,9 @@ export class Sky {
     (p, i) => THREE.MathUtils.lerp(0.6, 1.4, ss(tailU[i], 0.0, 0.5)));
     tail.position.set(0, 1.06, 0.78); // assente na garupa (topo do corpo em z=0.78 ≈ 1.08)
 
+    // nomes: o gizmo do laboratório (lab.html) usa-os para saber que peça está a mexer
+    Object.entries({ body, neck, head, skull, snout, earL, earR, nose, eyeL, eyeR, tail }).forEach(([n, o]) => { o.name = n; });
+    legs.forEach((l, k) => { l.name = ['legFL', 'legFR', 'legBL', 'legBR'][k]; });
     g.add(body, neck, head, tail, ...legs);
     this.parts = { body, head, tail, legs };
     return g;
