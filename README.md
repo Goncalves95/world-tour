@@ -9,13 +9,16 @@ Built from scratch with Three.js, WebGL2 and custom GLSL shaders. Everything is 
 ## Run it
 Requirements: Node 20+ and a current browser with WebGL2 (Chrome, Edge, Firefox).
 
-```bash
-npm install && npm start     # front end on http://localhost:5173 + API on :3001
-```
+**One command** (installs, builds and serves everything on one server):
 
 ```bash
-npm install
-npm run dev        # front end on http://localhost:5173 + API on :3001
+npm install && npm start     # → http://localhost:3001
+```
+
+For development, with hot reload (front end + API separately):
+
+```bash
+npm run dev                  # front end on http://localhost:5173, API on :3001
 ```
 Local production build (one server): `npm start` → http://localhost:3001. The front end also works without the API (it falls back to `content/zones.json`).
 
