@@ -10,6 +10,10 @@ Built from scratch with Three.js, WebGL2 and custom GLSL shaders. Everything is 
 Requirements: Node 20+ and a current browser with WebGL2 (Chrome, Edge, Firefox).
 
 ```bash
+npm install && npm start     # front end on http://localhost:5173 + API on :3001
+```
+
+```bash
 npm install
 npm run dev        # front end on http://localhost:5173 + API on :3001
 ```
