@@ -14,11 +14,11 @@
 
 ## Uso de IA
 
-Usei o Claude (Anthropic), através do Claude Code, como assistente: planeamento, estrutura do projeto e ajuda a escrever e a depurar código, incluindo o código que gera as formas procedurais e os shaders de iluminação do terreno e do pelo do Sky. Li, corri e testei o que usei, e consigo explicá-lo.
+Usei o Claude (Anthropic), através do Claude Code, como assistente: planeamento, estrutura do projeto e ajuda a escrever e a depurar código, incluindo o código que gera as formas procedurais e os shaders de iluminação do terreno e do pelo do Sky. Li, corri e testei o que usei.
 
 As decisões são minhas: o conceito, o desenho de cada zona e monumento, as proporções, os parâmetros, as medições de desempenho e os testes.
 
-As notas técnicas (`docs/notas/`) têm conteúdo meu (decisões, parâmetros, falhas e medições, registados no diário). A redação, a formatação e a formalização foram feitas com apoio do Claude e revistas por mim.
+As notas técnicas (`docs/notas/`) têm conteúdo meu (decisões, parâmetros, falhas e medições, registados no diário pelo Claude). A redação, a formatação e a formalização foram feitas com apoio do Claude e revistas por mim.
 
 ## Modelos, texturas, sons e fontes
 
