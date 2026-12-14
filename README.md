@@ -1,10 +1,36 @@
 # Fernando OS · World Tour
 
-My portfolio as a real-time 3D world: a small low-poly night planet you drive around in a red muscle car, with Sky (my husky) running alongside. Each landmark is a project. Drive up to it, press **Enter** and its card opens: what it is, my role, the stack, and links to the live site and the code.
+<p align="center">
+  <a href="https://www.iamfernando.dev/"><img src="docs/screenshots/2026-12-08-v3.6-entrada-ingles.png" alt="World Tour start screen: a low-poly night planet next to the intro text" width="100%"></a>
+</p>
+
+<p align="center">
+  <b>My portfolio as a real-time 3D world.</b><br>
+  <a href="https://www.iamfernando.dev/">Play it live → iamfernando.dev</a> · <a href="#run-it">Run it</a> · <a href="#controls">Controls</a> · <a href="#technical-highlights">Technical highlights</a>
+</p>
+
+A small low-poly night planet you drive around in a red muscle car, with Sky (my husky) running alongside. Each landmark is a project. Drive up to it, press **Enter** and its card opens: what it is, my role, the stack, and links to the live site and the code.
 
 Built from scratch with Three.js, WebGL2 and custom GLSL shaders. Everything is procedural: there are no 3D models, textures or audio files. It started as my project for the Computer Graphics course (Universidade Aberta, 2026) and is now my official portfolio.
 
-**Classic site:** [iamfernando.dev](https://iamfernando.dev) · **English by default**. Press `L`, use the EN/PT button or add `?lang=pt` for Portuguese.
+**English by default.** Press `L`, use the EN/PT button or add `?lang=pt` for Portuguese. My previous classic portfolio is one click away with the "Classic" button on the start screen.
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="33%"><img src="docs/screenshots/2026-12-08-v3.8-sky-escala.png" alt="Sky the husky next to the car, with road signs"><br><sub><b>Sky and the car.</b> Fur is shell texturing; the signs show the next destinations.</sub></td>
+    <td width="33%"><img src="docs/screenshots/2026-12-08-v3.6-cartao-ingles.png" alt="Project card for Elite InsurTech"><br><sub><b>Project card</b> (Enter at a landmark): role, stack and links.</sub></td>
+    <td width="33%"><img src="docs/screenshots/2026-12-08-v4.1-volta-unica-orbita.png" alt="Free orbit view of the whole planet with minimap and next stop"><br><sub><b>Free orbit</b> (O): the whole planet, with minimap and GPS to the next stop.</sub></td>
+  </tr>
+  <tr>
+    <td width="33%"><img src="docs/screenshots/2026-12-03-v1.0-portal.png" alt="Teleport portal on the horizon"><br><sub><b>Teleport portal</b> (keys 1–8): swirl shader plus a lens warp of the horizon. <i>(UI in Portuguese)</i></sub></td>
+    <td width="33%"><img src="docs/screenshots/2026-12-03-v2.4-passaporte.png" alt="Passport with stamps from visited destinations"><br><sub><b>Passport</b> (P): one stamp per visited project. <i>(UI in Portuguese)</i></sub></td>
+    <td width="33%"><img src="docs/screenshots/2026-12-03-v2.7-cozinha-16x9.png" alt="Chef's Kitchen landmark with the tech stack as a recipe"><br><sub><b>Chef's Kitchen:</b> my stack as a recipe (I was a chef before coding). <i>(UI in Portuguese)</i></sub></td>
+  </tr>
+</table>
+
+More screenshots, one set per version, are in [`docs/screenshots/`](docs/screenshots/) and in the dev diary [`docs/PROCESS.md`](docs/PROCESS.md).
 
 ## Run it
 Requirements: Node 20+ and a current browser with WebGL2 (Chrome, Edge, Firefox).
