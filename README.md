@@ -74,6 +74,8 @@ On a phone or tablet (no keyboard) the start screen suggests the classic site. Y
 2. **Teleport portal.** A custom shader (polar swirl + fBm noise) plus a screen-space radial warp on a half-float MSAA render target.
 3. **Sky's fur.** Shell texturing: one instanced draw per body part. The tips bend with wind, inertia and radial gravity (h² falloff).
 
+Where to find each one and what makes it distinct: [`docs/DESTAQUES.md`](docs/DESTAQUES.md) (in Portuguese).
+
 There's more under the hood:
 - **Planet:** procedural, with continents, biomes and value-noise relief.
 - **Roads:** great-circle roads with bridges (max-plus dilation for the ramps).
